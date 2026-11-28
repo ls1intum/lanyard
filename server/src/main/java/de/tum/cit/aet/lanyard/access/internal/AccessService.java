@@ -55,6 +55,9 @@ class AccessService implements AccessWorkflow {
         catalog.lockProject(id);
         var project = catalog.project(id);
         var account = users.findOrCreatePlaceholder(tumId);
+        if (caller.userId().equals(account.id())) {
+            throw new DomainProblem(403, "own_appointment");
+        }
         users.lock(account.id());
         if (members.open(id, account.id(), Role.MAINTAINER).isPresent()) {
             throw DomainProblem.conflict("already_maintainer");

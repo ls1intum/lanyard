@@ -20,4 +20,8 @@ public final class ProvisioningTestDriver {
     public static boolean deliver(ApplicationContext context) {
         return context.getBean(WebhookInbox.class).dispatchNext();
     }
+
+    public static void purgeDeliveries(ApplicationContext context) {
+        context.getBean(WebhookInbox.class).purge();
+    }
 }

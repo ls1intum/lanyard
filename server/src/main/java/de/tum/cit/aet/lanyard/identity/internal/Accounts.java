@@ -6,6 +6,7 @@ import java.net.URI;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 class Accounts implements UserDirectory {
+    private static final Duration ADMIN_CONTACT_AGE = Duration.ofHours(24);
     private final JdbcClient sql;
     private final Clock clock;
     private final AuditLog audit;
@@ -52,6 +54,11 @@ class Accounts implements UserDirectory {
         return sql.sql(PROFILE + " WHERE u.tum_id = ?").param(tumId).query(Accounts::map).optional();
     }
 
+    Optional<Account> byIdentity(String issuer, String subject, String tumId) {
+        return sql.sql(PROFILE + " WHERE u.oidc_issuer = ? AND u.oidc_subject = ? AND u.tum_id = ?")
+                .params(issuer, subject, tumId).query(Accounts::map).optional();
+    }
+
     @Override
     public void lock(UUID id) {
         sql.sql("SELECT id FROM user_account WHERE id = ? FOR UPDATE").param(id).query(UUID.class)
@@ -67,23 +74,41 @@ class Accounts implements UserDirectory {
     }
 
     @Transactional
-    public Account signIn(String tumId, String name, String email, boolean admin) {
+    public Account signIn(String issuer, String subject, String tumId, String name, String email, boolean admin) {
         String normalized = normalize(tumId);
         int inserted = sql.sql("""
-                INSERT INTO user_account(id, tum_id, last_sign_in_at) VALUES (?, ?, ?)
-                ON CONFLICT (tum_id) DO NOTHING
-                """).params(UUID.randomUUID(), normalized, SqlTime.utc(clock.instant())).update();
-        Account account = byTumId(normalized).orElseThrow();
-        lock(account.id());
-        boolean placeholder = inserted == 0 && get(account.id()).lastSignInAt() == null;
-        sql.sql("""
-                UPDATE user_account SET name = ?, email = ?, last_sign_in_at = ?, last_platform_admin = ? WHERE id = ?
-                """).params(name, email, SqlTime.utc(clock.instant()), admin, account.id()).update();
-        if (placeholder) {
-            audit.append(new AuditLog.Event(account.id(), account.id(), "PLACEHOLDER_CLAIMED",
-                    null, null, normalized, null, null, null));
+                INSERT INTO user_account(id, tum_id, oidc_issuer, oidc_subject) VALUES (?, ?, ?, ?)
+                ON CONFLICT DO NOTHING
+                """).params(UUID.randomUUID(), normalized, issuer, subject).update();
+        var binding = sql.sql("""
+                SELECT id, oidc_issuer AS issuer, oidc_subject AS subject, last_sign_in_at IS NULL AS never_signed_in
+                FROM user_account WHERE tum_id = ? FOR UPDATE
+                """).param(normalized).query(Binding.class).optional().orElseThrow(Accounts::identityMismatch);
+        boolean placeholder = inserted == 0 && binding.subject() == null && binding.neverSignedIn();
+        if (!placeholder && !(issuer.equals(binding.issuer()) && subject.equals(binding.subject()))) {
+            throw identityMismatch();
         }
-        return get(account.id());
+        sql.sql("""
+                UPDATE user_account SET oidc_issuer = ?, oidc_subject = ?, name = ?, email = ?,
+                    last_sign_in_at = ?, last_platform_admin = ? WHERE id = ?
+                """).params(issuer, subject, name, email, SqlTime.utc(clock.instant()), admin, binding.id()).update();
+        if (placeholder) {
+            audit.append(new AuditLog.Event(binding.id(), binding.id(), "PLACEHOLDER_CLAIMED",
+                    null, null, null, null, null, null));
+        }
+        audit.append(new AuditLog.Event(binding.id(), binding.id(), "SIGNED_IN", null, null, null, null, null, null));
+        return get(binding.id());
+    }
+
+    record Binding(UUID id, String issuer, String subject, boolean neverSignedIn) {}
+
+    static DomainProblem identityMismatch() {
+        return new DomainProblem(403, "identity_mismatch");
+    }
+
+    void clearAdminContact(UUID id) {
+        sql.sql("UPDATE user_account SET last_platform_admin = false WHERE id = ? AND last_platform_admin")
+                .param(id).update();
     }
 
     @Transactional
@@ -119,8 +144,10 @@ class Accounts implements UserDirectory {
 
     @Override
     public List<Contact> platformAdminContacts() {
-        return sql.sql("SELECT id, name, email FROM user_account WHERE last_platform_admin AND email IS NOT NULL")
-                .query(Contact.class).list();
+        return sql.sql("""
+                SELECT id, name, email FROM user_account
+                WHERE last_platform_admin AND email IS NOT NULL AND last_sign_in_at > ?
+                """).param(SqlTime.utc(clock.instant().minus(ADMIN_CONTACT_AGE))).query(Contact.class).list();
     }
 
     @Override

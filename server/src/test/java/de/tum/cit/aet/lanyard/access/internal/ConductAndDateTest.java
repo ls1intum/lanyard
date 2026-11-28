@@ -11,15 +11,25 @@ class ConductAndDateTest {
         String html = ConductFetcher.sanitize("""
                 <main><h1>Conduct</h1><p>Be kind.</p><a href="/more">Read</a>
                 <a href="javascript:alert(1)">Unsafe</a><p style="color:red" onclick="x()">Text</p>
-                <script>bad()</script><iframe src="https://bad.test"></iframe></main>
+                <script>bad()</script><iframe src="https://bad.test"></iframe><svg><text>Hidden</text></svg></main>
                 """, URI.create("https://example.test/conduct"), "text/html");
         assertThat(html).contains("<h2>Conduct</h2>", "<p>Be kind.</p>", "https://example.test/more")
-                .doesNotContain("javascript:", "iframe", "script", "onclick", "style=");
+                .doesNotContain("javascript:", "iframe", "script", "onclick", "style=", "svg", "Hidden");
         assertThat(ConductFetcher.sanitize("## Conduct\n\n- Be kind.", URI.create("https://example.test"), "text/markdown"))
                 .contains("<h2>Conduct</h2>", "<li>Be kind.</li>");
         assertThat(ConductService.sha256("abc")).isEqualTo("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
         assertThatThrownBy(() -> new ConductFetcher().fetch(URI.create("http://localhost/conduct")))
                 .hasMessageContaining("HTTPS");
+    }
+
+    @Test
+    void acceptsOnlySameOriginConductRedirects() throws Exception {
+        URI source = URI.create("https://conduct.example.test/policy/start");
+        assertThat(ConductFetcher.redirect(source, source, "next")).isEqualTo(source.resolve("next"));
+        assertThatThrownBy(() -> ConductFetcher.redirect(source, source, "https://other.example.test/policy"))
+                .hasMessageContaining("configured HTTPS origin");
+        assertThatThrownBy(() -> ConductFetcher.redirect(source, source, "https://conduct.example.test:8443/policy"))
+                .hasMessageContaining("configured HTTPS origin");
     }
 
     @Test

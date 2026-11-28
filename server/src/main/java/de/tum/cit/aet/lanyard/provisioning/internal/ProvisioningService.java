@@ -59,17 +59,8 @@ class ProvisioningService
 
     @Override
     public Optional<Installation> findOrgInstallation(String login) {
-        return readInstallation("/orgs/{org}/installation", login);
-    }
-
-    @Override
-    public Optional<Installation> readInstallation(long id) {
-        return readInstallation("/app/installations/{id}", id);
-    }
-
-    private Optional<Installation> readInstallation(String path, Object parameter) {
         try {
-            var data = github.appGet(path, parameter);
+            var data = github.appGet("/orgs/{org}/installation", login);
             var account = data.required("account");
             Map<String, String> permissions = new HashMap<>();
             data.path("permissions").properties().forEach(field -> permissions.put(field.getKey(), field.getValue().asString()));
@@ -127,6 +118,8 @@ class ProvisioningService
     public void markReported(UUID id, Instant failureAt, Instant at) { tasks.markReported(id, failureAt, at); }
 
     private static DomainProblem unavailable(GitHubFailure error) {
-        return new DomainProblem(503, "github_unavailable", error.getMessage());
+        var problem = new DomainProblem(503, "github_unavailable", error.getMessage());
+        problem.initCause(error);
+        return problem;
     }
 }

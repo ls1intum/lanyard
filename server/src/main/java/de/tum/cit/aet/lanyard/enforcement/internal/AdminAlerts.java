@@ -40,7 +40,7 @@ class AdminAlerts {
     @EventListener
     @Order(100)
     public void installation(ProvisioningEvents.InstallationChanged event) {
-        if (!Set.of("deleted", "suspended", "suspend", "verification_failed").contains(event.action())) {
+        if (!"verification_failed".equals(event.action())) {
             return;
         }
         var matching = organizations.organizations().stream().filter(org -> org.login().equalsIgnoreCase(event.login())

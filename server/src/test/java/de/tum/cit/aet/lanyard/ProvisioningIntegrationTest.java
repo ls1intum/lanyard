@@ -36,6 +36,55 @@ class ProvisioningIntegrationTest extends ServerIntegration {
         deliver(payload.replace("5000", "5001").replace("renamed", "untrusted"), "delivery-two", "organization");
         ProvisioningTestDriver.deliver(context);
         assertThat(catalog.organization(org, false).login()).isEqualTo("renamed");
+        time(NOW.plus(Duration.ofDays(8)));
+        ProvisioningTestDriver.purgeDeliveries(context);
+        assertThat(sql.sql("SELECT body IS NULL FROM github_delivery").query(Boolean.class).list()).containsOnly(true);
+        deliver(payload, "delivery-one", "organization");
+        assertThat(ProvisioningTestDriver.deliver(context)).isFalse();
+    }
+
+    @Test
+    void checksCurrentInstallationAndSkipsDuplicateVerificationAudit() throws Exception {
+        var admin = person("admin", 0, true, false);
+        UUID org = linkAndVerify(admin);
+        String installation = """
+                {"action":"suspend","installation":{"id":5000,"account":{"id":1000,"type":"Organization","login":"sandbox"}}}
+                """;
+        deliver(installation, "install-1", "installation");
+        assertThat(ProvisioningTestDriver.deliver(context)).isTrue();
+        assertThat(catalog.organization(org, false).state().name()).isEqualTo("READY");
+        assertThat(sql.sql("SELECT count(*) FROM audit_event WHERE action = 'INSTALLATION_VERIFIED'")
+                .query(Long.class).single()).isEqualTo(1);
+        UPSTREAM.suspended = true;
+        deliver(installation.replace("suspend", "suspended"), "install-2", "installation");
+        assertThat(ProvisioningTestDriver.deliver(context)).isTrue();
+        assertThat(catalog.organization(org, false).state().name()).isEqualTo("PROBLEM");
+    }
+
+    @Test
+    void retriesFailedDeliveryWithoutBlockingLaterWorkAndParksIt() throws Exception {
+        var admin = person("admin", 0, true, false);
+        UUID org = linkAndVerify(admin);
+        UPSTREAM.outage = true;
+        deliver("""
+                {"action":"created","installation":{"id":5000,"account":{"id":1000,"type":"Organization","login":"sandbox"}}}
+                """, "broken", "installation");
+        assertThat(ProvisioningTestDriver.deliver(context)).isTrue();
+        deliver("""
+                {"action":"renamed","installation":{"id":5000},"organization":{"id":1000,"login":"updated"}}
+                """, "working", "organization");
+        assertThat(ProvisioningTestDriver.deliver(context)).isTrue();
+        assertThat(catalog.organization(org, false).login()).isEqualTo("updated");
+        assertThat(ProvisioningTestDriver.deliver(context)).isFalse();
+        long minutes = 0;
+        for (int attempt = 1; attempt < 5; attempt++) {
+            time(NOW.plus(Duration.ofMinutes(minutes += attempt)));
+            assertThat(ProvisioningTestDriver.deliver(context)).isTrue();
+        }
+        assertThat(sql.sql("SELECT attempts FROM github_delivery WHERE id = 'broken' AND failed_at IS NOT NULL")
+                .query(Integer.class).single()).isEqualTo(5);
+        time(NOW.plus(Duration.ofDays(1)));
+        assertThat(ProvisioningTestDriver.deliver(context)).isFalse();
     }
 
     @Test

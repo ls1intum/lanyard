@@ -10,12 +10,12 @@ java {
 
 repositories {
     mavenCentral()
-    mavenLocal {
-        content { includeGroup("de.tum.cit.aet") }
-    }
 }
 
 val apiGenerator = configurations.create("apiGenerator")
+val generatorJar = providers.gradleProperty("reactGeneratorJar")
+
+springBoot { mainClass.set("de.tum.cit.aet.lanyard.LanyardApplication") }
 
 dependencies {
     implementation(platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES))
@@ -41,12 +41,7 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
     apiGenerator(libs.openapi.generator)
-    val localGenerator = providers.gradleProperty("reactGeneratorJar").orNull
-    if (localGenerator == null) {
-        apiGenerator(libs.react.generator)
-    } else {
-        apiGenerator(files(localGenerator))
-    }
+    apiGenerator(files(generatorJar.map { file(it) }))
 }
 
 jacoco { toolVersion = libs.versions.jacoco.get() }
@@ -83,7 +78,10 @@ val generateReactApiSource = tasks.register<JavaExec>("generateReactApiSource") 
     val destination = generatedReactApi.get().asFile
     inputs.file(document)
     outputs.dir(destination)
-    doFirst { destination.deleteRecursively() }
+    doFirst {
+        require(file(generatorJar.get()).isFile) { "Use -PreactGeneratorJar to select the pinned TUM generator JAR." }
+        destination.deleteRecursively()
+    }
     classpath = apiGenerator
     mainClass.set("org.openapitools.codegen.OpenAPIGenerator")
     args("generate", "-g", "react-query", "-i", document.asFile.absolutePath,
@@ -102,7 +100,7 @@ tasks.bootJar {
     archiveFileName.set("lanyard.jar")
 }
 
-configurations.matching { it.name in setOf("runtimeClasspath", "testRuntimeClasspath") }.configureEach {
+configurations.matching { it.name in setOf("runtimeClasspath", "testRuntimeClasspath", "apiGenerator") }.configureEach {
     resolutionStrategy.activateDependencyLocking()
 }
 

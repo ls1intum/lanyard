@@ -40,12 +40,17 @@ class FailureReports {
     void send() {
         var failed = tasks.unreportedFailures(1000);
         var reports = new LinkedHashMap<String, Report>();
+        var incomplete = new HashSet<UUID>();
         var admins = users.platformAdminContacts();
         for (Task task : failed) {
             var recipients = new ArrayList<>(admins);
             UUID project = task.request().projectId();
             if (project != null) {
                 recipients.addAll(users.contacts(access.activeMaintainers(project)));
+            }
+            if (recipients.isEmpty()) {
+                incomplete.add(task.id());
+                continue;
             }
             var sent = new HashSet<>(sql.sql("SELECT recipient FROM failure_recipient WHERE task_id = ? AND failed_at = ?")
                     .params(task.id(), SqlTime.utc(task.outcomeAt())).query(String.class).list());
@@ -58,7 +63,6 @@ class FailureReports {
                 }
             }
         }
-        var incomplete = new HashSet<UUID>();
         reports.forEach((email, report) -> {
             try {
                 var body = new StringBuilder("Lanyard could not complete these changes on GitHub. It tries again daily while they fail.\n\n");

@@ -1,14 +1,19 @@
 package de.tum.cit.aet.lanyard.identity.internal;
 
 import de.tum.cit.aet.lanyard.identity.Authentication;
+import de.tum.cit.aet.lanyard.identity.UserDirectory;
 import de.tum.cit.aet.lanyard.identity.internal.github.GitHubOAuth;
 import de.tum.cit.aet.lanyard.platform.DomainProblem;
 import java.net.URI;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClientException;
 
 @Service
 class IdentityService
         implements Authentication {
+    private static final System.Logger LOG = System.getLogger(IdentityService.class.getName());
     private final FlowCookie cookies;
     private final Accounts accounts;
     private final Keycloak keycloak;
@@ -43,8 +48,13 @@ class IdentityService
         if (!tumId.equals(keycloak.tumId(tokens.identity()))) {
             throw DomainProblem.invalid("keycloak_error");
         }
-        var account = accounts.signIn(tumId, keycloak.name(tokens.identity()),
-                keycloak.email(tokens.identity()), keycloak.admin(tokens.access()));
+        UserDirectory.Account account;
+        try {
+            account = accounts.signIn(tokens.access().getClaimAsString("iss"), tokens.access().getSubject(), tumId,
+                    keycloak.name(tokens.identity()), keycloak.email(tokens.identity()), keycloak.admin(tokens.access()));
+        } catch (DuplicateKeyException error) {
+            throw Accounts.identityMismatch();
+        }
         String returnTo = flow.returnTo();
         if (returnTo == null) {
             returnTo = account.github() == null || account.pictureConfirmedAt() == null ? "/setup" : "/projects";
@@ -57,9 +67,8 @@ class IdentityService
         try {
             if (refreshToken != null) {
                 var tokens = keycloak.refresh(refreshToken);
-                if (accounts.byTumId(keycloak.tumId(tokens.access())).isPresent()) {
-                    return tokens.session();
-                }
+                caller(tokens.access());
+                return tokens.session();
             }
         } catch (RuntimeException ignored) {
             // The browser receives the same response for every unusable refresh token.
@@ -69,14 +78,29 @@ class IdentityService
 
     @Override
     public Caller authenticate(String accessToken) {
-        var access = keycloak.accessToken(accessToken);
-        var account = accounts.byTumId(keycloak.tumId(access))
+        return caller(keycloak.accessToken(accessToken));
+    }
+
+    private Caller caller(Jwt access) {
+        var account = accounts.byIdentity(access.getClaimAsString("iss"), access.getSubject(), keycloak.tumId(access))
                 .orElseThrow(() -> new DomainProblem(401, "not_signed_in"));
-        return new Caller(account.id(), keycloak.admin(access));
+        boolean admin = keycloak.admin(access);
+        if (!admin) {
+            accounts.clearAdminContact(account.id());
+        }
+        return new Caller(account.id(), admin);
     }
 
     @Override
-    public URI endSessionUrl() {
+    public URI endSession(String refreshToken) {
+        if (refreshToken != null) {
+            try {
+                keycloak.logout(refreshToken);
+                return URI.create("/");
+            } catch (RestClientException error) {
+                LOG.log(System.Logger.Level.WARNING, "Keycloak session revocation failed");
+            }
+        }
         return keycloak.logout();
     }
 

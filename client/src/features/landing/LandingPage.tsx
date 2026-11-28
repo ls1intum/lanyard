@@ -17,7 +17,9 @@ export default function LandingPage() {
             </p>
             {query.get('signin') === 'error' && (
               <Message severity="error" role="alert">
-                Sign-in failed. Try again.
+                {query.get('code') === 'identity_mismatch'
+                  ? 'Lanyard could not match your TUM account. Contact a platform admin.'
+                  : 'Sign-in failed. Try again.'}
               </Message>
             )}
             <div className="actions">

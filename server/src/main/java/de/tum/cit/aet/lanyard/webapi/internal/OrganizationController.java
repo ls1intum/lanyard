@@ -3,7 +3,6 @@ package de.tum.cit.aet.lanyard.webapi.internal;
 import de.tum.cit.aet.lanyard.access.*;
 import de.tum.cit.aet.lanyard.identity.Authentication.Caller;
 import de.tum.cit.aet.lanyard.organization.OrganizationCatalog;
-import de.tum.cit.aet.lanyard.platform.DomainProblem;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -67,15 +66,9 @@ class OrganizationController {
     }
 
     @GetMapping("/github/installed")
-    ResponseEntity<Void> installed(@RequestParam(name = "installation_id", required = false) Long id) {
-        if (id != null) {
-            try {
-                catalog.installed(id);
-            } catch (DomainProblem ignored) {
-                // The webhook and the platform admin can verify again if GitHub is unavailable.
-            }
-        }
-        return ResponseEntity.status(HttpStatus.FOUND).location(URI.create("/installed")).build();
+    ResponseEntity<Void> installed() {
+        return ResponseEntity.status(HttpStatus.FOUND).location(URI.create("/installed"))
+                .header(HttpHeaders.CACHE_CONTROL, "no-store").build();
     }
 
     record LinkOrganization(@NotBlank String login) {}

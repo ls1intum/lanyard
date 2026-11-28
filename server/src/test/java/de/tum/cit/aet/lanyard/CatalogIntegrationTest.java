@@ -28,7 +28,11 @@ class CatalogIntegrationTest extends ServerIntegration {
                 .andExpect(jsonPath("$.installation.problem").value("NOT_ALL_REPOSITORIES"));
         mvc.perform(signed(get("/api/organizations/{id}/repositories", org), admin)).andExpect(status().isConflict());
         UPSTREAM.repositorySelection = "all";
+        int calls = UPSTREAM.calls.size();
         mvc.perform(get("/github/installed").param("installation_id", "5000")).andExpect(redirectedUrl("/installed"));
+        assertThat(UPSTREAM.calls).hasSize(calls);
+        assertThat(catalog.organization(org, false).state().name()).isEqualTo("PROBLEM");
+        mvc.perform(signed(post("/api/organizations/{id}/verification", org), admin)).andExpect(status().isOk());
         mvc.perform(signed(get("/api/organizations/{id}/repositories", org), admin)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2));
     }
@@ -87,6 +91,9 @@ class CatalogIntegrationTest extends ServerIntegration {
                 Map.of("endsAt", "2027-05-10")), admin)).andExpect(status().isOk()).andExpect(jsonPath("$.endsAt").value("2027-05-10"));
         mvc.perform(signed(body(put("/api/projects/{id}/maintainers/{userId}", project, admin.id()),
                 Map.of("endsAt", "2027-05-10")), admin)).andExpect(status().isForbidden());
+        mvc.perform(signed(body(post("/api/projects/{id}/maintainers", project),
+                Map.of("tumId", admin.tumId(), "endsAt", "2027-05-10")), admin))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("own_appointment"));
         mvc.perform(signed(delete("/api/projects/{id}/maintainers/{userId}", project, user), admin)).andExpect(status().isNoContent());
         assertThat(access.maintainers(project)).isEmpty();
     }

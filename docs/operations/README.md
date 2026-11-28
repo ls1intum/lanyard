@@ -6,6 +6,13 @@ Set the Keycloak redirect URI to `https://<host>/login/callback` and the post-lo
 
 Readiness includes PostgreSQL. Run `docker compose -f deploy/compose.yaml logs server` for application and job errors. Back up PostgreSQL and the secret files, and test restoration before production. CI builds and publishes images. Set `IMAGE_TAG` to the verified release or commit before pulling and starting services.
 
+## Upgrade an existing database
+
+1. Back up the database and stop the application server. Create the new database secret files. If the original Compose file initialized PostgreSQL with `POSTGRES_USER=lanyard`, set `LANYARD_DB_ADMIN_USER=lanyard` and put the previous database password in `db-admin-password`.
+2. Start only `db` with the new Compose file. Run `docker compose --env-file deploy/.env -f deploy/compose.yaml exec -u postgres db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d lanyard -f /docker-entrypoint-initdb.d/10-lanyard-roles.sql'` to create the new roles and transfer the application tables. Run this on the dedicated Lanyard database.
+3. Run `docker compose --env-file deploy/.env -f deploy/compose.yaml run --rm migrate`. Before starting the application server, verify the issuer and `sub` for each previously signed-in account against the authoritative Keycloak identities. Set `user_account.oidc_issuer` and `user_account.oidc_subject` together for each verified row. Leave ambiguous rows unbound and resolve them with the identity provider. Maintainer placeholders that have never signed in bind at their first verified sign-in.
+4. Start the stack. Existing browser sessions require a fresh sign-in.
+
 ## Jobs
 
 | Job | Default |
@@ -19,11 +26,10 @@ Readiness includes PostgreSQL. Run `docker compose -f deploy/compose.yaml logs s
 
 ## Regenerate the API client
 
-Until the TUM React generator is available on Maven Central, check out [the pinned generator revision](https://github.com/ls1intum/openapi-generator-react/tree/f017f98b350852b5df5a7a42b965e411c9d8c3f1) and run its `./gradlew publishToMavenLocal`. Then run:
+Check out [the pinned TUM React generator revision](https://github.com/ls1intum/openapi-generator-react/tree/f017f98b350852b5df5a7a42b965e411c9d8c3f1) and run `./gradlew jar` in that checkout. Point Gradle at the built JAR and regenerate the client.
 
 ```sh
 (cd server && ./gradlew updateApi)
+export ORG_GRADLE_PROJECT_reactGeneratorJar=/absolute/path/to/build/libs/openapi-generator-react-0.1.0.jar
 (cd client && pnpm generate:api)
 ```
-
-A reviewed local JAR can also be passed with `ORG_GRADLE_PROJECT_reactGeneratorJar=/absolute/path/to/generator.jar`.

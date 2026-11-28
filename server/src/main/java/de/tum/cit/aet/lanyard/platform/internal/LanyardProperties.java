@@ -8,4 +8,4 @@ import org.springframework.validation.annotation.Validated;
 
 @Validated
 @ConfigurationProperties("lanyard")
-record LanyardProperties(@NotNull @Valid Access access, @NotNull @Valid Retention retention) implements Settings {}
+record LanyardProperties(@NotNull @Valid Access access) implements Settings {}

@@ -14,7 +14,7 @@ class InstallationDirectory {
     }
 
     void register(long id, long org, String login) {
-        sql.sql("UPDATE github_installation SET paused = true WHERE github_org_id = ? AND id <> ?")
+        sql.sql("UPDATE github_installation SET paused = true WHERE github_org_id = ? AND id <> ? AND NOT paused")
                 .params(org, id).update();
         upsert(id, org, login, false);
     }
@@ -28,6 +28,8 @@ class InstallationDirectory {
                 INSERT INTO github_installation (id, github_org_id, login, paused) VALUES (?, ?, ?, ?)
                 ON CONFLICT (id) DO UPDATE SET paused = excluded.paused,
                     login = coalesce(excluded.login, github_installation.login)
+                WHERE github_installation.paused <> excluded.paused
+                    OR (excluded.login IS NOT NULL AND github_installation.login IS DISTINCT FROM excluded.login)
                 """).params(id, org, login, paused).update();
     }
 

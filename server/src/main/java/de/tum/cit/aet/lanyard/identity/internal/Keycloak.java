@@ -86,6 +86,14 @@ class Keycloak {
                 .build().encode().toUri();
     }
 
+    void logout(String refreshToken) {
+        var form = new LinkedMultiValueMap<String, String>();
+        form.set("refresh_token", refreshToken);
+        http.post().uri(internalIssuer + OIDC + "/logout")
+                .headers(headers -> headers.setBasicAuth(config.clientId(), secret))
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED).body(form).retrieve().toBodilessEntity();
+    }
+
     record Tokens(Session session, Jwt access, Jwt identity) {}
 
     Tokens exchange(String code, FlowCookie.Flow flow) {
@@ -128,7 +136,7 @@ class Keycloak {
             if (!clock.instant().isBefore(jwt.getExpiresAt())) {
                 throw new DomainProblem(401, "token_expired");
             }
-            if (!"Bearer".equals(jwt.getClaimAsString("typ"))) {
+            if (!"Bearer".equals(jwt.getClaimAsString("typ")) || jwt.getSubject() == null || jwt.getSubject().isBlank()) {
                 throw new DomainProblem(401, "not_signed_in");
             }
             return jwt;

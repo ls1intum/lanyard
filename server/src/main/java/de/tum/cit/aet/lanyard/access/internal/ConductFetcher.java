@@ -30,8 +30,8 @@ class ConductFetcher {
 
     String fetch(URI source) throws IOException {
         URI target = source;
+        requireHttps(source);
         for (int i = 0; i < 5; i++) {
-            requireHttps(target);
             var request = HttpRequest.newBuilder(target).timeout(TIMEOUT).header("Accept", "text/html, text/markdown").build();
             var future = http.sendAsync(request, HttpResponse.BodyHandlers.limiting(HttpResponse.BodyHandlers.ofString(), MAX_BYTES));
             HttpResponse<String> response;
@@ -47,7 +47,7 @@ class ConductFetcher {
             }
             if (response.statusCode() >= 300 && response.statusCode() < 400) {
                 String location = response.headers().firstValue("location").orElseThrow(() -> new IOException("Redirect has no location"));
-                target = target.resolve(location);
+                target = redirect(source, target, location);
                 continue;
             }
             if (response.statusCode() != 200) {
@@ -67,6 +67,24 @@ class ConductFetcher {
         if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || uri.getUserInfo() != null) {
             throw new IOException("Conduct source must use HTTPS without credentials");
         }
+    }
+
+    static URI redirect(URI source, URI current, String location) throws IOException {
+        URI target;
+        try {
+            target = current.resolve(location);
+        } catch (IllegalArgumentException error) {
+            throw new IOException("Invalid conduct redirect", error);
+        }
+        requireHttps(target);
+        if (!source.getHost().equalsIgnoreCase(target.getHost()) || httpsPort(source) != httpsPort(target)) {
+            throw new IOException("Conduct redirects must stay on the configured HTTPS origin");
+        }
+        return target;
+    }
+
+    private static int httpsPort(URI uri) {
+        return uri.getPort() == -1 ? 443 : uri.getPort();
     }
 
     static String sanitize(String content, URI source, String mediaType) {

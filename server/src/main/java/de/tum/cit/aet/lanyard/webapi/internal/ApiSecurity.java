@@ -5,17 +5,17 @@ import de.tum.cit.aet.lanyard.platform.DomainProblem;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.SecureRandom;
-import java.time.Duration;
-import java.util.HexFormat;
 import java.util.Set;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -34,60 +34,92 @@ class ApiSecurity {
 
     @Bean
     @Order(0)
-    OncePerRequestFilter sessionFilter(Authentication authentication, JsonMapper json) {
-        return new ApiSessionFilter(authentication, json);
+    OncePerRequestFilter sessionFilter(Authentication authentication, SessionCookies sessions, JsonMapper json,
+                                       Environment environment) {
+        return new ApiSessionFilter(authentication, sessions, json, environment.acceptsProfiles(Profiles.of("e2e")));
     }
 
     private static class ApiSessionFilter extends OncePerRequestFilter {
-        private final Authentication authentication;
-        private final JsonMapper json;
+        private static final System.Logger LOG = System.getLogger(ApiSessionFilter.class.getName());
+        private static final Set<String> SAFE = Set.of("GET", "HEAD", "OPTIONS");
+        private static final RequestMatcher PUBLIC_GET = paths(
+                "/login", "/login/callback", "/github/callback", "/github/installed",
+                "/actuator/health/**", "/v3/api-docs");
+        private static final RequestMatcher PUBLIC_READS = paths(
+                "/api/organizations", "/api/organizations/{id:[0-9a-fA-F-]+}",
+                "/api/organizations/{id:[0-9a-fA-F-]+}/projects", "/api/projects", "/api/projects/{id:[0-9a-fA-F-]+}");
+        private static final PathPatternRequestMatcher.Builder MATCHER = PathPatternRequestMatcher.withDefaults();
+        private static final RequestMatcher WEBHOOK = MATCHER.matcher(HttpMethod.POST, "/webhooks/github");
+        private static final RequestMatcher TEST_CLOCK = MATCHER.matcher(HttpMethod.POST, "/test/clock");
+        private static final RequestMatcher REFRESH = MATCHER.matcher(HttpMethod.POST, "/api/session/refresh");
+        private static final RequestMatcher LOGOUT = MATCHER.matcher(HttpMethod.DELETE, "/api/session");
 
-        ApiSessionFilter(Authentication authentication, JsonMapper json) {
+        private final Authentication authentication;
+        private final SessionCookies sessions;
+        private final JsonMapper json;
+        private final boolean endToEnd;
+
+        ApiSessionFilter(Authentication authentication, SessionCookies sessions, JsonMapper json, boolean endToEnd) {
             this.authentication = authentication;
+            this.sessions = sessions;
             this.json = json;
+            this.endToEnd = endToEnd;
         }
 
-        private static final SecureRandom RANDOM = new SecureRandom();
-        private static final Set<String> SAFE = Set.of("GET", "HEAD", "OPTIONS");
+        private static RequestMatcher paths(String... patterns) {
+            var matcher = PathPatternRequestMatcher.withDefaults();
+            var paths = java.util.Arrays.stream(patterns).map(matcher::matcher).toList();
+            return request -> paths.stream().anyMatch(path -> path.matches(request));
+        }
 
         @Override
         protected boolean shouldNotFilter(HttpServletRequest request) {
-            return !request.getRequestURI().startsWith("/api/");
+            String method = request.getMethod();
+            return ("GET".equals(method) || "HEAD".equals(method)) && PUBLIC_GET.matches(request)
+                    || WEBHOOK.matches(request) || endToEnd && TEST_CLOCK.matches(request);
         }
 
         @Override
         protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
                 throws IOException, ServletException {
-            String path = request.getRequestURI();
+            String access = SessionCookies.read(request, SessionCookies.ACCESS);
+            boolean safe = SAFE.contains(request.getMethod());
             String csrf = SessionCookies.read(request, SessionCookies.CSRF);
             response.setHeader("Cache-Control", "no-store");
-            if (!SAFE.contains(request.getMethod())) {
-                String supplied = request.getHeader("X-CSRF-TOKEN");
-                if (csrf == null || csrf.length() != 64 || supplied == null || !MessageDigest.isEqual(
-                        csrf.getBytes(StandardCharsets.US_ASCII), supplied.getBytes(StandardCharsets.US_ASCII))) {
-                    ApiErrors.write(response, json, 403, "csrf");
-                    return;
-                }
-            } else if (csrf == null) {
-                byte[] bytes = new byte[32];
-                RANDOM.nextBytes(bytes);
-                SessionCookies.set(response, SessionCookies.CSRF, HexFormat.of().formatHex(bytes), "/",
-                        false, "Strict", Duration.ofHours(8));
+            if (!safe && (!sessions.validCsrf(access, csrf)
+                    || !SessionCookies.sameToken(csrf, request.getHeader("X-CSRF-TOKEN")))) {
+                warn(request, "csrf");
+                ApiErrors.write(response, json, 403, "csrf");
+                return;
             }
-            if (!path.equals("/api/session/refresh")) {
+            if (!REFRESH.matches(request) && !LOGOUT.matches(request)) {
                 try {
-                    request.setAttribute("caller", authentication.authenticate(SessionCookies.read(request, SessionCookies.ACCESS)));
+                    request.setAttribute("caller", authentication.authenticate(access));
+                    if (safe && !sessions.validCsrf(access, csrf)) {
+                        sessions.setCsrf(response, access);
+                    }
                 } catch (DomainProblem error) {
-                    boolean publicRead = SAFE.contains(request.getMethod()) && (path.equals("/api/organizations")
-                            || path.matches("/api/organizations/[0-9a-fA-F-]+(/projects)?")
-                            || path.equals("/api/projects") || path.matches("/api/projects/[0-9a-fA-F-]+"));
-                    if (!publicRead || "token_expired".equals(error.code())) {
+                    boolean expired = "token_expired".equals(error.code());
+                    if (access != null && !expired) {
+                        warn(request, "invalid_session");
+                    }
+                    if (!safe || !PUBLIC_READS.matches(request) || expired) {
                         ApiErrors.write(response, json, 401, error.code());
                         return;
                     }
                 }
             }
             chain.doFilter(request, response);
+            if (response.getStatus() == 403) {
+                warn(request, "forbidden");
+            }
+        }
+
+        private static void warn(HttpServletRequest request, String reason) {
+            // Log only the route pattern. Paths and query strings may contain personal data or OAuth codes.
+            Object route = request.getAttribute(org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+            LOG.log(System.Logger.Level.WARNING, "Request rejected: {0}, remote={1}, route={2}",
+                    reason, request.getRemoteAddr(), route == null ? "protected endpoint" : route);
         }
     }
 }

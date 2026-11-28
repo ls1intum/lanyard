@@ -109,22 +109,14 @@ class CatalogService implements OrganizationCatalog {
 
     private void installState(CatalogQueries.Organization org, Long installationId, InstallationProblem problem, UUID actor) {
         String state = problem == null ? "READY" : "PROBLEM";
+        if (org.state().name().equals(state) && Objects.equals(org.installationId(), installationId)
+                && org.problem() == problem) {
+            return;
+        }
         sql.sql("UPDATE github_org SET installation_id = ?, state = ?, last_check_at = ?, problem = ? WHERE id = ?")
                 .params(installationId, state, SqlTime.utc(clock.instant()), problem == null ? null : problem.name(), org.id()).update();
         audit.append(new AuditLog.Event(actor, null, problem == null ? "INSTALLATION_VERIFIED" : "INSTALLATION_FAILED",
                 org.id(), null, org.login(), org.state().name(), state, problem == null ? null : problem.name()));
-    }
-
-    @Override @Transactional
-    public void installed(long installationId) {
-        if (installationId <= 0) {
-            return;
-        }
-        github.readInstallation(installationId).filter(item -> "Organization".equals(item.accountType()))
-                .flatMap(item -> catalog.orgByGitHubId(item.accountId())).ifPresent(org -> {
-                    catalog.lockOrg(org.id());
-                    verifyLocked(catalog.org(org.id()), null);
-                });
     }
 
     @EventListener
@@ -135,16 +127,7 @@ class CatalogService implements OrganizationCatalog {
         }
         catalog.orgByGitHubId(event.orgId()).ifPresent(org -> {
             catalog.lockOrg(org.id());
-            var current = catalog.org(org.id());
-            if ("deleted".equals(event.action()) || "suspend".equals(event.action()) || "suspended".equals(event.action())) {
-                github.pauseInstallation(event.installationId(), event.orgId());
-                if (current.installationId() == null || current.installationId() == event.installationId()) {
-                    installState(current, event.installationId(), "deleted".equals(event.action())
-                            ? InstallationProblem.NOT_INSTALLED : InstallationProblem.SUSPENDED, null);
-                }
-            } else {
-                verifyLocked(current, null);
-            }
+            verifyLocked(catalog.org(org.id()), null);
         });
     }
 

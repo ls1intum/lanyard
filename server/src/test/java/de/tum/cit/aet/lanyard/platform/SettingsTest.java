@@ -4,9 +4,19 @@ import java.net.URI;
 import java.time.Period;
 import java.util.*;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.env.MockEnvironment;
 import static org.assertj.core.api.Assertions.*;
 
 class SettingsTest {
+    @Test
+    void requiresALoopbackPublicAddressForTheEndToEndProfile() {
+        var environment = new MockEnvironment();
+        environment.setActiveProfiles("e2e");
+        var local = new PublicAddress(URI.create("http://localhost:3000"), environment);
+        assertThat(local.path("/login")).isEqualTo(URI.create("http://localhost:3000/login"));
+        assertThatThrownBy(() -> new PublicAddress(URI.create("https://lanyard.example.test"), environment))
+                .hasMessageContaining("requires a loopback");
+    }
     @Test
     void validatesSettingsAndCopiesLists() {
         var presets = new ArrayList<>(List.of(Period.ofMonths(1)));
@@ -21,7 +31,5 @@ class SettingsTest {
         assertThatThrownBy(() -> new Settings.Access(null, Period.ofMonths(12), Period.ofMonths(12), null,
                 Period.ofDays(3), Period.ofDays(30), URI.create("http://example.test"), null))
                 .hasMessageContaining("conduct-source-url");
-        assertThatThrownBy(() -> new Settings.Retention(Period.ZERO, Period.ofYears(1), Period.ofYears(2)))
-                .hasMessageContaining("audit-retention");
     }
 }

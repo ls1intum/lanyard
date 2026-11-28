@@ -7,8 +7,8 @@ function csrfCookie() {
   return document.cookie
     .split(';')
     .map((cookie) => cookie.trim())
-    .find((cookie) => cookie.startsWith('lanyard_csrf='))
-    ?.slice('lanyard_csrf='.length);
+    .find((cookie) => cookie.startsWith('__Host-lanyard_csrf='))
+    ?.slice('__Host-lanyard_csrf='.length);
 }
 
 function problemCode(body: unknown): string | undefined {

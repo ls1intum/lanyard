@@ -95,7 +95,7 @@ GitHub's webhooks are accepted only with a valid signature and only for known in
 
 1. **Given** a delivery with a wrong or missing `X-Hub-Signature-256`, **Then** the endpoint answers `401` and stores nothing.
 2. **Given** a valid delivery, **Then** the endpoint stores it and answers within 10 seconds; processing happens afterwards.
-3. **Given** a delivery ID already seen in the last 7 days, **Then** it is answered with success and not processed again.
+3. **Given** a delivery ID or verified payload fingerprint already seen, **Then** it is answered with success and not processed again.
 4. **Given** a delivery for an installation that no linked org has registered, **Then** it is logged and dropped, unless it is an `installation` event, which goes to Organization Management to check (spec 004).
 
 ---
@@ -166,7 +166,7 @@ The gateway runs at most four calls at once per installation, serializes writes 
 **Webhooks**
 
 - **FR-019**: `POST /webhooks/github` MUST check `X-Hub-Signature-256` over the raw body with a constant-time comparison before parsing, answer `401` otherwise, store the delivery, and answer within 10 seconds.
-- **FR-020**: Deliveries MUST be processed once per `X-GitHub-Delivery`, kept for 7 days, and accepted only for registered installations, except `installation` and `installation_repositories` events, which MUST be handed to Organization Management as "installation changed".
+- **FR-020**: Deliveries MUST be deduplicated by event delivery ID and verified payload fingerprint. IDs and fingerprints MUST be retained after clearing bodies seven days after completion or the final failure. Deliveries are dispatched for registered installations, except `installation` and `installation_repositories`, which are handed to Organization Management for verification. A delivery that fails MUST back off without blocking others and be parked after five failed attempts.
 - **FR-021**: In the MVP, the webhook MUST act on `installation`, `organization` (`member_added`: wake the watcher; `renamed`: report the new login) and `repository` (`renamed`: report the new name). Other events MUST be stored and recorded as "GitHub changed" for the reconciliation that comes after the MVP.
 
 **Gateway and jobs**
@@ -178,7 +178,7 @@ The gateway runs at most four calls at once per installation, serializes writes 
 ### Key Entities
 
 - **ProvisioningTask** *(new)*: the outbox row: type, status, lane, dedupe key, attempts, timing, payload, invitation ID, outcome and when it was applied.
-- **WebhookDelivery** *(new, technical)*: a stored delivery, kept 7 days.
+- **WebhookDelivery** *(new, technical)*: a stored delivery with a temporary payload and durable deduplication metadata.
 - **KnownInstallation** *(new, technical)*: an installation that a verified org registered, with a pause flag.
 - **JobRun** *(new, technical)*: one run of a scheduled job.
 

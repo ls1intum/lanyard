@@ -6,7 +6,6 @@ import java.util.List;
 
 public interface Settings {
     Access access();
-    Retention retention();
 
     record Access(List<Period> durationPresets, Period maxDuration, Period maxAppointment,
                   List<Period> reminderOffsets, Period invitationTimeout, Period acceptanceTimeout,
@@ -24,14 +23,6 @@ public interface Settings {
             if (guidelinesSourceUrl != null) {
                 https("guidelines-source-url", guidelinesSourceUrl);
             }
-        }
-    }
-
-    record Retention(Period auditRetention, Period requestDetailsRetention, Period idleAccountDeletion) {
-        public Retention {
-            positive("audit-retention", auditRetention);
-            positive("request-details-retention", requestDetailsRetention);
-            positive("idle-account-deletion", idleAccountDeletion);
         }
     }
 

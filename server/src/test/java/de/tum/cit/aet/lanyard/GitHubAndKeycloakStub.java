@@ -28,6 +28,9 @@ public final class GitHubAndKeycloakStub {
     final Set<Long> failedInvitations = ConcurrentHashMap.newKeySet();
     final AtomicLong ids = new AtomicLong(100);
     volatile String nonce;
+    volatile String subjectOverride;
+    volatile boolean signedOut;
+    volatile boolean suspended;
     volatile String userToken = "valid-user-token";
     volatile long githubUser = 8;
     volatile String repositorySelection = "all";
@@ -59,15 +62,22 @@ public final class GitHubAndKeycloakStub {
         invitations.clear();
         failedInvitations.clear();
         nonce = null;
+        subjectOverride = null;
+        signedOut = false;
+        suspended = false;
         revoked = false;
         outage = false;
         repositorySelection = "all";
         githubUser = 8;
     }
 
+    static String subject(String tumId) {
+        return "test-subject-" + tumId.strip().toLowerCase(Locale.ROOT);
+    }
+
     String jwt(String tumId, boolean admin, Instant expiration, String audience, String issuer, String nonce) {
         try {
-            var claims = new JWTClaimsSet.Builder().issuer(issuer).subject("test-subject-" + tumId).audience(audience)
+            var claims = new JWTClaimsSet.Builder().issuer(issuer).subject(subjectOverride == null ? subject(tumId) : subjectOverride).audience(audience)
                     .issueTime(Date.from(NOW.minusSeconds(60))).expirationTime(Date.from(expiration))
                     .claim("typ", nonce == null ? "Bearer" : "ID").claim("preferred_username", tumId)
                     .claim("name", "Test " + tumId.trim()).claim("email", tumId.trim().toLowerCase(Locale.ROOT) + "@example.test")
@@ -91,6 +101,13 @@ public final class GitHubAndKeycloakStub {
             if (path.endsWith("/certs")) {
                 reply(exchange, 200, Map.of("keys", List.of(new RSAKey.Builder(TestConfigurationValues.publicKey())
                         .keyID("test").build().toJSONObject())));
+                return;
+            }
+            if (path.endsWith("/openid-connect/logout") && method.equals("POST")) {
+                String form = new String(bytes, StandardCharsets.UTF_8);
+                signedOut = form.contains("refresh_token=rotated-refresh")
+                        && exchange.getRequestHeaders().getFirst("Authorization").startsWith("Basic ");
+                reply(exchange, signedOut ? 204 : 400, null);
                 return;
             }
             if (path.endsWith("/openid-connect/token")) {
@@ -134,7 +151,7 @@ public final class GitHubAndKeycloakStub {
                 installation.put("account", Map.of("id", 1000, "type", "Organization", "login", "sandbox"));
                 installation.put("permissions", Map.of("members", "write", "administration", "write", "metadata", "read"));
                 installation.put("repository_selection", repositorySelection);
-                installation.put("suspended_at", null);
+                installation.put("suspended_at", suspended ? NOW.toString() : null);
                 reply(exchange, 200, installation);
                 return;
             }

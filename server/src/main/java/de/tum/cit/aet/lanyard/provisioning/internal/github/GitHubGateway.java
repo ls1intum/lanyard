@@ -41,6 +41,7 @@ public class GitHubGateway {
     private final int reserve;
     private final Map<TokenKey, Token> tokens = new ConcurrentHashMap<>();
     private final Map<Long, Limit> limits = new ConcurrentHashMap<>();
+    private final Limit appLimit = new Limit();
 
     GitHubGateway(@Value("${lanyard.github.api-url:https://api.github.com}") URI address,
                   @Value("${lanyard.github.write-pause:PT1S}") Duration pause,
@@ -64,7 +65,17 @@ public class GitHubGateway {
     }
 
     public JsonNode appGet(String path, Object... params) {
-        return exchange(HttpMethod.GET, uri(path, params), app.signed(), null, null).body();
+        if (!appLimit.calls.tryAcquire()) {
+            throw GitHubFailure.waiting(clock.instant().plusSeconds(1), "GitHub App connection limit");
+        }
+        try {
+            if (clock.instant().isBefore(appLimit.pausedUntil)) {
+                throw GitHubFailure.waiting(appLimit.pausedUntil, "GitHub App rate limit");
+            }
+            return exchange(HttpMethod.GET, uri(path, params), app.signed(), null, appLimit).body();
+        } finally {
+            appLimit.calls.release();
+        }
     }
 
     public JsonNode call(long id, Scope scope, Long repo, HttpMethod method, Object body, String path, Object... params) {

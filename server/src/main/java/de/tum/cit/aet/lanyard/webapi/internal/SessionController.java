@@ -16,6 +16,7 @@ import org.springframework.web.util.HtmlUtils;
 @Controller
 @Tag(name = "Session")
 class SessionController {
+    private static final System.Logger LOG = System.getLogger(SessionController.class.getName());
     private final Authentication identity;
     private final SessionCookies sessions;
 
@@ -27,7 +28,7 @@ class SessionController {
     @GetMapping("/login")
     ResponseEntity<Void> startSignIn(@RequestParam(required = false) String returnTo, HttpServletResponse response) {
         var redirect = identity.startSignIn(returnTo);
-        state(response, SessionCookies.LOGIN, redirect.stateCookie(), "/login", Duration.ofMinutes(10));
+        state(response, SessionCookies.LOGIN, redirect.stateCookie(), Duration.ofMinutes(10));
         return redirect(redirect.authorizationUrl());
     }
 
@@ -36,12 +37,14 @@ class SessionController {
                                       @RequestParam(required = false) String state,
                                       HttpServletRequest request, HttpServletResponse response) {
         String cookie = SessionCookies.read(request, SessionCookies.LOGIN);
-        state(response, SessionCookies.LOGIN, "", "/login", Duration.ZERO);
+        state(response, SessionCookies.LOGIN, "", Duration.ZERO);
         try {
             var signIn = identity.finishSignIn(cookie, code, state);
             sessions.set(response, signIn.session());
             return redirect(URI.create(signIn.returnTo()));
         } catch (DomainProblem error) {
+            LOG.log(System.Logger.Level.WARNING, "Sign-in rejected: {0}, remote={1}, route=/login/callback",
+                    error.code(), request.getRemoteAddr());
             return redirect(URI.create("/?signin=error&code=" + error.code()));
         }
     }
@@ -53,6 +56,8 @@ class SessionController {
         try {
             sessions.set(response, identity.refresh(SessionCookies.read(request, SessionCookies.REFRESH)));
         } catch (DomainProblem error) {
+            LOG.log(System.Logger.Level.WARNING, "Session refresh rejected, remote={0}, route=/api/session/refresh",
+                    request.getRemoteAddr());
             sessions.clear(response);
             throw error;
         }
@@ -60,9 +65,12 @@ class SessionController {
 
     @DeleteMapping("/api/session")
     @ResponseBody
-    SignOut signOut(HttpServletResponse response) {
-        sessions.clear(response);
-        return new SignOut(identity.endSessionUrl());
+    SignOut signOut(HttpServletRequest request, HttpServletResponse response) {
+        try {
+            return new SignOut(identity.endSession(SessionCookies.read(request, SessionCookies.REFRESH)));
+        } finally {
+            sessions.clear(response);
+        }
     }
 
     @GetMapping("/github/callback")
@@ -82,7 +90,7 @@ class SessionController {
                     + "<main><h1>Continue to Lanyard</h1><a href=\"" + escaped + "\">Continue</a></main></html>");
             return;
         }
-        state(response, SessionCookies.LINK, "", "/github/callback", Duration.ZERO);
+        state(response, SessionCookies.LINK, "", Duration.ZERO);
         Authentication.Caller caller = null;
         try {
             caller = identity.authenticate(access);
@@ -94,8 +102,8 @@ class SessionController {
         response.setHeader(HttpHeaders.LOCATION, "/setup?github=" + result);
     }
 
-    static void state(HttpServletResponse response, String name, String value, String path, Duration lifetime) {
-        SessionCookies.set(response, name, value, path, true, "Lax", lifetime);
+    static void state(HttpServletResponse response, String name, String value, Duration lifetime) {
+        SessionCookies.set(response, name, value, true, "Lax", lifetime);
     }
 
     private static ResponseEntity<Void> redirect(URI target) {

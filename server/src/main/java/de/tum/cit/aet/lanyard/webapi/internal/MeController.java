@@ -39,7 +39,7 @@ class MeController {
     @PostMapping("/github/link")
     GitHubLinkStart startGitHubLink(@Parameter(hidden = true) @RequestAttribute Caller caller, HttpServletResponse response) {
         var redirect = identity.startGitHubLink(caller);
-        SessionController.state(response, SessionCookies.LINK, redirect.stateCookie(), "/github/callback", Duration.ofMinutes(10));
+        SessionController.state(response, SessionCookies.LINK, redirect.stateCookie(), Duration.ofMinutes(10));
         return new GitHubLinkStart(redirect.authorizationUrl());
     }
 

@@ -1,3 +1,5 @@
+server:
+  forward-headers-strategy: native
 spring:
   config:
     import: "optional:configtree:/run/secrets/"
@@ -57,10 +59,6 @@ lanyard:
     max-appointment: P12M
     invitation-timeout: P3D
     acceptance-timeout: P30D
-  retention:
-    audit-retention: P1Y
-    request-details-retention: P1Y
-    idle-account-deletion: P2Y
   mail:
     port: 587
     starttls: true

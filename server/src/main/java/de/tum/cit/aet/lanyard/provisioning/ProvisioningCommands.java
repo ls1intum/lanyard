@@ -37,7 +37,6 @@ public interface ProvisioningCommands {
     void markApplied(UUID taskId);
     GitHubOrg resolveOrg(String login);
     Optional<Installation> findOrgInstallation(String orgLogin);
-    Optional<Installation> readInstallation(long installationId);
     List<Repo> listRepositories(long installationId);
     Optional<Team> findTeam(long installationId, String orgLogin, String slug);
     void registerInstallation(long installationId, long orgId, String login);

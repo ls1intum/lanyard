@@ -23,6 +23,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.*;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.testcontainers.utility.DockerImageName;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -33,7 +34,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("e2e")
 abstract class ServerIntegration {
-    static final String CSRF = "1".repeat(64);
+    static final String ACCESS_COOKIE = "__Host-lanyard_at";
+    static final String REFRESH_COOKIE = "__Host-lanyard_rt";
+    static final String CSRF_COOKIE = "__Host-lanyard_csrf";
     static final Instant NOW = GitHubAndKeycloakStub.NOW;
     static final String HASH = "a".repeat(64);
     static final GitHubAndKeycloakStub UPSTREAM = new GitHubAndKeycloakStub();
@@ -54,7 +57,9 @@ abstract class ServerIntegration {
         TestConfigurationValues.properties(properties, UPSTREAM.url());
         String jdbc = System.getenv("LANYARD_TEST_DATABASE");
         if (jdbc == null) {
-            var postgres = new PostgreSQLContainer("postgres:18");
+            var image = DockerImageName.parse("postgres@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328")
+                    .asCompatibleSubstituteFor("postgres");
+            var postgres = new PostgreSQLContainer(image);
             postgres.start();
             properties.add("spring.datasource.url", postgres::getJdbcUrl);
             properties.add("spring.datasource.username", postgres::getUsername);
@@ -90,8 +95,11 @@ abstract class ServerIntegration {
 
     Person person(String tum, long githubId, boolean admin, boolean picture) {
         var user = users.findOrCreatePlaceholder(tum);
-        sql.sql("UPDATE user_account SET name = ?, email = ?, last_platform_admin = ? WHERE id = ?")
-                .params("Test " + tum, tum + "@example.test", admin, user.id()).update();
+        sql.sql("""
+                UPDATE user_account SET name = ?, email = ?, last_platform_admin = ?, last_sign_in_at = ?,
+                    oidc_issuer = ?, oidc_subject = ? WHERE id = ?
+                """).params("Test " + tum, tum + "@example.test", admin, SqlTime.utc(NOW),
+                        UPSTREAM.issuer(), GitHubAndKeycloakStub.subject(tum), user.id()).update();
         if (githubId > 0) {
             sql.sql("INSERT INTO linked_account(user_id,github_id,login,linked_at) VALUES (?,?,?,?)")
                     .params(user.id(), githubId, "github-" + githubId, SqlTime.utc(NOW)).update();
@@ -103,11 +111,23 @@ abstract class ServerIntegration {
     }
 
     Cookie token(String tum, boolean admin, Instant expiry, String audience, String issuer) {
-        return new Cookie("lanyard_at", UPSTREAM.jwt(tum, admin, expiry, audience, issuer, null));
+        return new Cookie(ACCESS_COOKIE, UPSTREAM.jwt(tum, admin, expiry, audience, issuer, null));
     }
 
     MockHttpServletRequestBuilder signed(MockHttpServletRequestBuilder request, Person person) {
-        return request.cookie(person.cookie(), new Cookie("lanyard_csrf", CSRF)).header("X-CSRF-TOKEN", CSRF);
+        return signed(request, person.cookie(), csrfCookie(person.cookie()));
+    }
+
+    MockHttpServletRequestBuilder signed(MockHttpServletRequestBuilder request, Cookie access, Cookie csrf) {
+        return request.cookie(access, csrf).header("X-CSRF-TOKEN", csrf.getValue());
+    }
+
+    Cookie csrfCookie(Cookie access) {
+        try {
+            return mvc.perform(get("/api/me").cookie(access)).andReturn().getResponse().getCookie(CSRF_COOKIE);
+        } catch (Exception error) {
+            throw new AssertionError("Could not read the session CSRF cookie", error);
+        }
     }
 
     MockHttpServletRequestBuilder body(MockHttpServletRequestBuilder request, Object data) {

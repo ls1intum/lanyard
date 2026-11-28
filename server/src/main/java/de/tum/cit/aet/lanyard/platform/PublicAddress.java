@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 public final class PublicAddress {
-    private static final Set<String> LOCAL = Set.of("localhost", "127.0.0.1");
+    private static final Set<String> LOCAL = Set.of("localhost", "127.0.0.1", "[::1]");
     private final URI url;
     private final boolean development;
     private final boolean endToEnd;
@@ -18,6 +18,9 @@ public final class PublicAddress {
         development = environment.acceptsProfiles(Profiles.of("dev", "e2e", "test"));
         endToEnd = environment.acceptsProfiles(Profiles.of("e2e"));
         this.url = require("lanyard.public-url", url);
+        if (endToEnd && !LOCAL.contains(this.url.getHost())) {
+            throw new IllegalArgumentException("The e2e profile requires a loopback lanyard.public-url");
+        }
     }
 
     public URI require(String name, URI address) {

@@ -4,7 +4,9 @@ Create these files beside this README on the deployment host. Spring reads them 
 
 | File | Contents |
 | --- | --- |
-| `db-password` | PostgreSQL password |
+| `db-admin-password` | Password for the PostgreSQL bootstrap administrator |
+| `db-migration-password` | Password for the Flyway migration role |
+| `db-password` | Password for the application database role |
 | `cookie-signing-key` | Random signing key, at least 32 bytes |
 | `keycloak-client-secret` | Confidential OIDC client secret |
 | `github-app-private-key` | GitHub App RSA private key in PEM format |
@@ -13,4 +15,4 @@ Create these files beside this README on the deployment host. Spring reads them 
 | `mail-password` | SMTP credential |
 | `tls-cert`, `tls-key` | nginx TLS certificate chain and private key |
 
-Restrict access on the host. The server runs as UID 10001 and needs read access to its mounted files. Supply local test values with `deploy/test/prepare.sh`.
+Restrict access on the host. The application server and Flyway migration job run as UID 10001, PostgreSQL as UID 999, and nginx as UID 101. Each process needs read access to its mounted files. PostgreSQL also reads the application and migration passwords when initializing roles. Supply local test values with `deploy/test/prepare.sh`.

@@ -8,9 +8,9 @@ sidebar_position: 4
 ## Configure the providers
 
 1. Create a confidential OpenID Connect client in AET Keycloak. Enable the authorization code flow with PKCE using S256. Register `https://<app-host>/login/callback` for sign-in and `https://<app-host>/` for sign-out.
-2. Include the Lanyard client ID in the access token audience. Expose the TUM ID, name, and email claims. Assign the `lanyard-admin` client role to platform admins.
+2. Include the Lanyard client ID in the access token audience. Map the TUM ID from the authoritative TUM identity provider. Disable username editing and self-registration in the Lanyard realm. Expose the name and email claims, and assign the `lanyard-admin` client role to platform admins.
 3. [Register the GitHub App](./github-app.md) and set its callback, setup, and webhook addresses on the application host.
-4. Obtain the public HTTPS URL for the AET code of conduct and the SMTP relay details.
+4. Obtain the public HTTPS URL for the AET code of conduct and the SMTP relay details. Use the final URL if the publisher redirects to another origin.
 
 ## Set the Compose environment
 
@@ -29,11 +29,13 @@ Create `deploy/.env` with these values:
 | `LANYARD_MAIL_FROM` | Sender address for failure alerts |
 | `LANYARD_MAIL_USERNAME` | Relay username if required |
 
-Place credentials in the deployment host's `deploy/secrets/` directory. Create the files `db-password`, `cookie-signing-key`, `keycloak-client-secret`, `github-app-private-key`, `github-app-client-secret`, `github-webhook-secret`, `mail-password`, `tls-cert`, and `tls-key`. Use a cookie-signing key of at least 32 random bytes. The server container runs as UID 10001 and needs read access to its mounted files.
+Place credentials in `deploy/secrets/`. Create separate passwords in `db-admin-password`, `db-migration-password`, and `db-password` for PostgreSQL administration, schema migrations, and application access. Also create `cookie-signing-key`, `keycloak-client-secret`, `github-app-private-key`, `github-app-client-secret`, `github-webhook-secret`, `mail-password`, `tls-cert`, and `tls-key`. Use a cookie-signing key of at least 32 random bytes.
+
+Give each container read access only to its mounted secret files. PostgreSQL runs as UID 999, the application server and migration job run as UID 10001, and nginx runs as UID 101. The TLS private key must be readable by UID 101. The migration job exits after applying the schema changes, then the application server starts with its own database credentials.
 
 ## Start the service
 
-The Docker workflow builds and tests the images in CI. After successful CI on `main` or a version tag, the publishing workflow pushes `lanyard-server` and `lanyard-proxy` to the GitHub Container Registry. It tags both images with the commit SHA and with the branch or release tag when applicable.
+The Docker workflow builds and tests the images in CI. After successful CI on `main` or a version tag, the publishing workflow scans both images and pushes them to the GitHub Container Registry if the scan passes. Use the commit SHA or a version tag to deploy `lanyard-server` and `lanyard-proxy` together.
 
 From the repository root on the deployment host, run:
 
@@ -42,7 +44,7 @@ docker compose --env-file deploy/.env -f deploy/compose.yaml pull
 docker compose --env-file deploy/.env -f deploy/compose.yaml up -d --wait
 ```
 
-The proxy serves the app on ports 80 and 443. The server, PostgreSQL database, and internal health endpoints stay on the container network. Use an authorized GHCR account on the deployment host if the images require authentication.
+The proxy redirects port 80 to HTTPS and applies HSTS on port 443. The application server, PostgreSQL, and health endpoints stay on container networks. Use an authorized GHCR account on the deployment host if the images require authentication.
 
 ## Check the service
 
@@ -52,8 +54,13 @@ After a new deployment, verify TUM sign-in and GitHub linking with the staging p
 | --- | --- |
 | The server is unhealthy | Read the server logs and confirm PostgreSQL, migrations, and the mounted secret files. |
 | Sign-in works, but **Manage → Organizations** is missing | Check that the current Keycloak token carries the `lanyard-admin` client role. Sign in again after changing the role. |
+| Lanyard cannot match a TUM account | Verify the user's TUM ID, issuer, and subject in Keycloak. Existing accounts need a verified subject before signing in after the upgrade. |
 | Projects stop accepting requests after a GitHub change | Check the App installation first, then team setup and the active maintainer list. |
 | The code of conduct is unavailable | Check the configured HTTPS source and server connectivity. Lanyard keeps the most recent successful copy and refreshes it hourly. |
 | GitHub changes keep failing | Check the installation and team. Review the failure email and server logs. Eligible failed tasks are requeued daily at 02:00 Europe/Berlin. |
 
 Back up the PostgreSQL volume and the secret files separately. Test restoring both before running the service in production.
+
+Platform admins receive alert emails for 24 hours after signing in. A request or refresh with a token that lacks the admin role removes the recipient from subsequent admin emails.
+
+The MVP retains audit events, request details, and user accounts until an operator removes them. GitHub webhook bodies are cleared seven days after processing or after the final failed attempt. Lanyard keeps the delivery identifiers and fingerprints for deduplication. Check server logs for deliveries parked after five failed attempts.

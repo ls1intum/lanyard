@@ -22,7 +22,7 @@ const errors: Record<string, string> = {
   not_found: 'This item could not be found.',
   not_pending: 'Someone has already decided this request.',
   org_already_linked: 'This GitHub organization is already linked.',
-  own_appointment: 'Ask another platform admin to renew your appointment.',
+  own_appointment: 'Ask another platform admin to appoint you or renew your appointment.',
   own_request: 'Another maintainer must decide your request.',
   picture_not_confirmed: 'Confirm that the GitHub picture shows the person’s face.',
   project_name_taken: 'A project already uses that name.',

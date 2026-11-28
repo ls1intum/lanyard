@@ -160,7 +160,7 @@ function InstallationCard({ org }: { org: OrganizationDetails }) {
           <Message severity="warn">{installationProblems[installation.problem]}</Message>
         )}
         {installation.lastCheckAt && (
-          <p className="muted">Last checked {date(installation.lastCheckAt)}.</p>
+          <p className="muted">Verification last changed {date(installation.lastCheckAt)}.</p>
         )}
         <h3>Instructions for a GitHub organization owner</h3>
         <ol className="numbered">

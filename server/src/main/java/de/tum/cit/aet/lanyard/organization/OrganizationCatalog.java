@@ -43,7 +43,6 @@ public interface OrganizationCatalog {
     OrganizationDetails organization(UUID id, boolean details);
     OrganizationDetails link(String login, UUID actor);
     OrganizationDetails verify(UUID id, UUID actor);
-    void installed(long installationId);
     List<OrgRepository> repositories(UUID id);
     List<Project> projects(UUID orgId);
     Project project(UUID id);

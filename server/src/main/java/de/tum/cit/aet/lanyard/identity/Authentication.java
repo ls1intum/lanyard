@@ -9,7 +9,7 @@ public interface Authentication {
     SignIn finishSignIn(String cookie, String code, String state);
     Session refresh(String refreshToken);
     Caller authenticate(String accessToken);
-    URI endSessionUrl();
+    URI endSession(String refreshToken);
     Redirect startGitHubLink(Caller caller);
     String finishGitHubLink(Caller caller, String cookie, String code, String state, String error);
 

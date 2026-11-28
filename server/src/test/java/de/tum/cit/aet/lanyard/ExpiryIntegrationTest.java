@@ -44,7 +44,10 @@ class ExpiryIntegrationTest extends ServerIntegration {
         assertThat(countExit()).isZero();
         processWork();
         assertThat(UPSTREAM.activeUsers).contains("github-8");
-        time(developer.endsAt().plusSeconds(1));
+        Instant afterExpiry = developer.endsAt().plusSeconds(1);
+        time(afterExpiry);
+        sql.sql("UPDATE user_account SET last_sign_in_at = ? WHERE id = ?")
+                .params(SqlTime.utc(afterExpiry), admin.id()).update();
         AccessTestDriver.expire(context, developer.id());
         assertThat(countExit()).isEqualTo(1);
         UPSTREAM.owners.add("github-8");
@@ -88,7 +91,7 @@ class ExpiryIntegrationTest extends ServerIntegration {
         markFailed(id, nextDay, "RETRIES_EXHAUSTED");
         assertThat(tasks.requeueFailed(nextDay)).isZero();
         EnforcementTestDriver.failures(context);
-        verify(mail, times(4)).send(any());
+        verify(mail, times(3)).send(any());
         assertThat(tasks.unreportedFailures(10)).isEmpty();
     }
 

@@ -16,6 +16,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 @RestController
 class GitHubWebhook {
+    private static final System.Logger LOG = System.getLogger(GitHubWebhook.class.getName());
     private static final int MAXIMUM_BYTES = 1_048_576;
     private final WebhookInbox inbox;
     private final JsonMapper json;
@@ -40,6 +41,8 @@ class GitHubWebhook {
             return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE).build();
         }
         if (!matches(bytes, signature)) {
+            LOG.log(System.Logger.Level.WARNING, "Webhook signature rejected, remote={0}, route=/webhooks/github",
+                    request.getRemoteAddr());
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
         if (delivery == null || !delivery.matches("[0-9a-zA-Z-]{1,100}") || event == null || !event.matches("[a-z_]{1,60}")) {
@@ -50,7 +53,8 @@ class GitHubWebhook {
             if (body == null || !body.isObject()) {
                 return ResponseEntity.badRequest().build();
             }
-            inbox.receive(delivery, event, body);
+            // The verified MAC covers the original bytes. The delivery and event headers are outside the MAC.
+            inbox.receive(delivery, event, body, HexFormat.of().parseHex(signature.substring(7)));
             return ResponseEntity.accepted().build();
         } catch (JacksonException error) {
             return ResponseEntity.badRequest().build();

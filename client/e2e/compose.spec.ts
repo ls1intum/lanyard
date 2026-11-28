@@ -29,7 +29,7 @@ async function finishSetup(page: Page) {
 
 async function csrf(context: BrowserContext) {
   const cookies = await context.cookies();
-  const token = cookies.find((cookie) => cookie.name === 'lanyard_csrf')?.value;
+  const token = cookies.find((cookie) => cookie.name === '__Host-lanyard_csrf')?.value;
   if (!token) throw new Error('Lanyard did not set the CSRF token.');
   return { 'X-CSRF-TOKEN': token };
 }
@@ -307,6 +307,12 @@ test('uses Keycloak and GitHub to request, approve, join, and expire project acc
       await request.post('/test/clock', { data: { set: new Date().toISOString() } });
     }
     await expect.poll(async () => (await ownMemberships())?.status).toBe('ENDED');
+    const logout = await student.request.delete('/api/session', { headers: await csrf(student) });
+    await expect(logout).toBeOK();
+    expect(await logout.json()).toEqual({ endSessionUrl: '/' });
+    expect((await student.request.get('/api/me')).status()).toBe(401);
+    await studentPage.goto('/login');
+    await expect(studentPage.locator('#username')).toBeVisible();
   } finally {
     await Promise.all([admin.close(), maintainer.close(), student.close()]);
   }

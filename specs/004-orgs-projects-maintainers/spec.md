@@ -33,7 +33,7 @@ A platform admin enters the login of an AET GitHub org. Lanyard shows the instal
 **Acceptance Scenarios**:
 
 1. **Given** a platform admin, **When** they enter `sandbox-org`, **Then** Lanyard resolves its numeric ID, stores the org as "waiting for installation" and shows the installation link and the tutorial (the checklist of GITHUB_APP.md section 11).
-2. **Given** the owner installed the App on all repositories with all permissions, **When** GitHub sends them to Lanyard's setup address, **Then** they see "Installation received. Lanyard is checking it.", and the org becomes usable: Lanyard stored the installation ID and registered the installation for provisioning.
+2. **Given** the owner installed the App on all repositories with all permissions, **When** GitHub sends them to Lanyard's setup address, **Then** they see "Installation received. Lanyard is checking it." The signed installation webhook triggers verification and the org becomes usable once Lanyard registers the installation for provisioning.
 3. **Given** the owner installed it on selected repositories only, **When** the check runs, **Then** the org stays unusable, and the org page names the failing check ("only some repositories selected") with what to change.
 4. **Given** the owner closes the browser before the setup address loads, **When** GitHub's `installation` webhook arrives, **Then** the same check runs.
 5. **Given** a verified org, **When** the installation is suspended or deleted on GitHub, **Then** the org becomes unusable, provisioning for it pauses, and the org page shows why (error mails: spec 006).
@@ -139,7 +139,7 @@ A maintainer of the project switches requests on or off. A project is open for r
 - **FR-001**: Only platform admins MUST be able to link a GitHub org, by its login; Lanyard MUST resolve and store the numeric org ID and refuse an org that is already linked (`409`) or does not exist (`422`).
 - **FR-002**: Lanyard MUST show the installation link of the App and a tutorial for the GitHub org owner with the checklist of GITHUB_APP.md section 11 (ORG-6); the owner needs no Lanyard account.
 - **FR-003**: Verification MUST find the org's installation through GitHub (`GET /orgs/{org}/installation`) and check that the account is the linked org (by numeric ID, type `Organization`), the installation is not suspended, `repository_selection` is `all`, and the granted permissions include those of GITHUB_APP.md section 3 (ORG-3).
-- **FR-004**: Verification MUST run when GitHub sends the owner to `/github/installed`, on the `installation` events created, unsuspended and new permissions accepted, and when a platform admin asks for it. The setup address MUST grant nothing and show only "Installation received. Lanyard is checking it."
+- **FR-004**: Verification MUST run on signed installation or installation repository events and when a platform admin asks for it. Lanyard MUST check the live installation state before changing access. The public `/github/installed` address MUST redirect to the acknowledgement page without making a GitHub call or changing state.
 - **FR-005**: A passing check MUST store the installation ID and register the installation with Provisioning; a failing one MUST store the failing check for the org page. An installation that is deleted or suspended MUST make the org unusable and pause its provisioning.
 - **FR-006**: An org renamed on GitHub MUST get its new login from the webhook.
 
@@ -157,7 +157,7 @@ A maintainer of the project switches requests on or off. A project is open for r
 **Maintainers**
 
 - **FR-015**: Only platform admins MUST be able to appoint, renew and remove maintainers in the MVP (org admins come after the MVP); maintainers MUST get `403` (DD-30).
-- **FR-016**: An appointment MUST take a TUM ID and an end date after today and at most `maxAppointment` (12 months) after today; Lanyard MUST create a placeholder user for an unknown TUM ID (DD-3).
+- **FR-016**: An appointment MUST take a TUM ID and an end date after today and at most `maxAppointment` (12 months) after today; Lanyard MUST create a placeholder user for an unknown TUM ID (DD-3). A platform admin who appoints themself MUST receive `403`.
 - **FR-017**: An appointment MUST store, in one transaction, an assigned grant (`ASSIGNED`, `NEW`, `APPROVED`, decided by the appointer, with the end date) and a maintainer membership in `PROVISIONING` with that end date, cancel a pending removal from the org for the person, write an audit event, and queue the addition to the maintainers team if the person has linked GitHub and the team exists.
 - **FR-018**: When a person links GitHub, and when the maintainers team of a project is created, Lanyard MUST queue the additions of the maintainer memberships that waited for it.
 - **FR-019**: A renewal MUST store an assigned `RENEW` grant with a new end date at most `maxAppointment` after the renewal day and move the membership's end date; nobody MUST renew their own appointment (`403`).
