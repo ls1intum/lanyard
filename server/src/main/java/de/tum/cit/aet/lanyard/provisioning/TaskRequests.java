@@ -1,0 +1,41 @@
+package de.tum.cit.aet.lanyard.provisioning;
+
+import java.util.UUID;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.*;
+
+public final class TaskRequests {
+    private TaskRequests() {}
+
+    public static String addition(UUID membershipId) { return "add:" + membershipId; }
+
+    public static String removal(UUID membershipId) { return "remove:" + membershipId; }
+
+    public static String exit(Org org, User user) { return "exit:" + personLane(org, user); }
+
+    private static String personLane(Org org, User user) { return "person:" + org.id() + ":" + user.id(); }
+
+    private static String teamLane(Org org, Team team) { return "team:" + org.id() + ":" + team.slug(); }
+
+    public static TaskRequest member(Type type, UUID project, UUID membership, Org org, Team team,
+                                     User user, Long invitationId) {
+        return new TaskRequest(type, type == Type.ADD_MEMBER ? addition(membership) : removal(membership),
+                personLane(org, user), membership, project,
+                new Payload(org, team, null, user, null, null, null, null, invitationId));
+    }
+
+    public static TaskRequest removeOrg(UUID project, Org org, User user) {
+        return new TaskRequest(Type.REMOVE_FROM_ORG, exit(org, user), personLane(org, user), null, project,
+                new Payload(org, null, null, user, null, null, null, null, null));
+    }
+
+    public static TaskRequest createTeam(UUID project, Org org, Team team, String name, Long parent) {
+        return new TaskRequest(Type.CREATE_TEAM, "create:" + teamLane(org, team), teamLane(org, team), null, project,
+                new Payload(org, team, null, null, name, name + " (managed by Lanyard)", parent, null, null));
+    }
+
+    public static TaskRequest repoRole(Type type, UUID project, Org org, Team team, Repo repo, String permission) {
+        String lane = teamLane(org, team);
+        return new TaskRequest(type, type + ":" + lane + ":" + repo.id(), lane, null, project,
+                new Payload(org, team, repo, null, null, null, null, permission, null));
+    }
+}

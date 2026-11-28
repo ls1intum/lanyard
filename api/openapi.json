@@ -1,0 +1,2029 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "title" : "Lanyard API",
+    "version" : "0.1.0"
+  },
+  "servers" : [ {
+    "url" : "/"
+  } ],
+  "paths" : {
+    "/api/access-periods" : {
+      "get" : {
+        "operationId" : "getAccessPeriods",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Periods"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Conduct" ]
+      }
+    },
+    "/api/conduct" : {
+      "get" : {
+        "operationId" : "getConduct",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Conduct"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Conduct" ]
+      }
+    },
+    "/api/me" : {
+      "get" : {
+        "operationId" : "getMe",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Me"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Me" ]
+      }
+    },
+    "/api/me/github/link" : {
+      "post" : {
+        "operationId" : "startGitHubLink",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GitHubLinkStart"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Me" ]
+      }
+    },
+    "/api/me/memberships" : {
+      "get" : {
+        "operationId" : "listOwnMemberships",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/OwnMembership"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Memberships" ]
+      }
+    },
+    "/api/me/picture-confirmation" : {
+      "put" : {
+        "operationId" : "confirmPicture",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Me"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Me" ]
+      }
+    },
+    "/api/me/requests" : {
+      "get" : {
+        "operationId" : "listOwnRequests",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/OwnRequest"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Requests" ]
+      }
+    },
+    "/api/organizations" : {
+      "get" : {
+        "operationId" : "listOrganizations",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/OrganizationSummary"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Organizations" ]
+      },
+      "post" : {
+        "operationId" : "linkOrganization",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LinkOrganization"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrganizationDetails"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Organizations" ]
+      }
+    },
+    "/api/organizations/{id}" : {
+      "get" : {
+        "operationId" : "getOrganization",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrganizationDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Organizations" ]
+      }
+    },
+    "/api/organizations/{id}/projects" : {
+      "get" : {
+        "operationId" : "listOrganizationProjects",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProjectSummary"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Organizations" ]
+      },
+      "post" : {
+        "operationId" : "createProject",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "preview",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateProject"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreateProjectResult"
+                }
+              }
+            },
+            "description" : "Project setup preview"
+          },
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreateProjectResult"
+                }
+              }
+            },
+            "description" : "Project created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Projects" ]
+      }
+    },
+    "/api/organizations/{id}/repositories" : {
+      "get" : {
+        "operationId" : "listOrganizationRepositories",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/OrgRepository"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Organizations" ]
+      }
+    },
+    "/api/organizations/{id}/verification" : {
+      "post" : {
+        "operationId" : "verifyInstallation",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrganizationDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Organizations" ]
+      }
+    },
+    "/api/projects" : {
+      "get" : {
+        "operationId" : "listProjects",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProjectSummary"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Projects" ]
+      }
+    },
+    "/api/projects/{id}" : {
+      "get" : {
+        "operationId" : "getProject",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProjectDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Projects" ]
+      }
+    },
+    "/api/projects/{id}/accepts-requests" : {
+      "put" : {
+        "operationId" : "setAcceptsRequests",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RequestsSwitch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProjectDetails"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Projects" ]
+      }
+    },
+    "/api/projects/{id}/maintainers" : {
+      "get" : {
+        "operationId" : "listMaintainers",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Maintainer"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Maintainers" ]
+      },
+      "post" : {
+        "operationId" : "appointMaintainer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Appointment"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Maintainer"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Maintainers" ]
+      }
+    },
+    "/api/projects/{id}/maintainers/{userId}" : {
+      "delete" : {
+        "operationId" : "removeMaintainer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Maintainers" ]
+      },
+      "put" : {
+        "operationId" : "renewMaintainer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Renewal"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Maintainer"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Maintainers" ]
+      }
+    },
+    "/api/projects/{id}/repositories" : {
+      "put" : {
+        "operationId" : "replaceProjectRepositories",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "preview",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Repositories"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RepositoryChangePreview"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Projects" ]
+      }
+    },
+    "/api/projects/{id}/requests" : {
+      "get" : {
+        "operationId" : "listProjectRequests",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "PENDING",
+            "enum" : [ "PENDING", "APPROVED", "REJECTED" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReviewPage"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Requests" ]
+      },
+      "post" : {
+        "operationId" : "requestAccess",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OwnRequest"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Requests" ]
+      }
+    },
+    "/api/projects/{id}/resources" : {
+      "get" : {
+        "operationId" : "getProjectResources",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GitHubResourceView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Projects" ]
+      }
+    },
+    "/api/requests/{id}" : {
+      "get" : {
+        "operationId" : "getOwnRequest",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OwnRequest"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Requests" ]
+      }
+    },
+    "/api/requests/{id}/approve" : {
+      "post" : {
+        "operationId" : "approveRequest",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Approval"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReviewItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Requests" ]
+      }
+    },
+    "/api/requests/{id}/reject" : {
+      "post" : {
+        "operationId" : "rejectRequest",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Rejection"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReviewItem"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Requests" ]
+      }
+    },
+    "/api/session" : {
+      "delete" : {
+        "operationId" : "signOut",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SignOut"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Session" ]
+      }
+    },
+    "/api/session/refresh" : {
+      "post" : {
+        "operationId" : "refreshSession",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Session" ]
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "ApiProblem" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "detail" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "status", "title", "type" ]
+      },
+      "Appointment" : {
+        "type" : "object",
+        "properties" : {
+          "endsAt" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "tumId" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "endsAt", "tumId" ]
+      },
+      "Approval" : {
+        "type" : "object",
+        "properties" : {
+          "pictureConfirmed" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "pictureConfirmed" ]
+      },
+      "Conduct" : {
+        "type" : "object",
+        "properties" : {
+          "conduct" : {
+            "$ref" : "#/components/schemas/ConductText"
+          },
+          "guidelines" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ConductText"
+            }, { } ]
+          }
+        },
+        "required" : [ "conduct", "guidelines" ]
+      },
+      "ConductText" : {
+        "type" : "object",
+        "properties" : {
+          "fetchedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "html" : {
+            "type" : "string"
+          },
+          "sha256" : {
+            "type" : "string"
+          },
+          "sourceUrl" : {
+            "type" : "string",
+            "format" : "uri"
+          }
+        },
+        "required" : [ "fetchedAt", "html", "sha256", "sourceUrl" ]
+      },
+      "CreateProject" : {
+        "type" : "object",
+        "properties" : {
+          "acceptsRequests" : {
+            "type" : "boolean"
+          },
+          "description" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0
+          },
+          "developersTeamName" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "maintainersTeamName" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "parentTeamSlug" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "repositoryIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64",
+              "exclusiveMinimum" : 0
+            },
+            "minItems" : 1
+          }
+        },
+        "required" : [ "description", "name", "repositoryIds" ]
+      },
+      "CreateProjectResult" : {
+        "oneOf" : [ {
+          "$ref" : "#/components/schemas/ProjectSetupPreview"
+        }, {
+          "$ref" : "#/components/schemas/ProjectDetails"
+        } ]
+      },
+      "GitHubLinkStart" : {
+        "type" : "object",
+        "properties" : {
+          "authorizationUrl" : {
+            "type" : "string",
+            "format" : "uri"
+          }
+        },
+        "required" : [ "authorizationUrl" ]
+      },
+      "GitHubMembership" : {
+        "type" : "object",
+        "properties" : {
+          "invitationUrl" : {
+            "type" : "string",
+            "format" : "uri"
+          },
+          "orgLogin" : {
+            "type" : "string"
+          },
+          "state" : {
+            "type" : "string",
+            "enum" : [ "QUEUED", "INVITATION_SENT", "IN_TEAM", "REMOVED", "FAILED" ]
+          },
+          "teamSlug" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "orgLogin", "state", "teamSlug" ]
+      },
+      "GitHubResourceView" : {
+        "type" : "object",
+        "properties" : {
+          "parentTeamId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "repositories" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RepositoryView"
+            }
+          },
+          "setupState" : {
+            "type" : "string",
+            "enum" : [ "BEING_SET_UP", "READY" ]
+          },
+          "teams" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TeamView"
+            }
+          }
+        },
+        "required" : [ "repositories", "setupState", "teams" ]
+      },
+      "InstallationView" : {
+        "type" : "object",
+        "properties" : {
+          "installUrl" : {
+            "type" : "string",
+            "format" : "uri"
+          },
+          "installationId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lastCheckAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "problem" : {
+            "type" : "string",
+            "enum" : [ "NOT_INSTALLED", "WRONG_ACCOUNT", "SUSPENDED", "NOT_ALL_REPOSITORIES", "MISSING_PERMISSIONS" ]
+          },
+          "tutorial" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "installUrl", "tutorial" ]
+      },
+      "LinkOrganization" : {
+        "type" : "object",
+        "properties" : {
+          "login" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "login" ]
+      },
+      "LinkedGitHubAccount" : {
+        "type" : "object",
+        "properties" : {
+          "avatarUrl" : {
+            "type" : "string",
+            "format" : "uri"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "linkedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "login" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "avatarUrl", "id", "linkedAt", "login" ]
+      },
+      "Maintainer" : {
+        "type" : "object",
+        "properties" : {
+          "endsAt" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "githubLogin" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PROVISIONING", "ACTIVE", "ENDED" ]
+          },
+          "tumId" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "waitingFor" : {
+            "type" : "string",
+            "enum" : [ "SIGN_IN_AND_GITHUB_LINK", "TEAM_SETUP", "INVITATION_ACCEPTANCE" ]
+          }
+        },
+        "required" : [ "endsAt", "status", "tumId", "userId" ]
+      },
+      "MaintainerRole" : {
+        "type" : "object",
+        "properties" : {
+          "endsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "projectName" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PROVISIONING", "ACTIVE", "ENDED" ]
+          }
+        },
+        "required" : [ "endsAt", "projectId", "projectName", "status" ]
+      },
+      "Me" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "github" : {
+            "$ref" : "#/components/schemas/LinkedGitHubAccount"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "openSteps" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "LINK_GITHUB", "CONFIRM_PICTURE" ]
+            }
+          },
+          "pictureConfirmedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "roles" : {
+            "$ref" : "#/components/schemas/Roles"
+          },
+          "tumId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "openSteps", "roles", "tumId" ]
+      },
+      "NewRequest" : {
+        "type" : "object",
+        "properties" : {
+          "conductSha256" : {
+            "type" : "string",
+            "pattern" : "[0-9a-f]{64}"
+          }
+        },
+        "required" : [ "conductSha256" ]
+      },
+      "OpenState" : {
+        "type" : "object",
+        "properties" : {
+          "notOpenBecause" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "INSTALLATION_NOT_VERIFIED", "BEING_SET_UP", "NO_MAINTAINER", "REQUESTS_SWITCHED_OFF" ]
+            }
+          },
+          "open" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "open" ]
+      },
+      "OrgRepository" : {
+        "type" : "object",
+        "properties" : {
+          "fullName" : {
+            "type" : "string"
+          },
+          "githubRepoId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "mappedIn" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "fullName", "githubRepoId", "mappedIn" ]
+      },
+      "OrganizationDetails" : {
+        "type" : "object",
+        "properties" : {
+          "githubOrgId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "installation" : {
+            "$ref" : "#/components/schemas/InstallationView"
+          },
+          "login" : {
+            "type" : "string"
+          },
+          "projectCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "state" : {
+            "type" : "string",
+            "enum" : [ "WAITING_FOR_INSTALLATION", "READY", "PROBLEM" ]
+          }
+        },
+        "required" : [ "id", "login", "projectCount", "state" ]
+      },
+      "OrganizationSummary" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "login" : {
+            "type" : "string"
+          },
+          "projectCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "state" : {
+            "type" : "string",
+            "enum" : [ "WAITING_FOR_INSTALLATION", "READY", "PROBLEM" ]
+          }
+        },
+        "required" : [ "id", "login", "projectCount", "state" ]
+      },
+      "OwnMembership" : {
+        "type" : "object",
+        "properties" : {
+          "endReason" : {
+            "type" : "string",
+            "enum" : [ "REVOKED", "EXPIRED", "INVITATION_EXPIRED", "PROVISIONING_FAILED" ]
+          },
+          "endedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "endsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "github" : {
+            "$ref" : "#/components/schemas/GitHubMembership"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "projectName" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "DEVELOPER", "MAINTAINER" ]
+          },
+          "startsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PROVISIONING", "ACTIVE", "ENDED" ]
+          }
+        },
+        "required" : [ "github", "id", "projectId", "projectName", "role", "status" ]
+      },
+      "OwnRequest" : {
+        "type" : "object",
+        "properties" : {
+          "decidedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "period" : {
+            "type" : "string"
+          },
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "projectName" : {
+            "type" : "string"
+          },
+          "rejectionComment" : {
+            "type" : "string"
+          },
+          "requestedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "APPROVED", "REJECTED" ]
+          }
+        },
+        "required" : [ "id", "period", "projectId", "projectName", "requestedAt", "status" ]
+      },
+      "Periods" : {
+        "type" : "object",
+        "properties" : {
+          "countsFrom" : {
+            "type" : "string",
+            "enum" : [ "JOINING_THE_TEAM" ]
+          },
+          "maxDuration" : {
+            "type" : "string"
+          },
+          "presets" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "countsFrom", "maxDuration", "presets" ]
+      },
+      "ProjectDetails" : {
+        "type" : "object",
+        "properties" : {
+          "acceptsRequests" : {
+            "type" : "boolean"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "maintainerNames" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "openForRequests" : {
+            "$ref" : "#/components/schemas/OpenState"
+          },
+          "organizationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "organizationLogin" : {
+            "type" : "string"
+          },
+          "setupState" : {
+            "type" : "string",
+            "enum" : [ "BEING_SET_UP", "READY" ]
+          }
+        },
+        "required" : [ "acceptsRequests", "description", "id", "maintainerNames", "name", "openForRequests", "organizationId", "organizationLogin", "setupState" ]
+      },
+      "ProjectSetupPreview" : {
+        "type" : "object",
+        "properties" : {
+          "refusals" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "teams" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TeamPlan"
+            }
+          },
+          "warnings" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "refusals", "teams", "warnings" ]
+      },
+      "ProjectSummary" : {
+        "type" : "object",
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "maintainerNames" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "openForRequests" : {
+            "$ref" : "#/components/schemas/OpenState"
+          },
+          "organizationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "organizationLogin" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "description", "id", "maintainerNames", "name", "openForRequests", "organizationId", "organizationLogin" ]
+      },
+      "Rejection" : {
+        "type" : "object",
+        "properties" : {
+          "comment" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "comment" ]
+      },
+      "Renewal" : {
+        "type" : "object",
+        "properties" : {
+          "endsAt" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "endsAt" ]
+      },
+      "Repositories" : {
+        "type" : "object",
+        "properties" : {
+          "repositoryIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64",
+              "exclusiveMinimum" : 0
+            },
+            "minItems" : 1
+          }
+        },
+        "required" : [ "repositoryIds" ]
+      },
+      "RepositoryChangePreview" : {
+        "type" : "object",
+        "properties" : {
+          "added" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "applied" : {
+            "type" : "boolean"
+          },
+          "peopleLosingAccess" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "removed" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "added", "applied", "peopleLosingAccess", "removed" ]
+      },
+      "RepositoryView" : {
+        "type" : "object",
+        "properties" : {
+          "fullName" : {
+            "type" : "string"
+          },
+          "githubRepoId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "rolesSet" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "fullName", "githubRepoId", "rolesSet" ]
+      },
+      "Requester" : {
+        "type" : "object",
+        "properties" : {
+          "avatarUrl" : {
+            "type" : "string",
+            "format" : "uri"
+          },
+          "githubId" : {
+            "type" : "string"
+          },
+          "githubLogin" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "profileUrl" : {
+            "type" : "string",
+            "format" : "uri"
+          },
+          "tumId" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "avatarUrl", "githubId", "githubLogin", "profileUrl", "tumId", "userId" ]
+      },
+      "RequestsSwitch" : {
+        "type" : "object",
+        "properties" : {
+          "acceptsRequests" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "acceptsRequests" ]
+      },
+      "ReviewItem" : {
+        "type" : "object",
+        "properties" : {
+          "conductAcceptedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "period" : {
+            "type" : "string"
+          },
+          "rejectionComment" : {
+            "type" : "string"
+          },
+          "requestedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "requester" : {
+            "$ref" : "#/components/schemas/Requester"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "APPROVED", "REJECTED" ]
+          }
+        },
+        "required" : [ "conductAcceptedAt", "id", "period", "requestedAt", "requester", "status" ]
+      },
+      "ReviewPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReviewItem"
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "items", "total" ]
+      },
+      "Roles" : {
+        "type" : "object",
+        "properties" : {
+          "maintainerOf" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MaintainerRole"
+            }
+          },
+          "orgAdminOf" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
+          "platformAdmin" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "maintainerOf", "orgAdminOf", "platformAdmin" ]
+      },
+      "SignOut" : {
+        "type" : "object",
+        "properties" : {
+          "endSessionUrl" : {
+            "type" : "string",
+            "format" : "uri"
+          }
+        },
+        "required" : [ "endSessionUrl" ]
+      },
+      "TeamPlan" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "repositoryRole" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "DEVELOPER", "MAINTAINER" ]
+          },
+          "slug" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "repositoryRole", "role", "slug" ]
+      },
+      "TeamView" : {
+        "type" : "object",
+        "properties" : {
+          "githubTeamId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "DEVELOPER", "MAINTAINER" ]
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string",
+            "format" : "uri"
+          }
+        },
+        "required" : [ "name", "role", "slug", "url" ]
+      }
+    }
+  }
+}

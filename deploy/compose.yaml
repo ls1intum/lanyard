@@ -1,0 +1,78 @@
+services:
+  proxy:
+    image: ghcr.io/ls1intum/lanyard-proxy:${IMAGE_TAG:-main}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./proxy/production.conf:/etc/nginx/conf.d/default.conf:ro
+    secrets: [tls-cert, tls-key]
+    depends_on:
+      server:
+        condition: service_healthy
+    restart: unless-stopped
+  server:
+    image: ghcr.io/ls1intum/lanyard-server:${IMAGE_TAG:-main}
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/lanyard
+      LANYARD_PUBLIC_URL: ${LANYARD_PUBLIC_URL:?Set the public HTTPS address}
+      LANYARD_KEYCLOAK_ISSUER_URI: ${LANYARD_KEYCLOAK_ISSUER_URI:?Set the Keycloak issuer}
+      LANYARD_KEYCLOAK_CLIENT_ID: ${LANYARD_KEYCLOAK_CLIENT_ID:?Set the Keycloak client ID}
+      LANYARD_GITHUB_CLIENT_ID: ${LANYARD_GITHUB_CLIENT_ID:?Set the GitHub App client ID}
+      LANYARD_GITHUB_APP_SLUG: ${LANYARD_GITHUB_APP_SLUG:?Set the GitHub App slug}
+      LANYARD_ACCESS_CONDUCT_SOURCE_URL: ${LANYARD_ACCESS_CONDUCT_SOURCE_URL:?Set the HTTPS code of conduct URL}
+      LANYARD_MAIL_FROM: ${LANYARD_MAIL_FROM:?Set the mail sender}
+      LANYARD_MAIL_RELAY_HOST: ${LANYARD_MAIL_RELAY_HOST:?Set the mail relay}
+      LANYARD_MAIL_USERNAME: ${LANYARD_MAIL_USERNAME:-}
+    secrets: [db-password, cookie-signing-key, keycloak-client-secret, github-app-private-key, github-app-client-secret, github-webhook-secret, mail-password]
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080;
+          printf 'GET /actuator/health/readiness HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3;
+          read -r status <&3;
+          [[ "$$status" == *" 200 "* ]]
+      interval: 10s
+      timeout: 4s
+      retries: 8
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: lanyard
+      POSTGRES_USER: lanyard
+      POSTGRES_PASSWORD_FILE: /run/secrets/db-password
+    secrets: [db-password]
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "lanyard", "-d", "lanyard"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+    restart: unless-stopped
+volumes:
+  database:
+secrets:
+  db-password:
+    file: ./secrets/db-password
+  cookie-signing-key:
+    file: ./secrets/cookie-signing-key
+  keycloak-client-secret:
+    file: ./secrets/keycloak-client-secret
+  github-app-private-key:
+    file: ./secrets/github-app-private-key
+  github-app-client-secret:
+    file: ./secrets/github-app-client-secret
+  github-webhook-secret:
+    file: ./secrets/github-webhook-secret
+  mail-password:
+    file: ./secrets/mail-password
+  tls-key:
+    file: ./secrets/tls-key
+  tls-cert:
+    file: ./secrets/tls-cert

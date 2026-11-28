@@ -1,0 +1,98 @@
+package de.tum.cit.aet.lanyard.webapi.internal;
+
+import de.tum.cit.aet.lanyard.access.*;
+import de.tum.cit.aet.lanyard.access.AccessWorkflow.OpenState;
+import de.tum.cit.aet.lanyard.identity.Authentication.Caller;
+import de.tum.cit.aet.lanyard.organization.OrganizationCatalog;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.*;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.util.*;
+import org.springframework.http.*;
+import org.springframework.web.bind.annotation.*;
+import static de.tum.cit.aet.lanyard.organization.OrganizationCatalog.*;
+
+@RestController
+@Tag(name = "Projects")
+class ProjectController {
+    private final OrganizationCatalog catalog;
+    private final AccessWorkflow access;
+    private final PermissionCheck permissions;
+
+    ProjectController(OrganizationCatalog catalog, AccessWorkflow access, PermissionCheck permissions) {
+        this.catalog = catalog;
+        this.access = access;
+        this.permissions = permissions;
+    }
+
+    @GetMapping("/api/projects")
+    List<ProjectSummary> listProjects(@Parameter(hidden = true) @RequestAttribute(required = false) Caller caller) {
+        return catalog.projects(null).stream().map(project -> summary(project, caller)).toList();
+    }
+
+    @GetMapping("/api/projects/{id}")
+    ProjectDetails getProject(@PathVariable UUID id, @Parameter(hidden = true) @RequestAttribute(required = false) Caller caller) {
+        return details(catalog.project(id), caller);
+    }
+
+    @PostMapping("/api/organizations/{id}/projects")
+    @ApiResponse(responseCode = "200", description = "Project setup preview",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ProjectSetupPreview.class)))
+    @ApiResponse(responseCode = "201", description = "Project created",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ProjectDetails.class)))
+    ResponseEntity<?> createProject(@PathVariable UUID id, @RequestParam(defaultValue = "false") boolean preview,
+            @Valid @RequestBody CreateProject body, @Parameter(hidden = true) @RequestAttribute Caller caller) {
+        permissions.requirePlatformAdmin(caller);
+        if (preview) {
+            return ResponseEntity.ok(catalog.preview(id, body));
+        }
+        return ResponseEntity.status(HttpStatus.CREATED).body(details(catalog.create(id, body, caller.userId()), caller));
+    }
+
+    @PutMapping("/api/projects/{id}/repositories")
+    RepositoryChangePreview replaceProjectRepositories(@PathVariable UUID id,
+            @RequestParam(defaultValue = "false") boolean preview, @Valid @RequestBody Repositories body,
+            @Parameter(hidden = true) @RequestAttribute Caller caller) {
+        permissions.requirePlatformAdmin(caller);
+        return catalog.replaceRepositories(id, body.repositoryIds(), preview, access.memberCount(id), caller.userId());
+    }
+
+    @GetMapping("/api/projects/{id}/resources")
+    GitHubResourceView getProjectResources(@PathVariable UUID id, @Parameter(hidden = true) @RequestAttribute Caller caller) {
+        permissions.requireReview(caller, id);
+        return catalog.resource(id);
+    }
+
+    @PutMapping("/api/projects/{id}/accepts-requests")
+    ProjectDetails setAcceptsRequests(@PathVariable UUID id, @Valid @RequestBody RequestsSwitch body,
+            @Parameter(hidden = true) @RequestAttribute Caller caller) {
+        permissions.requireMaintainer(caller, id);
+        return details(catalog.setAcceptsRequests(id, body.acceptsRequests(), caller.userId()), caller);
+    }
+
+    ProjectSummary summary(Project project, Caller caller) {
+        return new ProjectSummary(project.id(), project.name(), project.description(), project.organizationId(),
+                project.organizationLogin(), access.maintainerNames(project.id()), open(project, caller));
+    }
+
+    private ProjectDetails details(Project project, Caller caller) {
+        return new ProjectDetails(project.id(), project.name(), project.description(), project.organizationId(),
+                project.organizationLogin(), access.maintainerNames(project.id()), open(project, caller),
+                project.acceptsRequests(), project.setupState());
+    }
+
+    private OpenState open(Project project, Caller caller) {
+        return access.openState(project.id(), permissions.canSeeProjectDetails(caller, project.id()));
+    }
+
+    record ProjectSummary(UUID id, String name, String description, UUID organizationId, String organizationLogin,
+                          List<String> maintainerNames, OpenState openForRequests) {}
+    record ProjectDetails(UUID id, String name, String description, UUID organizationId, String organizationLogin,
+                          List<String> maintainerNames, OpenState openForRequests, boolean acceptsRequests,
+                          SetupState setupState) {}
+    record Repositories(@NotEmpty List<@NotNull @Positive Long> repositoryIds) {}
+    record RequestsSwitch(@NotNull Boolean acceptsRequests) {}
+}

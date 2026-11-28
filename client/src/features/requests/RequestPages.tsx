@@ -1,0 +1,284 @@
+import { useState } from 'react';
+import { skipToken, useQueryClient } from '@tanstack/react-query';
+import { Button, Card, Checkbox, Tag, buttonAttributes } from '@tumaet/ui-react';
+import { Link, useNavigate, useParams } from 'react-router';
+import { errorCode } from '../../api/fetcher';
+import { useGetAccessPeriods, useGetConduct } from '../../api/generated/api/conduct-hooks';
+import { useListOwnMemberships } from '../../api/generated/api/memberships-hooks';
+import { useGetProject } from '../../api/generated/api/projects-hooks';
+import {
+  getOwnRequestQueryKey,
+  listOwnRequestsQueryKey,
+  useGetOwnRequest,
+  useListOwnRequests,
+  useRequestAccess,
+} from '../../api/generated/api/requests-hooks';
+import type { OwnMembership } from '../../api/generated/models/own-membership';
+import type { OwnRequest } from '../../api/generated/models/own-request';
+import { Blank, ErrorMessage, Loading, Page, RequireAccount, date, label } from '../common';
+
+function range(period: string) {
+  const iso = /^P(?:(\d+)Y)?(?:(\d+)M)?(?:(\d+)D)?$/.exec(period);
+  if (!iso) return period;
+  const months = 12 * Number(iso[1] ?? 0) + Number(iso[2] ?? 0);
+  const days = Number(iso[3] ?? 0);
+  return [
+    months ? `${String(months)} month${months === 1 ? '' : 's'}` : '',
+    days ? `${String(days)} day${days === 1 ? '' : 's'}` : '',
+  ]
+    .filter(Boolean)
+    .join(' and ');
+}
+
+function RequestForm({ id }: { id: string }) {
+  const [accepted, setAccepted] = useState('');
+  const conduct = useGetConduct();
+  const periods = useGetAccessPeriods();
+  const project = useGetProject({ id });
+  const cache = useQueryClient();
+  const navigate = useNavigate();
+  const submit = useRequestAccess({
+    onSuccess: async (request) => {
+      cache.setQueryData(getOwnRequestQueryKey({ id: request.id }), request);
+      await cache.invalidateQueries({ queryKey: listOwnRequestsQueryKey() });
+      await navigate(`/requests/${request.id}`);
+    },
+    onError: (error) => {
+      if (errorCode(error) === 'conduct_changed') {
+        setAccepted('');
+        void conduct.refetch();
+      }
+    },
+  });
+  const text = conduct.data?.conduct;
+  const duration = periods.data?.maxDuration;
+  return (
+    <Page title={project.data ? `Request access to ${project.data.name}` : 'Request access'} narrow>
+      <div className="stack">
+        <Link to="/projects">Back to projects</Link>
+        <ErrorMessage error={project.error ?? conduct.error ?? periods.error ?? submit.error} />
+        {(project.isPending || conduct.isPending || periods.isPending) && <Loading />}
+        {text && duration && project.data && (
+          <Card>
+            <form
+              className="stack"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (accepted === text.sha256)
+                  submit.mutate({ id, body: { conductSha256: accepted } });
+              }}
+            >
+              <h2>AET code of conduct</h2>
+              <a href={text.sourceUrl} target="_blank" rel="noreferrer">
+                Read the original code of conduct
+              </a>
+              <div className="conduct-content" dangerouslySetInnerHTML={{ __html: text.html }} />
+              <p>Access lasts {range(duration)} from the day you join the team on GitHub.</p>
+              <label className="choice">
+                <Checkbox
+                  checked={accepted === text.sha256}
+                  onChange={(checked) => {
+                    setAccepted(checked ? text.sha256 : '');
+                  }}
+                />
+                I have read and agree to follow the code of conduct.
+              </label>
+              <div className="actions">
+                <Button
+                  type="submit"
+                  disabled={
+                    accepted !== text.sha256 ||
+                    submit.isPending ||
+                    !project.data.openForRequests.open
+                  }
+                >
+                  Send request
+                </Button>
+                <Link to="/projects">Cancel</Link>
+              </div>
+            </form>
+          </Card>
+        )}
+        {project.data && !project.data.openForRequests.open && (
+          <p>This project is closed for requests.</p>
+        )}
+      </div>
+    </Page>
+  );
+}
+
+export function RequestPage() {
+  const { id } = useParams();
+  return (
+    <RequireAccount>
+      {(me) =>
+        me.openSteps.length ? (
+          <Page title="Set up your account first" narrow>
+            <Link {...buttonAttributes()} to="/setup">
+              Continue to setup
+            </Link>
+          </Page>
+        ) : id ? (
+          <RequestForm id={id} />
+        ) : (
+          <Page title="Project not found" />
+        )
+      }
+    </RequireAccount>
+  );
+}
+
+function RequestCard({ request }: { request: OwnRequest }) {
+  return (
+    <Card>
+      <div className="stack">
+        <div className="split">
+          <h2>
+            <Link to={`/requests/${request.id}`}>{request.projectName}</Link>
+          </h2>
+          <Tag
+            severity={
+              request.status === 'REJECTED'
+                ? 'danger'
+                : request.status === 'APPROVED'
+                  ? 'success'
+                  : 'warn'
+            }
+          >
+            {request.status === 'PENDING' ? 'In review' : label(request.status)}
+          </Tag>
+        </div>
+        <p>Requested {date(request.requestedAt)}.</p>
+        {request.rejectionComment && (
+          <div>
+            <strong>Comment from a maintainer</strong>
+            <p className="preserve-lines">{request.rejectionComment}</p>
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+function StatusView({ id }: { id: string | undefined }) {
+  const request = useGetOwnRequest(id ? { id } : skipToken);
+  return (
+    <Page title="Request status" narrow>
+      <div className="stack">
+        <Link to="/access">Back to your access</Link>
+        <ErrorMessage error={request.error} />
+        {request.isPending && <Loading />}
+        {request.data && (
+          <>
+            <RequestCard request={request.data} />
+            {request.data.status === 'PENDING' && (
+              <p>A project maintainer will review your request.</p>
+            )}
+            {request.data.status === 'APPROVED' && (
+              <p>
+                Check <Link to="/access">your access</Link> for the GitHub invitation or team
+                membership.
+              </p>
+            )}
+            {request.data.status === 'REJECTED' && (
+              <Link to={`/projects/${request.data.projectId}/request`}>Request access again</Link>
+            )}
+          </>
+        )}
+      </div>
+    </Page>
+  );
+}
+
+export function RequestStatusPage() {
+  const { id } = useParams();
+  return <RequireAccount>{() => <StatusView id={id} />}</RequireAccount>;
+}
+
+const githubStates: Record<OwnMembership['github']['state'], string> = {
+  IN_TEAM: 'In the GitHub team',
+  INVITATION_SENT: 'Waiting for you to accept on GitHub',
+  QUEUED: 'GitHub change queued',
+  REMOVED: 'Access removed',
+  FAILED: 'GitHub could not complete the change',
+};
+
+function MembershipCard({ member }: { member: OwnMembership }) {
+  return (
+    <Card>
+      <div className="stack">
+        <div className="split">
+          <div>
+            <h3>{member.projectName}</h3>
+            <p className="muted">
+              {member.github.orgLogin} · {label(member.role)}
+            </p>
+          </div>
+          <Tag severity={member.status === 'ACTIVE' ? 'success' : 'secondary'}>
+            {label(member.status)}
+          </Tag>
+        </div>
+        <p>
+          {githubStates[member.github.state]}
+          {member.endReason ? ` · ${label(member.endReason)}` : ''}
+        </p>
+        {member.startsAt && <p>Joined {date(member.startsAt)}.</p>}
+        {member.endsAt && <p>Valid until {date(member.endsAt, true)}.</p>}
+        {member.github.invitationUrl && (
+          <a {...buttonAttributes()} href={member.github.invitationUrl}>
+            Open GitHub invitation
+          </a>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+function AccessView({ needsSetup }: { needsSetup: boolean }) {
+  const requests = useListOwnRequests();
+  const memberships = useListOwnMemberships({ refetchInterval: 30_000 });
+  return (
+    <Page title="Your access" description="Track your requests and GitHub team memberships.">
+      <div className="stack">
+        {needsSetup && (
+          <div className="actions">
+            <Link {...buttonAttributes()} to="/setup">
+              Finish account setup
+            </Link>
+          </div>
+        )}
+        <ErrorMessage error={memberships.error ?? requests.error} />
+        {(memberships.isPending || requests.isPending) && <Loading />}
+        <section className="stack" aria-labelledby="memberships-heading">
+          <h2 id="memberships-heading">Memberships</h2>
+          {memberships.data?.length === 0 && <Blank title="You have no memberships yet" />}
+          <ul className="card-grid">
+            {memberships.data?.map((member) => (
+              <li key={member.id}>
+                <MembershipCard member={member} />
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="stack" aria-labelledby="requests-heading">
+          <h2 id="requests-heading">Requests</h2>
+          {requests.data?.length === 0 && <Blank title="You have not sent any requests" />}
+          <ul className="card-grid">
+            {requests.data?.map((request) => (
+              <li key={request.id}>
+                <RequestCard request={request} />
+              </li>
+            ))}
+          </ul>
+        </section>
+        <Link to="/projects">Browse projects</Link>
+      </div>
+    </Page>
+  );
+}
+
+export function AccessPage() {
+  return (
+    <RequireAccount>{(me) => <AccessView needsSetup={me.openSteps.length > 0} />}</RequireAccount>
+  );
+}

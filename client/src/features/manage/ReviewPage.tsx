@@ -1,0 +1,241 @@
+import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Button, Card, Checkbox, Dialog, FormField, Textarea, Tag } from '@tumaet/ui-react';
+import { useParams } from 'react-router';
+import { useGetProject } from '../../api/generated/api/projects-hooks';
+import {
+  useApproveRequest,
+  useListProjectRequests,
+  useRejectRequest,
+} from '../../api/generated/api/requests-hooks';
+import type { ReviewItem } from '../../api/generated/models/review-item';
+import { Blank, ErrorMessage, Loading, Page, RequireAccount, date, label } from '../common';
+import { ProjectNav, projectRole, withProject } from './ProjectPages';
+
+type Status = ReviewItem['status'];
+
+function ReviewCard({
+  request,
+  canDecide,
+  onDecision,
+}: {
+  request: ReviewItem;
+  canDecide: boolean;
+  onDecision: (message: string) => void;
+}) {
+  const [confirmed, setConfirmed] = useState(false);
+  const [rejecting, setRejecting] = useState(false);
+  const [comment, setComment] = useState('');
+  const approve = useApproveRequest({
+    onSuccess: () => {
+      onDecision('Request approved. Lanyard queued GitHub access.');
+    },
+  });
+  const reject = useRejectRequest({
+    onSuccess: () => {
+      setRejecting(false);
+      setComment('');
+      onDecision('Request rejected. The requester can read your comment.');
+    },
+  });
+  const person = request.requester;
+  return (
+    <Card>
+      <div className="stack">
+        <div className="split">
+          <div className="profile">
+            <img
+              src={person.avatarUrl}
+              alt={`GitHub profile picture for @${person.githubLogin}`}
+              width="64"
+              height="64"
+            />
+            <div>
+              <h2>{person.name ?? person.tumId}</h2>
+              <p>TUM ID {person.tumId}</p>
+            </div>
+          </div>
+          <Tag severity={request.status === 'PENDING' ? 'warn' : 'secondary'}>
+            {label(request.status)}
+          </Tag>
+        </div>
+        <p>
+          <a href={person.profileUrl}>@{person.githubLogin}</a> · GitHub ID {person.githubId}
+        </p>
+        <p>
+          Requested {date(request.requestedAt)} for {request.period}.
+        </p>
+        <p>Accepted the code of conduct on {date(request.conductAcceptedAt)}.</p>
+        {request.rejectionComment && <p className="preserve-lines">{request.rejectionComment}</p>}
+        {canDecide && request.status === 'PENDING' && (
+          <>
+            <label className="choice">
+              <Checkbox checked={confirmed} onChange={setConfirmed} /> I confirm this GitHub picture
+              shows the requester’s face.
+            </label>
+            <ErrorMessage error={approve.error} />
+            <div className="actions">
+              <Button
+                disabled={!confirmed || approve.isPending}
+                onClick={() => {
+                  approve.mutate({ id: request.id, body: { pictureConfirmed: true } });
+                }}
+              >
+                Approve
+              </Button>
+              <Button
+                variant="outlined"
+                severity="danger"
+                onClick={() => {
+                  setRejecting(true);
+                  reject.reset();
+                }}
+              >
+                Reject
+              </Button>
+            </div>
+          </>
+        )}
+        {rejecting && (
+          <Dialog
+            open
+            header={`Reject the request from ${person.name ?? person.tumId}?`}
+            onOpenChange={(open) => {
+              if (!open) setRejecting(false);
+            }}
+          >
+            <form
+              className="stack"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (comment.trim())
+                  reject.mutate({ id: request.id, body: { comment: comment.trim() } });
+              }}
+            >
+              <FormField label="Comment" hint="The requester will see this comment." required>
+                <Textarea
+                  required
+                  rows={4}
+                  maxLength={500}
+                  value={comment}
+                  onChange={(event) => {
+                    setComment(event.currentTarget.value);
+                  }}
+                />
+              </FormField>
+              <ErrorMessage error={reject.error} />
+              <div className="actions">
+                <Button
+                  type="submit"
+                  severity="danger"
+                  disabled={!comment.trim() || reject.isPending}
+                >
+                  Reject request
+                </Button>
+                <Button
+                  variant="outlined"
+                  onClick={() => {
+                    setRejecting(false);
+                  }}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </form>
+          </Dialog>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+const pageSize = 20;
+
+function Review({ id, user, active }: { id: string; user: string; active: boolean }) {
+  const [status, setStatus] = useState<Status>('PENDING');
+  const [page, setPage] = useState(0);
+  const [notice, setNotice] = useState('');
+  const project = useGetProject({ id });
+  const requests = useListProjectRequests({ id, status, page, size: pageSize });
+  const cache = useQueryClient();
+  function changed(message: string) {
+    setNotice(message);
+    void cache.invalidateQueries();
+  }
+  return (
+    <Page title={project.data ? `Review requests for ${project.data.name}` : 'Review requests'}>
+      <div className="stack">
+        <ProjectNav id={id} />
+        {!active && <p>Active project maintainers can approve or reject requests.</p>}
+        <div className="actions" role="group" aria-label="Filter requests">
+          {(['PENDING', 'APPROVED', 'REJECTED'] as const).map((value) => (
+            <Button
+              key={value}
+              aria-pressed={status === value}
+              variant={status === value ? 'solid' : 'outlined'}
+              onClick={() => {
+                setStatus(value);
+                setPage(0);
+              }}
+            >
+              {label(value)}
+            </Button>
+          ))}
+        </div>
+        {notice && <p role="status">{notice}</p>}
+        <ErrorMessage error={project.error ?? requests.error} />
+        {requests.isPending && <Loading />}
+        {requests.data?.items.length === 0 && (
+          <Blank title={`No ${status.toLowerCase()} requests`} />
+        )}
+        <ul className="review-list">
+          {requests.data?.items.map((request) => (
+            <li key={request.id}>
+              <ReviewCard
+                request={request}
+                canDecide={active && user !== request.requester.userId}
+                onDecision={changed}
+              />
+            </li>
+          ))}
+        </ul>
+        {requests.data && (page > 0 || requests.data.total > pageSize) && (
+          <div className="actions">
+            <Button
+              variant="outlined"
+              disabled={page === 0}
+              onClick={() => {
+                setPage(page - 1);
+              }}
+            >
+              Previous page
+            </Button>
+            <span>Page {page + 1}</span>
+            <Button
+              variant="outlined"
+              disabled={(page + 1) * pageSize >= requests.data.total}
+              onClick={() => {
+                setPage(page + 1);
+              }}
+            >
+              Next page
+            </Button>
+          </div>
+        )}
+      </div>
+    </Page>
+  );
+}
+
+export function ReviewPage() {
+  const { id } = useParams();
+  return (
+    <RequireAccount>
+      {(me) =>
+        withProject(me, id, (project) => (
+          <Review id={project} user={me.id} active={projectRole(me, project)} />
+        ))
+      }
+    </RequireAccount>
+  );
+}

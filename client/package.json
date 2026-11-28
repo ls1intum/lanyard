@@ -1,0 +1,51 @@
+{
+  "name": "lanyard-client",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "pnpm@12.16.1",
+  "engines": {
+    "node": ">=26.13.1 <27"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage",
+    "test:e2e": "playwright test",
+    "lint": "eslint . --max-warnings 0",
+    "lint:css": "stylelint 'src/**/*.css' --max-warnings 0",
+    "format:check": "prettier --check .",
+    "generate:api": "cd ../server && ./gradlew generateApiClient && cd ../client && prettier --write src/api/generated"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "5.105.0",
+    "@tumaet/ui-react": "0.1.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router": "8.5.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@eslint/js": "9.39.4",
+    "@playwright/test": "1.64.0",
+    "@testing-library/react": "16.3.2",
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.0.3",
+    "@vitest/coverage-v8": "5.1.0",
+    "axe-core": "4.14.0",
+    "eslint": "9.39.4",
+    "eslint-config-prettier": "10.1.8",
+    "eslint-plugin-react-hooks": "7.0.1",
+    "jsdom": "29.0.0",
+    "prettier": "3.8.1",
+    "stylelint": "17.0.0",
+    "stylelint-config-standard": "40.0.0",
+    "typescript": "6.0.2",
+    "typescript-eslint": "8.72.0",
+    "vite": "8.3.8",
+    "vitest": "5.1.0"
+  }
+}

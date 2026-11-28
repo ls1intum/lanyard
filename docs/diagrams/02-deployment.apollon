@@ -1,0 +1,718 @@
+{
+  "version": "4.2.0",
+  "id": "lanyard-02-deployment",
+  "title": "Deployment diagram",
+  "type": "DeploymentDiagram",
+  "nodes": [
+    {
+      "id": "02-deployment-n01",
+      "width": 400,
+      "height": 220,
+      "type": "deploymentNode",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "data": {
+        "name": "User device",
+        "isComponentHeaderShown": true,
+        "stereotype": "device"
+      },
+      "measured": {
+        "width": 400,
+        "height": 220
+      }
+    },
+    {
+      "id": "02-deployment-n02",
+      "width": 360,
+      "height": 140,
+      "type": "deploymentNode",
+      "position": {
+        "x": 20,
+        "y": 60
+      },
+      "data": {
+        "name": "Web browser",
+        "isComponentHeaderShown": true,
+        "stereotype": "execution environment"
+      },
+      "measured": {
+        "width": 360,
+        "height": 140
+      },
+      "parentId": "02-deployment-n01"
+    },
+    {
+      "id": "02-deployment-n03",
+      "width": 300,
+      "height": 50,
+      "type": "deploymentArtifact",
+      "position": {
+        "x": 30,
+        "y": 60
+      },
+      "data": {
+        "name": "React SPA (@tumaet/ui-react)"
+      },
+      "measured": {
+        "width": 300,
+        "height": 50
+      },
+      "parentId": "02-deployment-n02"
+    },
+    {
+      "id": "02-deployment-n04",
+      "width": 760,
+      "height": 920,
+      "type": "deploymentNode",
+      "position": {
+        "x": 0,
+        "y": 330
+      },
+      "data": {
+        "name": "AET VM",
+        "isComponentHeaderShown": true,
+        "stereotype": "device"
+      },
+      "measured": {
+        "width": 760,
+        "height": 920
+      }
+    },
+    {
+      "id": "02-deployment-n05",
+      "width": 720,
+      "height": 740,
+      "type": "deploymentNode",
+      "position": {
+        "x": 20,
+        "y": 60
+      },
+      "data": {
+        "name": "Docker Engine (Docker Compose project)",
+        "isComponentHeaderShown": true,
+        "stereotype": "execution environment"
+      },
+      "measured": {
+        "width": 720,
+        "height": 740
+      },
+      "parentId": "02-deployment-n04"
+    },
+    {
+      "id": "02-deployment-n06",
+      "width": 680,
+      "height": 170,
+      "type": "deploymentNode",
+      "position": {
+        "x": 20,
+        "y": 60
+      },
+      "data": {
+        "name": "proxy",
+        "isComponentHeaderShown": true,
+        "stereotype": "container"
+      },
+      "measured": {
+        "width": 680,
+        "height": 170
+      },
+      "parentId": "02-deployment-n05"
+    },
+    {
+      "id": "02-deployment-n07",
+      "width": 310,
+      "height": 50,
+      "type": "deploymentArtifact",
+      "position": {
+        "x": 20,
+        "y": 70
+      },
+      "data": {
+        "name": "reverse proxy config (nginx)"
+      },
+      "measured": {
+        "width": 310,
+        "height": 50
+      },
+      "parentId": "02-deployment-n06"
+    },
+    {
+      "id": "02-deployment-n08",
+      "width": 310,
+      "height": 50,
+      "type": "deploymentArtifact",
+      "position": {
+        "x": 350,
+        "y": 70
+      },
+      "data": {
+        "name": "React client static files"
+      },
+      "measured": {
+        "width": 310,
+        "height": 50
+      },
+      "parentId": "02-deployment-n06"
+    },
+    {
+      "id": "02-deployment-n09",
+      "width": 680,
+      "height": 290,
+      "type": "deploymentNode",
+      "position": {
+        "x": 20,
+        "y": 260
+      },
+      "data": {
+        "name": "server",
+        "isComponentHeaderShown": true,
+        "stereotype": "container"
+      },
+      "measured": {
+        "width": 680,
+        "height": 290
+      },
+      "parentId": "02-deployment-n05"
+    },
+    {
+      "id": "02-deployment-n10",
+      "width": 640,
+      "height": 50,
+      "type": "deploymentArtifact",
+      "position": {
+        "x": 20,
+        "y": 70
+      },
+      "data": {
+        "name": "lanyard-server image (Spring Boot)"
+      },
+      "measured": {
+        "width": 640,
+        "height": 50
+      },
+      "parentId": "02-deployment-n09"
+    },
+    {
+      "id": "02-deployment-n11",
+      "width": 300,
+      "height": 50,
+      "type": "deploymentArtifact",
+      "position": {
+        "x": 20,
+        "y": 140
+      },
+      "data": {
+        "name": "outbox worker"
+      },
+      "measured": {
+        "width": 300,
+        "height": 50
+      },
+      "parentId": "02-deployment-n09"
+    },
+    {
+      "id": "02-deployment-n12",
+      "width": 300,
+      "height": 50,
+      "type": "deploymentArtifact",
+      "position": {
+        "x": 340,
+        "y": 140
+      },
+      "data": {
+        "name": "daily reconciliation job"
+      },
+      "measured": {
+        "width": 300,
+        "height": 50
+      },
+      "parentId": "02-deployment-n09"
+    },
+    {
+      "id": "02-deployment-n13",
+      "width": 300,
+      "height": 50,
+      "type": "deploymentArtifact",
+      "position": {
+        "x": 20,
+        "y": 210
+      },
+      "data": {
+        "name": "expiry and reminder jobs"
+      },
+      "measured": {
+        "width": 300,
+        "height": 50
+      },
+      "parentId": "02-deployment-n09"
+    },
+    {
+      "id": "02-deployment-n14",
+      "width": 300,
+      "height": 50,
+      "type": "deploymentArtifact",
+      "position": {
+        "x": 340,
+        "y": 210
+      },
+      "data": {
+        "name": "retention and purge job"
+      },
+      "measured": {
+        "width": 300,
+        "height": 50
+      },
+      "parentId": "02-deployment-n09"
+    },
+    {
+      "id": "02-deployment-n15",
+      "width": 680,
+      "height": 120,
+      "type": "deploymentNode",
+      "position": {
+        "x": 20,
+        "y": 580
+      },
+      "data": {
+        "name": "db",
+        "isComponentHeaderShown": true,
+        "stereotype": "container"
+      },
+      "measured": {
+        "width": 680,
+        "height": 120
+      },
+      "parentId": "02-deployment-n05"
+    },
+    {
+      "id": "02-deployment-n16",
+      "width": 280,
+      "height": 50,
+      "type": "deploymentArtifact",
+      "position": {
+        "x": 200,
+        "y": 60
+      },
+      "data": {
+        "name": "PostgreSQL"
+      },
+      "measured": {
+        "width": 280,
+        "height": 50
+      },
+      "parentId": "02-deployment-n15"
+    },
+    {
+      "id": "02-deployment-n17",
+      "width": 230,
+      "height": 50,
+      "type": "deploymentArtifact",
+      "position": {
+        "x": 20,
+        "y": 830
+      },
+      "data": {
+        "name": "docker-compose.yml"
+      },
+      "measured": {
+        "width": 230,
+        "height": 50
+      },
+      "parentId": "02-deployment-n04"
+    },
+    {
+      "id": "02-deployment-n18",
+      "width": 230,
+      "height": 50,
+      "type": "deploymentArtifact",
+      "position": {
+        "x": 265,
+        "y": 830
+      },
+      "data": {
+        "name": "secret files"
+      },
+      "measured": {
+        "width": 230,
+        "height": 50
+      },
+      "parentId": "02-deployment-n04"
+    },
+    {
+      "id": "02-deployment-n19",
+      "width": 230,
+      "height": 50,
+      "type": "deploymentArtifact",
+      "position": {
+        "x": 510,
+        "y": 830
+      },
+      "data": {
+        "name": "backup script"
+      },
+      "measured": {
+        "width": 230,
+        "height": 50
+      },
+      "parentId": "02-deployment-n04"
+    },
+    {
+      "id": "02-deployment-n20",
+      "width": 260,
+      "height": 100,
+      "type": "deploymentNode",
+      "position": {
+        "x": 1050,
+        "y": 0
+      },
+      "data": {
+        "name": "CI (GitHub Actions)",
+        "isComponentHeaderShown": true,
+        "stereotype": "external system"
+      },
+      "measured": {
+        "width": 260,
+        "height": 100
+      }
+    },
+    {
+      "id": "02-deployment-n21",
+      "width": 260,
+      "height": 100,
+      "type": "deploymentNode",
+      "position": {
+        "x": 1050,
+        "y": 170
+      },
+      "data": {
+        "name": "GitHub Container Registry",
+        "isComponentHeaderShown": true,
+        "stereotype": "external system"
+      },
+      "measured": {
+        "width": 260,
+        "height": 100
+      }
+    },
+    {
+      "id": "02-deployment-n22",
+      "width": 260,
+      "height": 120,
+      "type": "deploymentNode",
+      "position": {
+        "x": 1050,
+        "y": 500
+      },
+      "data": {
+        "name": "GitHub",
+        "isComponentHeaderShown": true,
+        "stereotype": "external system"
+      },
+      "measured": {
+        "width": 260,
+        "height": 120
+      }
+    },
+    {
+      "id": "02-deployment-n23",
+      "width": 260,
+      "height": 100,
+      "type": "deploymentNode",
+      "position": {
+        "x": 1050,
+        "y": 660
+      },
+      "data": {
+        "name": "AET Keycloak",
+        "isComponentHeaderShown": true,
+        "stereotype": "external system"
+      },
+      "measured": {
+        "width": 260,
+        "height": 100
+      }
+    },
+    {
+      "id": "02-deployment-n24",
+      "width": 260,
+      "height": 100,
+      "type": "deploymentNode",
+      "position": {
+        "x": 1050,
+        "y": 780
+      },
+      "data": {
+        "name": "Slack (later)",
+        "isComponentHeaderShown": true,
+        "stereotype": "external system"
+      },
+      "measured": {
+        "width": 260,
+        "height": 100
+      }
+    },
+    {
+      "id": "02-deployment-n25",
+      "width": 260,
+      "height": 100,
+      "type": "deploymentNode",
+      "position": {
+        "x": 1050,
+        "y": 940
+      },
+      "data": {
+        "name": "Mail relay",
+        "isComponentHeaderShown": true,
+        "stereotype": "external system"
+      },
+      "measured": {
+        "width": 260,
+        "height": 100
+      }
+    },
+    {
+      "id": "02-deployment-n26",
+      "width": 260,
+      "height": 100,
+      "type": "deploymentNode",
+      "position": {
+        "x": 1050,
+        "y": 1135
+      },
+      "data": {
+        "name": "Backup storage",
+        "isComponentHeaderShown": true,
+        "stereotype": "external system"
+      },
+      "measured": {
+        "width": 260,
+        "height": 100
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "02-deployment-e01",
+      "source": "02-deployment-n02",
+      "target": "02-deployment-n06",
+      "type": "DeploymentAssociation",
+      "sourceHandle": "bottom",
+      "targetHandle": "top",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "bottom",
+          "ratio": 0.3
+        },
+        "targetAnchor": {
+          "side": "top",
+          "ratio": 0.06
+        },
+        "label": "«HTTPS»"
+      }
+    },
+    {
+      "id": "02-deployment-e02",
+      "source": "02-deployment-n06",
+      "target": "02-deployment-n09",
+      "type": "DeploymentAssociation",
+      "sourceHandle": "bottom",
+      "targetHandle": "top",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "bottom",
+          "ratio": 0.5
+        },
+        "targetAnchor": {
+          "side": "top",
+          "ratio": 0.5
+        },
+        "label": "«HTTP»"
+      }
+    },
+    {
+      "id": "02-deployment-e03",
+      "source": "02-deployment-n09",
+      "target": "02-deployment-n15",
+      "type": "DeploymentAssociation",
+      "sourceHandle": "bottom",
+      "targetHandle": "top",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "bottom",
+          "ratio": 0.5
+        },
+        "targetAnchor": {
+          "side": "top",
+          "ratio": 0.5
+        },
+        "label": "«JDBC»"
+      }
+    },
+    {
+      "id": "02-deployment-e04",
+      "source": "02-deployment-n20",
+      "target": "02-deployment-n21",
+      "type": "DeploymentAssociation",
+      "sourceHandle": "bottom",
+      "targetHandle": "top",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "bottom",
+          "ratio": 0.5
+        },
+        "targetAnchor": {
+          "side": "top",
+          "ratio": 0.5
+        },
+        "label": "«push images»"
+      }
+    },
+    {
+      "id": "02-deployment-e05",
+      "source": "02-deployment-n05",
+      "target": "02-deployment-n21",
+      "type": "DeploymentAssociation",
+      "sourceHandle": "right",
+      "targetHandle": "left",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "right",
+          "ratio": 0.06
+        },
+        "targetAnchor": {
+          "side": "left",
+          "ratio": 0.7
+        },
+        "label": "«pull images»"
+      }
+    },
+    {
+      "id": "02-deployment-e06",
+      "source": "02-deployment-n22",
+      "target": "02-deployment-n06",
+      "type": "DeploymentAssociation",
+      "sourceHandle": "left",
+      "targetHandle": "right",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "left",
+          "ratio": 0.3
+        },
+        "targetAnchor": {
+          "side": "right",
+          "ratio": 0.4
+        },
+        "label": "«HTTPS, webhooks»"
+      }
+    },
+    {
+      "id": "02-deployment-e07",
+      "source": "02-deployment-n09",
+      "target": "02-deployment-n22",
+      "type": "DeploymentAssociation",
+      "sourceHandle": "right",
+      "targetHandle": "left",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "right",
+          "ratio": 0.08
+        },
+        "targetAnchor": {
+          "side": "left",
+          "ratio": 0.85
+        },
+        "label": "«HTTPS, REST, OAuth»"
+      }
+    },
+    {
+      "id": "02-deployment-e08",
+      "source": "02-deployment-n09",
+      "target": "02-deployment-n23",
+      "type": "DeploymentAssociation",
+      "sourceHandle": "right",
+      "targetHandle": "left",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "right",
+          "ratio": 0.3
+        },
+        "targetAnchor": {
+          "side": "left",
+          "ratio": 0.5
+        },
+        "label": "«HTTPS, OIDC»"
+      }
+    },
+    {
+      "id": "02-deployment-e09",
+      "source": "02-deployment-n09",
+      "target": "02-deployment-n24",
+      "type": "DeploymentAssociation",
+      "sourceHandle": "right",
+      "targetHandle": "left",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "right",
+          "ratio": 0.52
+        },
+        "targetAnchor": {
+          "side": "left",
+          "ratio": 0.5
+        },
+        "label": "«HTTPS, REST»"
+      }
+    },
+    {
+      "id": "02-deployment-e10",
+      "source": "02-deployment-n09",
+      "target": "02-deployment-n25",
+      "type": "DeploymentAssociation",
+      "sourceHandle": "right",
+      "targetHandle": "left",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "right",
+          "ratio": 0.9
+        },
+        "targetAnchor": {
+          "side": "left",
+          "ratio": 0.5
+        },
+        "label": "«SMTP»"
+      }
+    },
+    {
+      "id": "02-deployment-e11",
+      "source": "02-deployment-n19",
+      "target": "02-deployment-n26",
+      "type": "DeploymentAssociation",
+      "sourceHandle": "right",
+      "targetHandle": "left",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "right",
+          "ratio": 0.5
+        },
+        "targetAnchor": {
+          "side": "left",
+          "ratio": 0.5
+        },
+        "label": "«encrypted copy»"
+      }
+    }
+  ],
+  "assessments": {}
+}

@@ -1,0 +1,147 @@
+package de.tum.cit.aet.lanyard;
+
+import com.nimbusds.jose.crypto.RSASSAVerifier;
+import com.nimbusds.jwt.SignedJWT;
+import de.tum.cit.aet.lanyard.platform.SqlTime;
+import de.tum.cit.aet.lanyard.provisioning.TaskRequests;
+import de.tum.cit.aet.lanyard.provisioning.internal.ProvisioningTestDriver;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.*;
+import java.util.concurrent.*;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import org.junit.jupiter.api.Test;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+class ProvisioningIntegrationTest extends ServerIntegration {
+    @Test
+    void verifiesRawWebhookDeduplicatesAndRenamesRegisteredOrganization() throws Exception {
+        var admin = person("admin", 0, true, false);
+        UUID org = linkAndVerify(admin);
+        String payload = """
+                {"action":"renamed","installation":{"id":5000},"organization":{"id":1000,"login":"renamed"}}
+                """;
+        mvc.perform(post("/webhooks/github").content(payload).header("X-Hub-Signature-256", "sha256=" + "0".repeat(64)))
+                .andExpect(status().isUnauthorized());
+        deliver(payload, "delivery-one", "organization");
+        deliver(payload, "delivery-one", "organization");
+        assertThat(sql.sql("SELECT count(*) FROM github_delivery").query(Long.class).single()).isEqualTo(1);
+        assertThat(ProvisioningTestDriver.deliver(context)).isTrue();
+        assertThat(ProvisioningTestDriver.deliver(context)).isFalse();
+        assertThat(catalog.organization(org, false).login()).isEqualTo("renamed");
+        deliver(payload.replace("5000", "5001").replace("renamed", "untrusted"), "delivery-two", "organization");
+        ProvisioningTestDriver.deliver(context);
+        assertThat(catalog.organization(org, false).login()).isEqualTo("renamed");
+    }
+
+    @Test
+    void signsAppJwtAndScopesInstallationTokens() throws Exception {
+        var admin = person("admin", 0, true, false);
+        UUID org = linkAndVerify(admin);
+        String bearer = UPSTREAM.calls.stream().filter(call -> call.uri().equals("/orgs/sandbox/installation"))
+                .findFirst().orElseThrow().authorization();
+        var parsed = SignedJWT.parse(bearer.substring("Bearer ".length()));
+        assertThat(parsed.verify(new RSASSAVerifier(TestConfigurationValues.publicKey()))).isTrue();
+        assertThat(parsed.getJWTClaimsSet().getIssuer()).isEqualTo("test-app");
+        assertThat(parsed.getJWTClaimsSet().getIssueTime().toInstant()).isEqualTo(NOW.minusSeconds(60));
+        assertThat(parsed.getJWTClaimsSet().getExpirationTime().toInstant()).isBeforeOrEqualTo(NOW.plusSeconds(600));
+        UUID project = project(org, "Alpha", admin);
+        processWork();
+        assertThat(catalog.project(project).ready()).isTrue();
+        assertThat(UPSTREAM.calls.stream().filter(call -> call.uri().equals("/app/installations/5000/access_tokens"))
+                .map(call -> call.body().path("permissions").path("administration").asString("none")))
+                .contains("write");
+    }
+
+    @Test
+    void deduplicatesCancelsAndDoesNotOvertakeAnEarlierTaskInTheSameLane() throws Exception {
+        var member = UUID.randomUUID();
+        var org = new Org(1000, "sandbox", 5000);
+        var user = new User(8, "github-8");
+        var team = new Team(500L, "alpha-developers", "DEVELOPER");
+        var add = TaskRequests.member(Type.ADD_MEMBER, null, member, org, team, user, null);
+        UUID added = tasks.queue(add);
+        assertThat(tasks.queue(add)).isEqualTo(added);
+        UUID leaving = tasks.queue(TaskRequests.removeOrg(null, org, user));
+        sql.sql("UPDATE provisioning_task SET next_attempt_at = ? WHERE id = ?")
+                .params(SqlTime.utc(NOW.plusSeconds(60)), added).update();
+        assertThat(ProvisioningTestDriver.work(context)).isFalse();
+        assertThat(tasks.cancelPending(add.dedupeKey())).isTrue();
+        assertThat(tasks.cancelPending(add.dedupeKey())).isFalse();
+        assertThat(ProvisioningTestDriver.work(context)).isTrue();
+        assertThat(sql.sql("SELECT last_error FROM provisioning_task WHERE id = ?").param(leaving).query(String.class).single())
+                .isEqualTo("GitHub installation is paused");
+        assertThat(tasks.tasksOf(member)).singleElement().extracting(task -> task.result().outcome()).isEqualTo(Outcome.CANCELLED);
+        assertThat(tasks.unappliedOutcomes(10)).hasSize(1);
+    }
+
+    @Test
+    void backsOffRetriesAndStopsAtPermanentFailure() throws Exception {
+        var admin = person("admin", 0, true, false);
+        UUID orgId = linkAndVerify(admin);
+        Org org = catalog.githubOrg(orgId);
+        var member = UUID.randomUUID();
+        var missingUser = new User(99, "github-99");
+        tasks.queue(TaskRequests.member(Type.ADD_MEMBER, null, member, org, new Team(5L, "alpha", "DEVELOPER"), missingUser, null));
+        assertThat(ProvisioningTestDriver.work(context)).isTrue();
+        assertThat(tasks.tasksOf(member)).singleElement().satisfies(task -> {
+            assertThat(task.status()).isEqualTo(Status.FAILED);
+            assertThat(task.failure()).isEqualTo(Failure.USER_GONE);
+            assertThat(task.attempts()).isEqualTo(1);
+        });
+        UUID retry = tasks.queue(TaskRequests.removeOrg(null, org, new User(8, "github-8")));
+        UPSTREAM.outage = true;
+        assertThat(ProvisioningTestDriver.work(context)).isTrue();
+        assertThat(ProvisioningTestDriver.work(context)).isFalse();
+        assertThat(sql.sql("SELECT attempts FROM provisioning_task WHERE id = ?").param(retry).query(Integer.class).single()).isEqualTo(1);
+        long total = 0;
+        for (int step = 0; step < 6; step++) {
+            total += 60L << step;
+            time(NOW.plusSeconds(total));
+            assertThat(ProvisioningTestDriver.work(context)).isTrue();
+        }
+        assertThat(tasks.outcome(retry)).get().extracting(Task::failure).isEqualTo(Failure.RETRIES_EXHAUSTED);
+        time(NOW.plus(Duration.ofDays(1)));
+        assertThat(tasks.requeueFailed(NOW.plus(Duration.ofDays(1)))).isEqualTo(1);
+        assertThat(tasks.tasksOf(member).getFirst().failure()).isEqualTo(Failure.USER_GONE);
+    }
+
+    @Test
+    void jobRunnerLocksOverlappingRunsAndRecordsFailure() throws Exception {
+        var started = new CountDownLatch(1);
+        var finish = new CountDownLatch(1);
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            Future<Boolean> run = executor.submit(() -> jobs.run("job", () -> {
+                started.countDown();
+                try {
+                    if (!finish.await(5, TimeUnit.SECONDS)) {
+                        throw new IllegalStateException("Test did not release job");
+                    }
+                } catch (InterruptedException error) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException(error);
+                }
+            }));
+            try {
+                assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
+                assertThat(jobs.run("job", () -> { throw new AssertionError(); })).isFalse();
+            } finally {
+                finish.countDown();
+            }
+            assertThat(run.get()).isTrue();
+        }
+        assertThat(sql.sql("SELECT succeeded FROM job_run WHERE name = 'job'").query(Boolean.class).list()).containsExactly(true);
+    }
+
+    void deliver(String body, String delivery, String event) throws Exception {
+        var mac = Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec(TestConfigurationValues.WEBHOOK_SECRET.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        String signature = "sha256=" + HexFormat.of().formatHex(mac.doFinal(body.getBytes(StandardCharsets.UTF_8)));
+        mvc.perform(post("/webhooks/github").content(body).header("X-Hub-Signature-256", signature)
+                .header("X-GitHub-Delivery", delivery).header("X-GitHub-Event", event)).andExpect(status().isAccepted());
+    }
+}

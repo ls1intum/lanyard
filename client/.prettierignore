@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+src/api/generated/.openapi-generator/**
+coverage
+dist
+playwright-report
+test-results
+nginx.conf
+nginx-lanyard.inc

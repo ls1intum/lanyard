@@ -1,0 +1,66 @@
+spring:
+  config:
+    import: "optional:configtree:/run/secrets/"
+  datasource:
+    url: jdbc:postgresql://localhost:5432/lanyard
+    username: lanyard
+    password: ${db-password:}
+    hikari:
+      maximum-pool-size: 16
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  mail:
+    host: ${lanyard.mail.relay-host}
+    port: ${lanyard.mail.port:587}
+    username: ${lanyard.mail.username:}
+    password: ${mail-password:}
+    properties:
+      mail.smtp.auth: ${lanyard.mail.auth:true}
+      mail.smtp.starttls.enable: ${lanyard.mail.starttls:true}
+      mail.smtp.starttls.required: ${lanyard.mail.starttls:true}
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
+  mvc:
+    problemdetails:
+      enabled: true
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+  task:
+    scheduling:
+      pool:
+        size: 4
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+  endpoints:
+    web:
+      exposure:
+        include: health
+springdoc:
+  paths-to-match: /api/**
+  default-produces-media-type: application/json
+  override-with-generic-response: false
+  writer-with-order-by-keys: true
+lanyard:
+  access:
+    duration-presets: P1M,P4M,P6M,P9M,P12M
+    max-duration: P12M
+    max-appointment: P12M
+    invitation-timeout: P3D
+    acceptance-timeout: P30D
+  retention:
+    audit-retention: P1Y
+    request-details-retention: P1Y
+    idle-account-deletion: P2Y
+  mail:
+    port: 587
+    starttls: true

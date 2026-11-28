@@ -1,0 +1,28 @@
+package de.tum.cit.aet.lanyard.webapi.internal;
+
+import de.tum.cit.aet.lanyard.access.AccessWorkflow;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@Tag(name = "Conduct")
+class ConductController {
+    private final AccessWorkflow access;
+
+    ConductController(AccessWorkflow access) {
+        this.access = access;
+    }
+
+    @GetMapping("/api/conduct")
+    AccessWorkflow.Conduct getConduct() { return access.conduct(); }
+
+    @GetMapping("/api/access-periods")
+    Periods getAccessPeriods() {
+        var periods = access.accessPeriods();
+        return new Periods(periods.presets(), periods.maximum(), CountsFrom.JOINING_THE_TEAM);
+    }
+
+    enum CountsFrom { JOINING_THE_TEAM }
+    record Periods(List<String> presets, String maxDuration, CountsFrom countsFrom) {}
+}

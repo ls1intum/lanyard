@@ -1,0 +1,98 @@
+{
+  "realm": "lanyard",
+  "enabled": true,
+  "sslRequired": "none",
+  "accessTokenLifespan": 300,
+  "ssoSessionMaxLifespan": 28800,
+  "revokeRefreshToken": true,
+  "roles": {
+    "client": {
+      "lanyard": [
+        {
+          "name": "lanyard-admin"
+        }
+      ]
+    }
+  },
+  "clients": [
+    {
+      "clientId": "lanyard",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "local-browser-oidc-secret",
+      "redirectUris": [
+        "http://localhost:3000/login/callback"
+      ],
+      "attributes": {
+        "post.logout.redirect.uris": "http://localhost:3000/",
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "Lanyard audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "lanyard",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "student",
+      "enabled": true,
+      "firstName": "Student",
+      "lastName": "Tester",
+      "email": "student@example.test",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "lanyard-test",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "maintainer",
+      "enabled": true,
+      "firstName": "Maintainer",
+      "lastName": "Tester",
+      "email": "maintainer@example.test",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "lanyard-test",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "admin",
+      "enabled": true,
+      "firstName": "Admin",
+      "lastName": "Tester",
+      "email": "admin@example.test",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "lanyard-test",
+          "temporary": false
+        }
+      ],
+      "clientRoles": {
+        "lanyard": [
+          "lanyard-admin"
+        ]
+      }
+    }
+  ]
+}

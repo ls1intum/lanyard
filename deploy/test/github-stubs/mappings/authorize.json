@@ -1,0 +1,13 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/login/oauth/authorize"
+  },
+  "response": {
+    "status": 302,
+    "headers": {
+      "Content-Type": "application/json",
+      "Location": "{{request.query.redirect_uri.first}}?code=test&state={{request.query.state.first}}"
+    }
+  }
+}

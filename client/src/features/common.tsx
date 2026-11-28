@@ -1,0 +1,141 @@
+import { useEffect } from 'react';
+import type { ReactNode } from 'react';
+import { EmptyState, Message, buttonAttributes } from '@tumaet/ui-react';
+import { Link, useLocation } from 'react-router';
+import { useGetMe } from '../api/generated/api/me-hooks';
+import { errorCode } from '../api/fetcher';
+import type { Me } from '../api/generated/models/me';
+
+const errors: Record<string, string> = {
+  already_maintainer: 'This person already maintains the project.',
+  already_member: 'You already have access to this project or have a GitHub invitation.',
+  comment_required: 'Enter a comment between 1 and 500 characters.',
+  conduct_changed: 'The code of conduct changed. Read the updated version and confirm it again.',
+  conduct_unavailable: 'The code of conduct is temporarily unavailable. Try again later.',
+  csrf: 'Your session needs a fresh security token. Reload the page and try again.',
+  end_date_out_of_range: 'Choose an end date after today and within the next 12 months.',
+  forbidden: 'You do not have permission to do this.',
+  github_not_linked: 'Link your GitHub account first.',
+  github_org_not_found: 'GitHub could not find that organization.',
+  github_unavailable: 'GitHub is temporarily unavailable. Try again later.',
+  installation_not_verified: 'Check the GitHub App installation first.',
+  not_found: 'This item could not be found.',
+  not_pending: 'Someone has already decided this request.',
+  org_already_linked: 'This GitHub organization is already linked.',
+  own_appointment: 'Ask another platform admin to renew your appointment.',
+  own_request: 'Another maintainer must decide your request.',
+  picture_not_confirmed: 'Confirm that the GitHub picture shows the person’s face.',
+  project_name_taken: 'A project already uses that name.',
+  project_not_open: 'This project is closed for requests.',
+  project_not_ready: 'The project’s GitHub setup is incomplete.',
+  repository_not_in_org: 'Choose repositories from this organization.',
+  request_open: 'You already have a request in review.',
+  team_exists: 'A GitHub team already uses that name.',
+};
+
+export function ErrorMessage({ error }: { error: unknown }) {
+  if (!error) return null;
+  return (
+    <Message severity="error" role="alert">
+      {errors[errorCode(error) ?? ''] ?? 'Something went wrong. Please try again.'}
+    </Message>
+  );
+}
+
+export function Page({
+  title,
+  description,
+  children,
+  narrow = false,
+}: {
+  title: string;
+  description?: string | undefined;
+  children?: ReactNode;
+  narrow?: boolean;
+}) {
+  return (
+    <div className={narrow ? 'container page narrow' : 'container page'}>
+      <header className="page-heading">
+        <h1>{title}</h1>
+        {description && <p>{description}</p>}
+      </header>
+      {children}
+    </div>
+  );
+}
+
+export function Loading() {
+  return <p role="status">Loading…</p>;
+}
+
+export function Blank({ title }: { title: string }) {
+  return <EmptyState title={title} />;
+}
+
+export function signInPath(returnTo: string) {
+  return `/login?returnTo=${encodeURIComponent(returnTo)}`;
+}
+
+function RedirectToSignIn({ path }: { path: string }) {
+  const url = signInPath(path);
+  useEffect(() => {
+    window.location.assign(url);
+  }, [url]);
+  return (
+    <Page title="Sign in to continue" narrow>
+      <a {...buttonAttributes()} href={url}>
+        Sign in with TUM
+      </a>
+    </Page>
+  );
+}
+
+export function RequireAccount({
+  children,
+  admin = false,
+}: {
+  admin?: boolean;
+  children: (me: Me) => ReactNode;
+}) {
+  const location = useLocation();
+  const me = useGetMe();
+  if (me.isPending)
+    return (
+      <Page title="Lanyard">
+        <Loading />
+      </Page>
+    );
+  if (me.error && ![401, 403].includes(me.error.status)) {
+    return (
+      <Page title="Lanyard">
+        <ErrorMessage error={me.error} />
+      </Page>
+    );
+  }
+  if (!me.data) {
+    return <RedirectToSignIn path={location.pathname + location.search} />;
+  }
+  if (admin && !me.data.roles.platformAdmin) {
+    return (
+      <Page title="Platform admin access required" narrow>
+        <Link to="/projects">Browse projects</Link>
+      </Page>
+    );
+  }
+  return children(me.data);
+}
+
+const dateFormat = new Intl.DateTimeFormat('en-GB', {
+  dateStyle: 'long',
+  timeZone: 'Europe/Berlin',
+});
+
+export function date(value: string, exclusiveEnd = false) {
+  const instant = new Date(value);
+  return dateFormat.format(exclusiveEnd ? new Date(instant.getTime() - 1) : instant);
+}
+
+export function label(value: string) {
+  const text = value.toLowerCase().replaceAll('_', ' ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

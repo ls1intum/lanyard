@@ -1,0 +1,992 @@
+{
+  "version": "4.2.0",
+  "id": "lanyard-03-subsystems",
+  "title": "Component diagram: subsystem decomposition",
+  "type": "ComponentDiagram",
+  "nodes": [
+    {
+      "id": "03-subsystems-n01",
+      "width": 1940,
+      "height": 860,
+      "type": "componentSubsystem",
+      "position": {
+        "x": 260,
+        "y": 190
+      },
+      "data": {
+        "name": "Lanyard server (Spring Boot)",
+        "isComponentSubsystemHeaderShown": true
+      },
+      "measured": {
+        "width": 1940,
+        "height": 860
+      }
+    },
+    {
+      "id": "03-subsystems-n02",
+      "width": 1860,
+      "height": 70,
+      "type": "component",
+      "position": {
+        "x": 40,
+        "y": 90
+      },
+      "data": {
+        "name": "Web API",
+        "isComponentHeaderShown": true
+      },
+      "measured": {
+        "width": 1860,
+        "height": 70
+      },
+      "parentId": "03-subsystems-n01"
+    },
+    {
+      "id": "03-subsystems-n03",
+      "width": 340,
+      "height": 430,
+      "type": "componentSubsystem",
+      "position": {
+        "x": 40,
+        "y": 190
+      },
+      "data": {
+        "name": "Identity",
+        "isComponentSubsystemHeaderShown": true
+      },
+      "measured": {
+        "width": 340,
+        "height": 430
+      },
+      "parentId": "03-subsystems-n01"
+    },
+    {
+      "id": "03-subsystems-n04",
+      "width": 300,
+      "height": 56,
+      "type": "component",
+      "position": {
+        "x": 20,
+        "y": 60
+      },
+      "data": {
+        "name": "Sign-in and GitHub link",
+        "isComponentHeaderShown": false
+      },
+      "measured": {
+        "width": 300,
+        "height": 56
+      },
+      "parentId": "03-subsystems-n03"
+    },
+    {
+      "id": "03-subsystems-n05",
+      "width": 300,
+      "height": 56,
+      "type": "component",
+      "position": {
+        "x": 20,
+        "y": 130
+      },
+      "data": {
+        "name": "Users and preferences",
+        "isComponentHeaderShown": false
+      },
+      "measured": {
+        "width": 300,
+        "height": 56
+      },
+      "parentId": "03-subsystems-n03"
+    },
+    {
+      "id": "03-subsystems-n06",
+      "width": 300,
+      "height": 56,
+      "type": "component",
+      "position": {
+        "x": 20,
+        "y": 200
+      },
+      "data": {
+        "name": "Offboarding and deletion",
+        "isComponentHeaderShown": false
+      },
+      "measured": {
+        "width": 300,
+        "height": 56
+      },
+      "parentId": "03-subsystems-n03"
+    },
+    {
+      "id": "03-subsystems-n07",
+      "width": 340,
+      "height": 430,
+      "type": "componentSubsystem",
+      "position": {
+        "x": 420,
+        "y": 190
+      },
+      "data": {
+        "name": "Organization Management",
+        "isComponentSubsystemHeaderShown": true
+      },
+      "measured": {
+        "width": 340,
+        "height": 430
+      },
+      "parentId": "03-subsystems-n01"
+    },
+    {
+      "id": "03-subsystems-n08",
+      "width": 300,
+      "height": 56,
+      "type": "component",
+      "position": {
+        "x": 20,
+        "y": 60
+      },
+      "data": {
+        "name": "GitHub orgs and owners",
+        "isComponentHeaderShown": false
+      },
+      "measured": {
+        "width": 300,
+        "height": 56
+      },
+      "parentId": "03-subsystems-n07"
+    },
+    {
+      "id": "03-subsystems-n09",
+      "width": 300,
+      "height": 56,
+      "type": "component",
+      "position": {
+        "x": 20,
+        "y": 130
+      },
+      "data": {
+        "name": "Projects and teams",
+        "isComponentHeaderShown": false
+      },
+      "measured": {
+        "width": 300,
+        "height": 56
+      },
+      "parentId": "03-subsystems-n07"
+    },
+    {
+      "id": "03-subsystems-n10",
+      "width": 300,
+      "height": 56,
+      "type": "component",
+      "position": {
+        "x": 20,
+        "y": 200
+      },
+      "data": {
+        "name": "Resources, connectors",
+        "isComponentHeaderShown": false
+      },
+      "measured": {
+        "width": 300,
+        "height": 56
+      },
+      "parentId": "03-subsystems-n07"
+    },
+    {
+      "id": "03-subsystems-n11",
+      "width": 300,
+      "height": 56,
+      "type": "component",
+      "position": {
+        "x": 20,
+        "y": 270
+      },
+      "data": {
+        "name": "Org settings (later)",
+        "isComponentHeaderShown": false
+      },
+      "measured": {
+        "width": 300,
+        "height": 56
+      },
+      "parentId": "03-subsystems-n07"
+    },
+    {
+      "id": "03-subsystems-n12",
+      "width": 300,
+      "height": 56,
+      "type": "component",
+      "position": {
+        "x": 20,
+        "y": 340
+      },
+      "data": {
+        "name": "Legacy exemptions",
+        "isComponentHeaderShown": false
+      },
+      "measured": {
+        "width": 300,
+        "height": 56
+      },
+      "parentId": "03-subsystems-n07"
+    },
+    {
+      "id": "03-subsystems-n13",
+      "width": 340,
+      "height": 430,
+      "type": "componentSubsystem",
+      "position": {
+        "x": 800,
+        "y": 190
+      },
+      "data": {
+        "name": "Access Management",
+        "isComponentSubsystemHeaderShown": true
+      },
+      "measured": {
+        "width": 340,
+        "height": 430
+      },
+      "parentId": "03-subsystems-n01"
+    },
+    {
+      "id": "03-subsystems-n14",
+      "width": 300,
+      "height": 56,
+      "type": "component",
+      "position": {
+        "x": 20,
+        "y": 60
+      },
+      "data": {
+        "name": "Grants and approvals",
+        "isComponentHeaderShown": false
+      },
+      "measured": {
+        "width": 300,
+        "height": 56
+      },
+      "parentId": "03-subsystems-n13"
+    },
+    {
+      "id": "03-subsystems-n15",
+      "width": 300,
+      "height": 56,
+      "type": "component",
+      "position": {
+        "x": 20,
+        "y": 130
+      },
+      "data": {
+        "name": "Memberships, permissions",
+        "isComponentHeaderShown": false
+      },
+      "measured": {
+        "width": 300,
+        "height": 56
+      },
+      "parentId": "03-subsystems-n13"
+    },
+    {
+      "id": "03-subsystems-n16",
+      "width": 300,
+      "height": 56,
+      "type": "component",
+      "position": {
+        "x": 20,
+        "y": 200
+      },
+      "data": {
+        "name": "Code of conduct",
+        "isComponentHeaderShown": false
+      },
+      "measured": {
+        "width": 300,
+        "height": 56
+      },
+      "parentId": "03-subsystems-n13"
+    },
+    {
+      "id": "03-subsystems-n17",
+      "width": 300,
+      "height": 56,
+      "type": "component",
+      "position": {
+        "x": 20,
+        "y": 270
+      },
+      "data": {
+        "name": "Expiry, retention jobs",
+        "isComponentHeaderShown": false
+      },
+      "measured": {
+        "width": 300,
+        "height": 56
+      },
+      "parentId": "03-subsystems-n13"
+    },
+    {
+      "id": "03-subsystems-n18",
+      "width": 340,
+      "height": 430,
+      "type": "componentSubsystem",
+      "position": {
+        "x": 1180,
+        "y": 190
+      },
+      "data": {
+        "name": "Enforcement",
+        "isComponentSubsystemHeaderShown": true
+      },
+      "measured": {
+        "width": 340,
+        "height": 430
+      },
+      "parentId": "03-subsystems-n01"
+    },
+    {
+      "id": "03-subsystems-n19",
+      "width": 300,
+      "height": 56,
+      "type": "component",
+      "position": {
+        "x": 20,
+        "y": 60
+      },
+      "data": {
+        "name": "Daily reconciliation",
+        "isComponentHeaderShown": false
+      },
+      "measured": {
+        "width": 300,
+        "height": 56
+      },
+      "parentId": "03-subsystems-n18"
+    },
+    {
+      "id": "03-subsystems-n20",
+      "width": 300,
+      "height": 56,
+      "type": "component",
+      "position": {
+        "x": 20,
+        "y": 130
+      },
+      "data": {
+        "name": "Bypass detection",
+        "isComponentHeaderShown": false
+      },
+      "measured": {
+        "width": 300,
+        "height": 56
+      },
+      "parentId": "03-subsystems-n18"
+    },
+    {
+      "id": "03-subsystems-n21",
+      "width": 340,
+      "height": 600,
+      "type": "componentSubsystem",
+      "position": {
+        "x": 1560,
+        "y": 190
+      },
+      "data": {
+        "name": "Platform Services",
+        "isComponentSubsystemHeaderShown": true
+      },
+      "measured": {
+        "width": 340,
+        "height": 600
+      },
+      "parentId": "03-subsystems-n01"
+    },
+    {
+      "id": "03-subsystems-n22",
+      "width": 300,
+      "height": 56,
+      "type": "component",
+      "position": {
+        "x": 20,
+        "y": 60
+      },
+      "data": {
+        "name": "Audit log and search",
+        "isComponentHeaderShown": false
+      },
+      "measured": {
+        "width": 300,
+        "height": 56
+      },
+      "parentId": "03-subsystems-n21"
+    },
+    {
+      "id": "03-subsystems-n23",
+      "width": 300,
+      "height": 56,
+      "type": "component",
+      "position": {
+        "x": 20,
+        "y": 130
+      },
+      "data": {
+        "name": "Notification channels",
+        "isComponentHeaderShown": false
+      },
+      "measured": {
+        "width": 300,
+        "height": 56
+      },
+      "parentId": "03-subsystems-n21"
+    },
+    {
+      "id": "03-subsystems-n24",
+      "width": 300,
+      "height": 56,
+      "type": "component",
+      "position": {
+        "x": 20,
+        "y": 200
+      },
+      "data": {
+        "name": "Settings and presets",
+        "isComponentHeaderShown": false
+      },
+      "measured": {
+        "width": 300,
+        "height": 56
+      },
+      "parentId": "03-subsystems-n21"
+    },
+    {
+      "id": "03-subsystems-n25",
+      "width": 300,
+      "height": 56,
+      "type": "component",
+      "position": {
+        "x": 20,
+        "y": 270
+      },
+      "data": {
+        "name": "Job runner",
+        "isComponentHeaderShown": false
+      },
+      "measured": {
+        "width": 300,
+        "height": 56
+      },
+      "parentId": "03-subsystems-n21"
+    },
+    {
+      "id": "03-subsystems-n26",
+      "width": 1100,
+      "height": 150,
+      "type": "componentSubsystem",
+      "position": {
+        "x": 420,
+        "y": 670
+      },
+      "data": {
+        "name": "Provisioning",
+        "isComponentSubsystemHeaderShown": true
+      },
+      "measured": {
+        "width": 1100,
+        "height": 150
+      },
+      "parentId": "03-subsystems-n01"
+    },
+    {
+      "id": "03-subsystems-n27",
+      "width": 330,
+      "height": 70,
+      "type": "component",
+      "position": {
+        "x": 20,
+        "y": 60
+      },
+      "data": {
+        "name": "Connectors (GitHub team)",
+        "isComponentHeaderShown": false
+      },
+      "measured": {
+        "width": 330,
+        "height": 70
+      },
+      "parentId": "03-subsystems-n26"
+    },
+    {
+      "id": "03-subsystems-n28",
+      "width": 330,
+      "height": 70,
+      "type": "component",
+      "position": {
+        "x": 380,
+        "y": 60
+      },
+      "data": {
+        "name": "Outbox worker",
+        "isComponentHeaderShown": false
+      },
+      "measured": {
+        "width": 330,
+        "height": 70
+      },
+      "parentId": "03-subsystems-n26"
+    },
+    {
+      "id": "03-subsystems-n29",
+      "width": 330,
+      "height": 70,
+      "type": "component",
+      "position": {
+        "x": 740,
+        "y": 60
+      },
+      "data": {
+        "name": "GitHub webhook endpoint",
+        "isComponentHeaderShown": false
+      },
+      "measured": {
+        "width": 330,
+        "height": 70
+      },
+      "parentId": "03-subsystems-n26"
+    },
+    {
+      "id": "03-subsystems-n30",
+      "width": 340,
+      "height": 80,
+      "type": "component",
+      "position": {
+        "x": 320,
+        "y": 0
+      },
+      "data": {
+        "name": "Web client (React)",
+        "isComponentHeaderShown": true
+      },
+      "measured": {
+        "width": 340,
+        "height": 80
+      }
+    },
+    {
+      "id": "03-subsystems-n31",
+      "width": 200,
+      "height": 90,
+      "type": "component",
+      "position": {
+        "x": 20,
+        "y": 500
+      },
+      "data": {
+        "name": "AET Keycloak",
+        "isComponentHeaderShown": true
+      },
+      "measured": {
+        "width": 200,
+        "height": 90
+      }
+    },
+    {
+      "id": "03-subsystems-n32",
+      "width": 300,
+      "height": 80,
+      "type": "component",
+      "position": {
+        "x": 300,
+        "y": 1160
+      },
+      "data": {
+        "name": "GitHub",
+        "isComponentHeaderShown": true
+      },
+      "measured": {
+        "width": 300,
+        "height": 80
+      }
+    },
+    {
+      "id": "03-subsystems-n33",
+      "width": 240,
+      "height": 80,
+      "type": "component",
+      "position": {
+        "x": 1120,
+        "y": 1160
+      },
+      "data": {
+        "name": "Slack (later)",
+        "isComponentHeaderShown": true
+      },
+      "measured": {
+        "width": 240,
+        "height": 80
+      }
+    },
+    {
+      "id": "03-subsystems-n34",
+      "width": 280,
+      "height": 80,
+      "type": "component",
+      "position": {
+        "x": 1500,
+        "y": 1160
+      },
+      "data": {
+        "name": "Keycloak groups (later)",
+        "isComponentHeaderShown": true
+      },
+      "measured": {
+        "width": 280,
+        "height": 80
+      }
+    },
+    {
+      "id": "03-subsystems-n35",
+      "width": 200,
+      "height": 80,
+      "type": "component",
+      "position": {
+        "x": 2280,
+        "y": 630
+      },
+      "data": {
+        "name": "Mail relay",
+        "isComponentHeaderShown": true
+      },
+      "measured": {
+        "width": 200,
+        "height": 80
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "03-subsystems-e01",
+      "source": "03-subsystems-n30",
+      "target": "03-subsystems-n02",
+      "type": "ComponentDependency",
+      "sourceHandle": "bottom",
+      "targetHandle": "top",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "bottom",
+          "ratio": 0.5
+        },
+        "targetAnchor": {
+          "side": "top",
+          "ratio": 0.1022
+        }
+      }
+    },
+    {
+      "id": "03-subsystems-e02",
+      "source": "03-subsystems-n02",
+      "target": "03-subsystems-n03",
+      "type": "ComponentDependency",
+      "sourceHandle": "bottom",
+      "targetHandle": "top",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "bottom",
+          "ratio": 0.0914
+        },
+        "targetAnchor": {
+          "side": "top",
+          "ratio": 0.92
+        }
+      }
+    },
+    {
+      "id": "03-subsystems-e03",
+      "source": "03-subsystems-n02",
+      "target": "03-subsystems-n07",
+      "type": "ComponentDependency",
+      "sourceHandle": "bottom",
+      "targetHandle": "top",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "bottom",
+          "ratio": 0.2957
+        },
+        "targetAnchor": {
+          "side": "top",
+          "ratio": 0.92
+        }
+      }
+    },
+    {
+      "id": "03-subsystems-e04",
+      "source": "03-subsystems-n02",
+      "target": "03-subsystems-n13",
+      "type": "ComponentDependency",
+      "sourceHandle": "bottom",
+      "targetHandle": "top",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "bottom",
+          "ratio": 0.5
+        },
+        "targetAnchor": {
+          "side": "top",
+          "ratio": 0.5
+        }
+      }
+    },
+    {
+      "id": "03-subsystems-e05",
+      "source": "03-subsystems-n02",
+      "target": "03-subsystems-n18",
+      "type": "ComponentDependency",
+      "sourceHandle": "bottom",
+      "targetHandle": "top",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "bottom",
+          "ratio": 0.7043
+        },
+        "targetAnchor": {
+          "side": "top",
+          "ratio": 0.08
+        }
+      }
+    },
+    {
+      "id": "03-subsystems-e06",
+      "source": "03-subsystems-n02",
+      "target": "03-subsystems-n21",
+      "type": "ComponentDependency",
+      "sourceHandle": "bottom",
+      "targetHandle": "top",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "bottom",
+          "ratio": 0.9086
+        },
+        "targetAnchor": {
+          "side": "top",
+          "ratio": 0.08
+        }
+      }
+    },
+    {
+      "id": "03-subsystems-e07",
+      "source": "03-subsystems-n13",
+      "target": "03-subsystems-n07",
+      "type": "ComponentDependency",
+      "sourceHandle": "left",
+      "targetHandle": "right",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "left",
+          "ratio": 0.5
+        },
+        "targetAnchor": {
+          "side": "right",
+          "ratio": 0.5
+        }
+      }
+    },
+    {
+      "id": "03-subsystems-e08",
+      "source": "03-subsystems-n18",
+      "target": "03-subsystems-n13",
+      "type": "ComponentDependency",
+      "sourceHandle": "left",
+      "targetHandle": "right",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "left",
+          "ratio": 0.5
+        },
+        "targetAnchor": {
+          "side": "right",
+          "ratio": 0.5
+        }
+      }
+    },
+    {
+      "id": "03-subsystems-e09",
+      "source": "03-subsystems-n07",
+      "target": "03-subsystems-n26",
+      "type": "ComponentDependency",
+      "sourceHandle": "bottom",
+      "targetHandle": "top",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "bottom",
+          "ratio": 0.92
+        },
+        "targetAnchor": {
+          "side": "top",
+          "ratio": 0.1545
+        }
+      }
+    },
+    {
+      "id": "03-subsystems-e10",
+      "source": "03-subsystems-n13",
+      "target": "03-subsystems-n26",
+      "type": "ComponentDependency",
+      "sourceHandle": "bottom",
+      "targetHandle": "top",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "bottom",
+          "ratio": 0.5
+        },
+        "targetAnchor": {
+          "side": "top",
+          "ratio": 0.5
+        }
+      }
+    },
+    {
+      "id": "03-subsystems-e11",
+      "source": "03-subsystems-n18",
+      "target": "03-subsystems-n26",
+      "type": "ComponentDependency",
+      "sourceHandle": "bottom",
+      "targetHandle": "top",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "bottom",
+          "ratio": 0.08
+        },
+        "targetAnchor": {
+          "side": "top",
+          "ratio": 0.8455
+        }
+      }
+    },
+    {
+      "id": "03-subsystems-e12",
+      "source": "03-subsystems-n03",
+      "target": "03-subsystems-n31",
+      "type": "ComponentDependency",
+      "sourceHandle": "left",
+      "targetHandle": "right",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "left",
+          "ratio": 0.5
+        },
+        "targetAnchor": {
+          "side": "right",
+          "ratio": 0.5
+        }
+      }
+    },
+    {
+      "id": "03-subsystems-e13",
+      "source": "03-subsystems-n03",
+      "target": "03-subsystems-n32",
+      "type": "ComponentDependency",
+      "sourceHandle": "bottom",
+      "targetHandle": "top",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "bottom",
+          "ratio": 0.4412
+        },
+        "targetAnchor": {
+          "side": "top",
+          "ratio": 0.5667
+        }
+      }
+    },
+    {
+      "id": "03-subsystems-e14",
+      "source": "03-subsystems-n26",
+      "target": "03-subsystems-n32",
+      "type": "ComponentDependency",
+      "sourceHandle": "bottom",
+      "targetHandle": "top",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "bottom",
+          "ratio": 0.08
+        },
+        "targetAnchor": {
+          "side": "top",
+          "ratio": 0.92
+        }
+      }
+    },
+    {
+      "id": "03-subsystems-e15",
+      "source": "03-subsystems-n26",
+      "target": "03-subsystems-n33",
+      "type": "ComponentDependency",
+      "sourceHandle": "bottom",
+      "targetHandle": "top",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "bottom",
+          "ratio": 0.5091
+        },
+        "targetAnchor": {
+          "side": "top",
+          "ratio": 0.4583
+        }
+      }
+    },
+    {
+      "id": "03-subsystems-e16",
+      "source": "03-subsystems-n26",
+      "target": "03-subsystems-n34",
+      "type": "ComponentDependency",
+      "sourceHandle": "bottom",
+      "targetHandle": "top",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "bottom",
+          "ratio": 0.8727
+        },
+        "targetAnchor": {
+          "side": "top",
+          "ratio": 0.08
+        }
+      }
+    },
+    {
+      "id": "03-subsystems-e17",
+      "source": "03-subsystems-n21",
+      "target": "03-subsystems-n35",
+      "type": "ComponentDependency",
+      "sourceHandle": "right",
+      "targetHandle": "left",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "right",
+          "ratio": 0.5
+        },
+        "targetAnchor": {
+          "side": "left",
+          "ratio": 0.5
+        }
+      }
+    }
+  ],
+  "assessments": {}
+}

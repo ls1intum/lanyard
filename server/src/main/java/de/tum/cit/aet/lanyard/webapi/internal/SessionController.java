@@ -1,0 +1,106 @@
+package de.tum.cit.aet.lanyard.webapi.internal;
+
+import de.tum.cit.aet.lanyard.identity.Authentication;
+import de.tum.cit.aet.lanyard.platform.DomainProblem;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.*;
+import java.io.IOException;
+import java.net.URI;
+import java.time.Duration;
+import org.springframework.http.*;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.util.HtmlUtils;
+
+@Controller
+@Tag(name = "Session")
+class SessionController {
+    private final Authentication identity;
+    private final SessionCookies sessions;
+
+    SessionController(Authentication identity, SessionCookies sessions) {
+        this.identity = identity;
+        this.sessions = sessions;
+    }
+
+    @GetMapping("/login")
+    ResponseEntity<Void> startSignIn(@RequestParam(required = false) String returnTo, HttpServletResponse response) {
+        var redirect = identity.startSignIn(returnTo);
+        state(response, SessionCookies.LOGIN, redirect.stateCookie(), "/login", Duration.ofMinutes(10));
+        return redirect(redirect.authorizationUrl());
+    }
+
+    @GetMapping("/login/callback")
+    ResponseEntity<Void> finishSignIn(@RequestParam(required = false) String code,
+                                      @RequestParam(required = false) String state,
+                                      HttpServletRequest request, HttpServletResponse response) {
+        String cookie = SessionCookies.read(request, SessionCookies.LOGIN);
+        state(response, SessionCookies.LOGIN, "", "/login", Duration.ZERO);
+        try {
+            var signIn = identity.finishSignIn(cookie, code, state);
+            sessions.set(response, signIn.session());
+            return redirect(URI.create(signIn.returnTo()));
+        } catch (DomainProblem error) {
+            return redirect(URI.create("/?signin=error&code=" + error.code()));
+        }
+    }
+
+    @PostMapping("/api/session/refresh")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(operationId = "refreshSession")
+    void refreshSession(HttpServletRequest request, HttpServletResponse response) {
+        try {
+            sessions.set(response, identity.refresh(SessionCookies.read(request, SessionCookies.REFRESH)));
+        } catch (DomainProblem error) {
+            sessions.clear(response);
+            throw error;
+        }
+    }
+
+    @DeleteMapping("/api/session")
+    @ResponseBody
+    SignOut signOut(HttpServletResponse response) {
+        sessions.clear(response);
+        return new SignOut(identity.endSessionUrl());
+    }
+
+    @GetMapping("/github/callback")
+    void githubCallback(@RequestParam(required = false) String code, @RequestParam(required = false) String state,
+                        @RequestParam(required = false) String error, @RequestParam(defaultValue = "false") boolean resume,
+                        HttpServletRequest request, HttpServletResponse response) throws IOException {
+        response.setHeader("Cache-Control", "no-store");
+        String cookie = SessionCookies.read(request, SessionCookies.LINK);
+        String access = SessionCookies.read(request, SessionCookies.ACCESS);
+        if (access == null && !resume && cookie != null) {
+            // A cross-site OAuth redirect does not carry Strict cookies. Continue from a same-origin document.
+            String next = "/github/callback?" + request.getQueryString() + "&resume=true";
+            String escaped = HtmlUtils.htmlEscape(next);
+            response.setContentType("text/html;charset=UTF-8");
+            response.getWriter().write("<!doctype html><html lang=\"en\"><title>Continue to Lanyard</title>"
+                    + "<meta http-equiv=\"refresh\" content=\"0;url=" + escaped + "\">"
+                    + "<main><h1>Continue to Lanyard</h1><a href=\"" + escaped + "\">Continue</a></main></html>");
+            return;
+        }
+        state(response, SessionCookies.LINK, "", "/github/callback", Duration.ZERO);
+        Authentication.Caller caller = null;
+        try {
+            caller = identity.authenticate(access);
+        } catch (DomainProblem ignored) {
+            // The link service rejects the callback when there is no matching caller.
+        }
+        String result = identity.finishGitHubLink(caller, cookie, code, state, error);
+        response.setStatus(HttpStatus.FOUND.value());
+        response.setHeader(HttpHeaders.LOCATION, "/setup?github=" + result);
+    }
+
+    static void state(HttpServletResponse response, String name, String value, String path, Duration lifetime) {
+        SessionCookies.set(response, name, value, path, true, "Lax", lifetime);
+    }
+
+    private static ResponseEntity<Void> redirect(URI target) {
+        return ResponseEntity.status(HttpStatus.FOUND).location(target).header("Cache-Control", "no-store").build();
+    }
+
+    record SignOut(URI endSessionUrl) {}
+}
