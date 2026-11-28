@@ -1,8 +1,17 @@
-# Set up an organization and project
+---
+title: Platform admin guide
+sidebar_position: 1
+slug: /
+---
 
-1. Sign in with a Keycloak account carrying the `lanyard-admin` client role.
-2. Open **Manage → Organizations** and link the GitHub organization. Give the installation link and instructions to a GitHub organization owner.
-3. Check the installation. When ready, select **New project**, choose repositories, preview the teams and mappings, and create the project.
-4. Open **Maintainers** on the project. Appoint a person by TUM ID and choose an end date within 12 months. They can sign in and link GitHub after being appointed.
+# Platform admin guide
 
-Use the repository mapping preview before changing project repositories. A platform admin can inspect requests. A project maintainer must make the decision.
+Sign in with a TUM account whose Keycloak access token has the `lanyard-admin` client role. **Manage → Organizations** is the starting point for platform administration.
+
+| Task | Guide |
+| --- | --- |
+| Register the GitHub App or link a GitHub organization | [GitHub App and organizations](./github-app.md) |
+| Create projects, map repositories, or appoint maintainers | [Projects and maintainers](./projects.md) |
+| Configure, deploy, or troubleshoot the service | [Deploy and operate Lanyard](./deployment.md) |
+
+A GitHub organization owner installs the App for their organization. A Lanyard platform admin verifies the installation and manages projects and appointments. Active project maintainers [decide access requests](/maintainer/) and control whether their projects accept new requests. Platform admins can read the review queue.

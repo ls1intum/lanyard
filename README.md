@@ -27,4 +27,6 @@ When an endpoint changes, run `./gradlew updateApi` in `server/` and `pnpm gener
 
 ## Documentation
 
+Read the [Lanyard guides](https://docs.lanyard.aet.cit.tum.de/) online.
+
 [User](docs/user/README.md) · [Maintainer](docs/maintainer/README.md) · [Platform admin](docs/admin/README.md) · [Operations](docs/operations/README.md) · [MVP specs](specs/README.md)

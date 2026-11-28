@@ -87,8 +87,8 @@ export function AboutPage() {
           ID and login. Profile pictures are loaded directly from GitHub.
         </p>
         <h2>Help</h2>
-        <a href="https://github.com/ls1intum/lanyard/tree/main/docs/user">User guide</a>
-        <a href="https://github.com/ls1intum/lanyard/tree/main/docs/maintainer">Maintainer guide</a>
+        <a href="https://docs.lanyard.aet.cit.tum.de/user/">User guide</a>
+        <a href="https://docs.lanyard.aet.cit.tum.de/maintainer/">Maintainer guide</a>
       </div>
     </Page>
   );

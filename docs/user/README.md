@@ -1,8 +1,23 @@
-# Request GitHub access
+---
+title: Set up your account
+sidebar_position: 1
+slug: /
+---
 
-1. Sign in with your TUM account. Choose the GitHub account you use for work. The link is permanent.
-2. Confirm that your GitHub picture shows your face.
-3. Open **Projects**, choose an open project, and confirm the AET code of conduct before sending a request.
-4. Check **Your access** for updates. If approved, accept GitHub's invitation to join the team. If rejected, read the maintainer's comment.
+# Set up your account
 
-Developer access lasts 12 calendar months from the day you join the team. Access remains valid through the displayed end date in Europe/Berlin. Lanyard then removes the project team membership. It removes you from the GitHub organization when your last Lanyard membership there ends, unless you are an organization owner.
+Use Lanyard to request time-limited access to an AET project on GitHub.
+
+1. Open Lanyard and select **Sign in**. Use your TUM account on the TUM sign-in page.
+2. Select **Link GitHub account**. Choose the GitHub account you use for your project and authorize the Lanyard GitHub App.
+3. Check the GitHub picture shown in Lanyard. Confirm that it shows your face. Maintainers use it to check whose request they are reviewing.
+
+The GitHub link is permanent. Check the account before authorizing it. To change your picture, update your [GitHub profile](https://github.com/settings/profile) and return to Lanyard.
+
+Once setup is complete, [request access to a project](./requests.md).
+
+## If setup stops
+
+- If you cancelled GitHub authorization, go back to **Account setup** and try again.
+- If Lanyard says the account is already linked to a different TUM account, use the account you originally linked or contact the project team for help.
+- If the link request expired, sign in again and restart it from **Account setup**.
