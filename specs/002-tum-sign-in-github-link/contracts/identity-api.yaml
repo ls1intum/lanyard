@@ -1,0 +1,205 @@
+# Contract for TUM sign-in and the GitHub link (spec 002).
+#
+# Lanyard's API is code-first: springdoc generates api/openapi.json from the
+# controllers. This file is the shape the generated document must have for the
+# endpoints of this spec. Paths outside /api (/login, /github) are browser
+# redirects and do not appear in api/openapi.json; they are listed here for
+# completeness.
+#
+# Conventions (DESIGN.md section 6.1): JSON, UUIDs, errors as
+# application/problem+json with a stable `code`, CSRF header on every
+# state-changing call.
+
+openapi: 3.1.0
+info:
+  title: Lanyard — identity and session (spec 002)
+  version: 0.1.0
+
+paths:
+  /login:
+    get:
+      summary: Start the Keycloak sign-in (browser redirect, outside /api)
+      parameters:
+        - name: returnTo
+          in: query
+          required: false
+          schema: { type: string, example: /setup }
+          description: A path of Lanyard itself; anything else is replaced by "/".
+      responses:
+        "302":
+          description: Redirect to Keycloak; sets the signed `lanyard_login` cookie (SameSite=Lax, path /login, 10 minutes).
+
+  /login/callback:
+    get:
+      summary: Finish the sign-in (browser redirect, outside /api)
+      parameters:
+        - { name: code, in: query, required: true, schema: { type: string } }
+        - { name: state, in: query, required: true, schema: { type: string } }
+      responses:
+        "302":
+          description: >
+            Success: sets `lanyard_at` and `lanyard_rt`, redirects to returnTo.
+            Failure: redirects to `/?signin=error&code=<code>` with code
+            `state_mismatch`, `missing_tum_id` or `keycloak_error`; nothing is stored.
+
+  /api/session/refresh:
+    post:
+      operationId: refreshSession
+      tags: [Session]
+      summary: Renew both token cookies with the refresh cookie
+      security: []
+      responses:
+        "204": { description: Cookies renewed }
+        "401": { $ref: "#/components/responses/Problem", description: "code `session_expired`" }
+
+  /api/session:
+    delete:
+      operationId: signOut
+      tags: [Session]
+      summary: Clear both cookies; returns the Keycloak end-session address
+      responses:
+        "200":
+          description: Signed out
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SignOut" }
+
+  /api/me:
+    get:
+      operationId: getMe
+      tags: [Me]
+      summary: The signed-in person, their GitHub link, roles and open setup steps
+      responses:
+        "200":
+          description: The person
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Problem", description: "code `not_signed_in` or `token_expired`" }
+
+  /api/me/github/link:
+    post:
+      operationId: startGitHubLink
+      tags: [Me]
+      summary: Start the GitHub link; sets the signed `lanyard_gh_link` cookie
+      responses:
+        "200":
+          description: Where to send the browser
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GitHubLinkStart" }
+        "409": { $ref: "#/components/responses/Problem", description: "code `github_already_linked`" }
+
+  /github/callback:
+    get:
+      summary: GitHub's redirect after the authorization (browser redirect, outside /api)
+      parameters:
+        - { name: code, in: query, required: false, schema: { type: string } }
+        - { name: state, in: query, required: true, schema: { type: string } }
+        - { name: error, in: query, required: false, schema: { type: string }, description: "set by GitHub when the person cancels" }
+      responses:
+        "302":
+          description: >
+            Redirects to `/setup?github=<outcome>` with outcome `linked`,
+            `cancelled`, `account_taken`, `already_linked`, `state_mismatch` or `error`.
+            Only `linked` stores anything.
+
+  /api/me/picture-confirmation:
+    put:
+      operationId: confirmPicture
+      tags: [Me]
+      summary: Confirm that the GitHub picture shows the person's face
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+          description: Confirmed
+        "409": { $ref: "#/components/responses/Problem", description: "code `github_not_linked`" }
+
+components:
+  responses:
+    Problem:
+      description: Error
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        code:
+          type: string
+          description: Stable code the client switches on.
+          enum: [not_signed_in, token_expired, session_expired, csrf, forbidden, github_already_linked, github_not_linked]
+
+    SignOut:
+      type: object
+      required: [endSessionUrl]
+      properties:
+        endSessionUrl: { type: string, format: uri }
+
+    GitHubLinkStart:
+      type: object
+      required: [authorizationUrl]
+      properties:
+        authorizationUrl: { type: string, format: uri }
+
+    Me:
+      type: object
+      required: [id, tumId, roles, openSteps]
+      properties:
+        id: { type: string, format: uuid }
+        tumId: { type: string, example: ge98def }
+        name: { type: [string, "null"] }
+        email: { type: [string, "null"] }
+        github:
+          oneOf:
+            - $ref: "#/components/schemas/LinkedGitHubAccount"
+            - type: "null"
+        pictureConfirmedAt: { type: [string, "null"], format: date-time }
+        roles: { $ref: "#/components/schemas/Roles" }
+        openSteps:
+          type: array
+          items:
+            type: string
+            enum: [LINK_GITHUB, CONFIRM_PICTURE]
+          description: Phase 2 adds ACCEPT_DIRECT_GRANT.
+
+    LinkedGitHubAccount:
+      type: object
+      required: [id, login, avatarUrl, linkedAt]
+      properties:
+        id: { type: string, description: "numeric GitHub user ID as text", example: "1234567" }
+        login: { type: string }
+        avatarUrl: { type: string, format: uri, example: "https://avatars.githubusercontent.com/u/1234567" }
+        linkedAt: { type: string, format: date-time }
+
+    Roles:
+      type: object
+      required: [platformAdmin, maintainerOf, orgAdminOf]
+      properties:
+        platformAdmin: { type: boolean, description: "from the current access token" }
+        maintainerOf:
+          type: array
+          description: Active and provisioning maintainer memberships; filled from spec 004 on.
+          items: { $ref: "#/components/schemas/MaintainerRole" }
+        orgAdminOf:
+          type: array
+          description: Orgs where the person is an owner; empty in the MVP.
+          items: { type: string, format: uuid }
+
+    MaintainerRole:
+      type: object
+      required: [projectId, projectName, status, endsAt]
+      properties:
+        projectId: { type: string, format: uuid }
+        projectName: { type: string }
+        status: { type: string, enum: [PROVISIONING, ACTIVE] }
+        endsAt: { type: string, format: date-time }

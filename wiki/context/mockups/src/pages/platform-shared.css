@@ -1,0 +1,30 @@
+/* Shared pieces of the platform pages (platform-orgs, add-org, platform-admins, org-admins, users). */
+.platform-person { display: inline-flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.platform-person__mark { flex: none; width: 2.25rem; height: 2.25rem; border-radius: var(--radius-full); background: var(--color-bg-sidebar-active); color: var(--color-text-primary); border: 1px solid var(--color-border-strong); display: grid; place-items: center; font-size: 0.8125rem; font-weight: 700; }
+.platform-person__text { display: grid; line-height: 1.3; min-width: 0; }
+.platform-person__name { font-weight: 600; color: var(--color-text-primary); }
+.platform-person__sub { font-size: 0.8125rem; color: var(--color-text-secondary); }
+.platform-tablewrap { overflow-x: auto; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-bg-surface); }
+.platform-tablewrap .tumaet-ui-table { min-width: 54rem; }
+.platform-tablewrap .tumaet-ui-tag svg { vertical-align: -0.15em; margin-right: 0.2em; }
+.platform-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+.platform-toolbar .tumaet-ui-search-field, .platform-toolbar__grow { flex: 1 1 16rem; max-width: 24rem; }
+.platform-row--soon > td, .platform-row--soon > th { background: var(--color-warning-bg); }
+.platform-breadcrumb { margin-bottom: var(--space-3); }
+.platform-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end; }
+.platform-list { margin: 0; padding-left: 1.25rem; display: grid; gap: var(--space-2); }
+.platform-list--plain { list-style: none; padding: 0; }
+.platform-statusline { margin-bottom: var(--space-4); }
+.platform-dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-4); margin: 0; }
+.platform-dl dt { color: var(--color-text-secondary); }
+.platform-dl dd { margin: 0; }
+@media (max-width: 40rem) { .platform-dl { grid-template-columns: 1fr; gap: 0; } .platform-dl dd { margin-bottom: var(--space-2); } .platform-toolbar .tumaet-ui-search-field, .platform-toolbar__grow { max-width: none; } }
+.platform-tablewrap .tumaet-ui-tag { white-space: nowrap; }
+.platform-tablewrap th[scope="row"], .platform-tablewrap td, .platform-tablewrap th { text-align: left; }
+.platform-toolbar__select { flex: 0 0 12rem; width: 12rem; }
+/* The shell grid column is 1fr on phones, which lets wide content stretch the page: let the main area shrink. */
+.shell > .main { min-width: 0; }
+.platform-person__name { white-space: nowrap; }
+.platform-tablewrap .platform-actions { flex-wrap: nowrap; }
+.platform-tablewrap tbody th[scope="row"] { padding-inline: var(--space-4); vertical-align: middle; }
+.platform-tablewrap .tumaet-ui-table { width: 100%; }

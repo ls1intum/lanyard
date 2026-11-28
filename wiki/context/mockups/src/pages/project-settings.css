@@ -1,0 +1,17 @@
+.settings-switch { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); }
+.settings-h3 { margin: var(--space-5) 0 var(--space-3); }
+.settings-checks { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-2); }
+.settings-checks li { display: flex; align-items: center; gap: var(--space-2); }
+.settings-card { border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-bg-surface); }
+.settings-fixed { margin-top: var(--space-3); }
+.settings-repos { list-style: none; padding: 0; margin: 0 0 var(--space-3); display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.settings-danger { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--space-5); margin-top: var(--space-4); }
+.settings-danger h3 { margin-bottom: var(--space-1); }
+.settings-danger p { margin-bottom: var(--space-3); }
+.settings-preview { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px dashed var(--color-border-strong); }
+.settings-inline-label { margin-left: var(--space-2); }
+@media (max-width: 40rem) {
+  .settings-switch { grid-template-columns: auto minmax(0, 1fr); }
+  .settings-switch > :last-child { grid-column: 1 / -1; justify-self: start; }
+}
+.settings-check { display: flex; align-items: flex-start; gap: var(--space-3); }

@@ -1,0 +1,239 @@
+# Contract for the code of conduct, requests and decisions (spec 005).
+#
+# Code-first: the generated api/openapi.json must have these shapes.
+# Who may call: any = signed in; S = the signed-in user for their own data;
+# M = active maintainer of the project; P = platform admin (read only here).
+# MVP differences from DESIGN.md section 6.4 are marked "MVP:".
+
+openapi: 3.1.0
+info:
+  title: Lanyard — code of conduct, requests and decisions (spec 005)
+  version: 0.1.0
+
+paths:
+  /api/conduct:
+    get:
+      operationId: getConduct
+      tags: [Conduct]
+      summary: "any — the current code of conduct; MVP: guidelines always null"
+      responses:
+        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/Conduct" } } }, description: The texts }
+        "503": { $ref: "#/components/responses/Problem", description: "code `conduct_unavailable` (never fetched)" }
+
+  /api/access-periods:
+    get:
+      operationId: getAccessPeriods
+      tags: [Conduct]
+      summary: "any — MVP: no presets; the maximum, counted from joining the team"
+      responses:
+        "200":
+          description: The periods
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [presets, maxDuration, countsFrom]
+                properties:
+                  presets: { type: array, items: { type: string }, example: [], description: "empty in the MVP" }
+                  maxDuration: { type: string, example: P12M }
+                  countsFrom: { type: string, enum: [JOINING_THE_TEAM] }
+
+  /api/projects/{id}/requests:
+    post:
+      operationId: requestAccess
+      tags: [Requests]
+      summary: "S — request developer access; MVP: no period, no justification"
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/NewRequest" } } }
+      responses:
+        "201": { content: { application/json: { schema: { $ref: "#/components/schemas/OwnRequest" } } }, description: Sent }
+        "409":
+          $ref: "#/components/responses/Problem"
+          description: "codes `github_not_linked`, `picture_not_confirmed`, `project_not_open`, `conduct_changed`, `request_open`, `already_member`, `already_maintainer`"
+        "503": { $ref: "#/components/responses/Problem", description: "code `conduct_unavailable`" }
+    get:
+      operationId: listProjectRequests
+      tags: [Requests]
+      summary: "M, P — the project's requests; P reads only"
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+        - { name: status, in: query, schema: { type: string, enum: [PENDING, APPROVED, REJECTED], default: PENDING } }
+        - { name: page, in: query, schema: { type: integer, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, default: 20 } }
+      responses:
+        "200":
+          description: The requests, pending ones oldest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/ReviewItem" } }
+                  total: { type: integer }
+
+  /api/me/requests:
+    get:
+      operationId: listOwnRequests
+      tags: [Requests]
+      summary: "S — own requests with state and rejection comment; never who decided"
+      responses:
+        "200": { content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/OwnRequest" } } } }, description: The requests }
+
+  /api/requests/{id}:
+    get:
+      operationId: getOwnRequest
+      tags: [Requests]
+      summary: "S — one own request; 404 for someone else's"
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      responses:
+        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/OwnRequest" } } }, description: The request }
+        "404": { $ref: "#/components/responses/Problem" }
+
+  /api/requests/{id}/approve:
+    post:
+      operationId: approveRequest
+      tags: [Requests]
+      summary: "M — approve; MVP: no endDate"
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pictureConfirmed]
+              properties:
+                pictureConfirmed: { type: boolean, const: true }
+      responses:
+        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/ReviewItem" } } }, description: Approved; the GitHub addition is queued }
+        "403": { $ref: "#/components/responses/Problem", description: "codes `forbidden`, `own_request`" }
+        "409": { $ref: "#/components/responses/Problem", description: "codes `not_pending` (with the current state), `project_not_ready`" }
+        "422": { $ref: "#/components/responses/Problem", description: "code `picture_not_confirmed`" }
+
+  /api/requests/{id}/reject:
+    post:
+      operationId: rejectRequest
+      tags: [Requests]
+      summary: "M — reject with a required comment"
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [comment]
+              properties:
+                comment: { type: string, minLength: 1, maxLength: 500 }
+      responses:
+        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/ReviewItem" } } }, description: Rejected }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem", description: "code `not_pending`" }
+        "422": { $ref: "#/components/responses/Problem", description: "code `comment_required`" }
+
+  /api/me/memberships:
+    get:
+      operationId: listOwnMemberships
+      tags: [Memberships]
+      summary: "S — own memberships of both roles with the GitHub state"
+      responses:
+        "200": { content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/OwnMembership" } } } }, description: The memberships }
+
+components:
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+
+  responses:
+    Problem:
+      description: Error
+      content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status, code]
+      properties: { type: { type: string }, title: { type: string }, status: { type: integer }, detail: { type: string }, code: { type: string } }
+
+    ConductText:
+      type: object
+      required: [html, sourceUrl, sha256, fetchedAt]
+      properties:
+        html: { type: string, description: "sanitized" }
+        sourceUrl: { type: string, format: uri }
+        sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+        fetchedAt: { type: string, format: date-time }
+
+    Conduct:
+      type: object
+      required: [conduct]
+      properties:
+        conduct: { $ref: "#/components/schemas/ConductText" }
+        guidelines:
+          oneOf: [ { $ref: "#/components/schemas/ConductText" }, { type: "null" } ]
+          description: "null in the MVP"
+
+    NewRequest:
+      type: object
+      required: [conductSha256]
+      properties:
+        conductSha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+
+    OwnRequest:
+      type: object
+      required: [id, projectId, projectName, status, requestedAt, period]
+      properties:
+        id: { type: string, format: uuid }
+        projectId: { type: string, format: uuid }
+        projectName: { type: string }
+        status: { type: string, enum: [PENDING, APPROVED, REJECTED] }
+        requestedAt: { type: string, format: date-time }
+        decidedAt: { type: [string, "null"], format: date-time }
+        rejectionComment: { type: [string, "null"] }
+        period: { type: string, example: "12 months from the day you join the team" }
+
+    ReviewItem:
+      type: object
+      required: [id, status, requestedAt, requester, period, conductAcceptedAt]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [PENDING, APPROVED, REJECTED] }
+        requestedAt: { type: string, format: date-time }
+        requester:
+          type: object
+          required: [userId, tumId, githubId, githubLogin, avatarUrl]
+          properties:
+            userId: { type: string, format: uuid }
+            name: { type: [string, "null"] }
+            tumId: { type: string }
+            githubId: { type: string }
+            githubLogin: { type: string }
+            avatarUrl: { type: string, format: uri }
+            profileUrl: { type: string, format: uri }
+        period: { type: string }
+        conductAcceptedAt: { type: string, format: date-time }
+        rejectionComment: { type: [string, "null"] }
+
+    OwnMembership:
+      type: object
+      required: [id, projectId, projectName, role, status, github]
+      properties:
+        id: { type: string, format: uuid }
+        projectId: { type: string, format: uuid }
+        projectName: { type: string }
+        role: { type: string, enum: [DEVELOPER, MAINTAINER] }
+        status: { type: string, enum: [PROVISIONING, ACTIVE, ENDED] }
+        startsAt: { type: [string, "null"], format: date-time }
+        endsAt: { type: [string, "null"], format: date-time }
+        endedAt: { type: [string, "null"], format: date-time }
+        endReason: { type: [string, "null"], enum: [EXPIRED, REVOKED, OFFBOARDED, INVITATION_EXPIRED, PROVISIONING_FAILED, null] }
+        github:
+          type: object
+          required: [state, teamSlug, orgLogin]
+          properties:
+            state: { type: string, enum: [QUEUED, INVITATION_SENT, IN_TEAM, REMOVED, FAILED] }
+            orgLogin: { type: string }
+            teamSlug: { type: string }
+            invitationUrl: { type: [string, "null"], format: uri, example: "https://github.com/orgs/sandbox-org/invitation" }

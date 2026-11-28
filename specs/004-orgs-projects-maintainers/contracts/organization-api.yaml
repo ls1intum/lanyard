@@ -1,0 +1,349 @@
+# Contract for organizations, projects and maintainers (spec 004).
+#
+# Code-first: the generated api/openapi.json must have these shapes.
+# Who may call (DESIGN.md section 6.1): public, M = active maintainer of the project,
+# P = platform admin. O (org admin) is nobody in the MVP.
+# Changes against DESIGN.md section 6.3 are marked "MVP:".
+
+openapi: 3.1.0
+info:
+  title: Lanyard — organizations, projects and maintainers (spec 004)
+  version: 0.1.0
+
+paths:
+  /api/organizations:
+    get:
+      operationId: listOrganizations
+      tags: [Organizations]
+      summary: "public — linked GitHub orgs with their state and project count"
+      security: []
+      responses:
+        "200":
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/OrganizationSummary" } } } }
+          description: The orgs
+    post:
+      operationId: linkOrganization
+      tags: [Organizations]
+      summary: "P — link a GitHub org by its login"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/LinkOrganization" } } }
+      responses:
+        "201": { content: { application/json: { schema: { $ref: "#/components/schemas/OrganizationDetails" } } }, description: Linked; waiting for installation }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem", description: "code `org_already_linked`" }
+        "422": { $ref: "#/components/responses/Problem", description: "code `github_org_not_found`" }
+
+  /api/organizations/{id}:
+    get:
+      operationId: getOrganization
+      tags: [Organizations]
+      summary: "public — details; `installation` only for P"
+      security: []
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      responses:
+        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/OrganizationDetails" } } }, description: The org }
+        "404": { $ref: "#/components/responses/Problem" }
+
+  /api/organizations/{id}/verification:
+    post:
+      operationId: verifyInstallation
+      tags: [Organizations]
+      summary: "P — check the GitHub App installation now"
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      responses:
+        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/OrganizationDetails" } } }, description: The result of the check }
+
+  /api/organizations/{id}/repositories:
+    get:
+      operationId: listOrganizationRepositories
+      tags: [Organizations]
+      summary: "P — MVP: new. The repositories the installation sees, with the projects they are mapped in"
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      responses:
+        "200": { content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/OrgRepository" } } } }, description: The repositories }
+        "409": { $ref: "#/components/responses/Problem", description: "code `installation_not_verified`" }
+
+  /api/organizations/{id}/projects:
+    get:
+      operationId: listOrganizationProjects
+      tags: [Projects]
+      summary: "public — projects of one org"
+      security: []
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      responses:
+        "200": { content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/ProjectSummary" } } } }, description: The projects }
+    post:
+      operationId: createProject
+      tags: [Projects]
+      summary: "P — MVP: create the project with its repositories and teams in one call; `preview=true` changes nothing"
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+        - { name: preview, in: query, schema: { type: boolean, default: false } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/CreateProject" } } }
+      responses:
+        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/ProjectSetupPreview" } } }, description: "With preview: what would happen" }
+        "201": { content: { application/json: { schema: { $ref: "#/components/schemas/ProjectDetails" } } }, description: "Created; the GitHub resource is being set up" }
+        "409": { $ref: "#/components/responses/Problem", description: "codes `project_name_taken`, `team_exists`, `installation_not_verified`" }
+        "422": { $ref: "#/components/responses/Problem", description: "codes `parent_team_not_found`, `repository_not_in_org`, `no_repositories`" }
+
+  /api/projects:
+    get:
+      operationId: listProjects
+      tags: [Projects]
+      summary: "public — all projects; filter by organization and q"
+      security: []
+      parameters:
+        - { name: organization, in: query, schema: { type: string, format: uuid } }
+        - { name: q, in: query, schema: { type: string } }
+      responses:
+        "200": { content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/ProjectSummary" } } } }, description: The projects }
+
+  /api/projects/{id}:
+    get:
+      operationId: getProject
+      tags: [Projects]
+      summary: "public — details with maintainer names; `notOpenBecause` only for M and P"
+      security: []
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      responses:
+        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/ProjectDetails" } } }, description: The project }
+        "404": { $ref: "#/components/responses/Problem" }
+
+  /api/projects/{id}/repositories:
+    put:
+      operationId: replaceProjectRepositories
+      tags: [Projects]
+      summary: "P — replace the repository mapping; `preview=true` returns who loses access"
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+        - { name: preview, in: query, schema: { type: boolean, default: false } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [repositoryIds], properties: { repositoryIds: { type: array, minItems: 1, items: { type: integer, format: int64 } } } } } }
+      responses:
+        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/RepositoryChangePreview" } } }, description: "Preview, or the applied change" }
+
+  /api/projects/{id}/resources:
+    get:
+      operationId: getProjectResources
+      tags: [Projects]
+      summary: "M, P — the GitHub resource with teams, repositories and setup state"
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      responses:
+        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/GitHubResourceView" } } }, description: The resource }
+
+  /api/projects/{id}/accepts-requests:
+    put:
+      operationId: setAcceptsRequests
+      tags: [Projects]
+      summary: "M — switch requests on or off (REQ-1)"
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [acceptsRequests], properties: { acceptsRequests: { type: boolean } } } } }
+      responses:
+        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/ProjectDetails" } } }, description: Switched }
+
+  /api/projects/{id}/maintainers:
+    get:
+      operationId: listMaintainers
+      tags: [Maintainers]
+      summary: "M, P — maintainers with TUM IDs, end dates and state"
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      responses:
+        "200": { content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Maintainer" } } } }, description: The maintainers }
+    post:
+      operationId: appointMaintainer
+      tags: [Maintainers]
+      summary: "P (O after the MVP) — appoint by TUM ID with an end date; a maintainer gets 403"
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Appointment" } } }
+      responses:
+        "201": { content: { application/json: { schema: { $ref: "#/components/schemas/Maintainer" } } }, description: Appointed }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem", description: "code `already_maintainer`" }
+        "422": { $ref: "#/components/responses/Problem", description: "code `end_date_out_of_range`" }
+
+  /api/projects/{id}/maintainers/{userId}:
+    put:
+      operationId: renewMaintainer
+      tags: [Maintainers]
+      summary: "P — renew with a new end date; 403 for your own appointment"
+      parameters: [ { $ref: "#/components/parameters/Id" }, { $ref: "#/components/parameters/UserId" } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [endsAt], properties: { endsAt: { type: string, format: date } } } } }
+      responses:
+        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/Maintainer" } } }, description: Renewed }
+        "403": { $ref: "#/components/responses/Problem", description: "code `own_appointment` or `forbidden`" }
+        "422": { $ref: "#/components/responses/Problem", description: "code `end_date_out_of_range`" }
+    delete:
+      operationId: removeMaintainer
+      tags: [Maintainers]
+      summary: "P — end the maintainer membership (REVOKED)"
+      parameters: [ { $ref: "#/components/parameters/Id" }, { $ref: "#/components/parameters/UserId" } ]
+      responses:
+        "204": { description: Removed; the GitHub removals are queued }
+
+  /github/installed:
+    get:
+      summary: "public, outside /api — GitHub's setup URL; starts the check and redirects to /installed"
+      parameters:
+        - { name: installation_id, in: query, schema: { type: integer } }
+        - { name: setup_action, in: query, schema: { type: string } }
+      responses:
+        "302": { description: "Redirect to /installed; grants nothing" }
+
+components:
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    UserId: { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+
+  responses:
+    Problem:
+      description: Error
+      content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status, code]
+      properties: { type: { type: string }, title: { type: string }, status: { type: integer }, detail: { type: string }, code: { type: string } }
+
+    LinkOrganization:
+      type: object
+      required: [login]
+      properties: { login: { type: string, example: sandbox-org } }
+
+    OrganizationState: { type: string, enum: [WAITING_FOR_INSTALLATION, READY, PROBLEM] }
+
+    OrganizationSummary:
+      type: object
+      required: [id, login, state, projectCount]
+      properties:
+        id: { type: string, format: uuid }
+        login: { type: string }
+        state: { $ref: "#/components/schemas/OrganizationState" }
+        projectCount: { type: integer }
+
+    OrganizationDetails:
+      allOf:
+        - $ref: "#/components/schemas/OrganizationSummary"
+        - type: object
+          properties:
+            githubOrgId: { type: integer, format: int64 }
+            installation:
+              description: Only for platform admins.
+              type: object
+              properties:
+                installUrl: { type: string, format: uri, example: "https://github.com/apps/lanyard-aet/installations/new" }
+                installationId: { type: [integer, "null"], format: int64 }
+                lastCheckAt: { type: [string, "null"], format: date-time }
+                problem: { type: [string, "null"], enum: [NOT_INSTALLED, WRONG_ACCOUNT, SUSPENDED, NOT_ALL_REPOSITORIES, MISSING_PERMISSIONS, null] }
+
+    OrgRepository:
+      type: object
+      required: [githubRepoId, fullName, mappedIn]
+      properties:
+        githubRepoId: { type: integer, format: int64 }
+        fullName: { type: string }
+        mappedIn: { type: array, items: { type: string }, description: "names of projects that map it already" }
+
+    CreateProject:
+      type: object
+      required: [name, description, repositoryIds]
+      properties:
+        name: { type: string, maxLength: 100 }
+        description: { type: string, maxLength: 2000 }
+        repositoryIds: { type: array, minItems: 1, items: { type: integer, format: int64 } }
+        developersTeamName: { type: string, description: "default <slug>-developers" }
+        maintainersTeamName: { type: string, description: "default <slug>-maintainers" }
+        parentTeamSlug: { type: [string, "null"] }
+        acceptsRequests: { type: boolean, default: true }
+
+    ProjectSetupPreview:
+      type: object
+      required: [teams, warnings, refusals]
+      properties:
+        teams:
+          type: array
+          items: { type: object, properties: { role: { type: string, enum: [DEVELOPER, MAINTAINER] }, name: { type: string }, slug: { type: string }, repositoryRole: { type: string, enum: [push, maintain] } } }
+        warnings: { type: array, items: { type: string }, description: "for example: ls1intum/hyperion is mapped in Hyperion" }
+        refusals: { type: array, items: { type: string }, description: "for example: the team demo-developers already exists" }
+
+    OpenState:
+      type: object
+      required: [open]
+      properties:
+        open: { type: boolean }
+        notOpenBecause:
+          type: array
+          description: Only for M and P.
+          items: { type: string, enum: [INSTALLATION_NOT_VERIFIED, BEING_SET_UP, NO_MAINTAINER, REQUESTS_SWITCHED_OFF] }
+
+    ProjectSummary:
+      type: object
+      required: [id, name, description, organizationLogin, maintainerNames, openForRequests]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string }
+        organizationId: { type: string, format: uuid }
+        organizationLogin: { type: string }
+        maintainerNames: { type: array, items: { type: string } }
+        openForRequests: { $ref: "#/components/schemas/OpenState" }
+
+    ProjectDetails:
+      allOf:
+        - $ref: "#/components/schemas/ProjectSummary"
+        - type: object
+          properties:
+            acceptsRequests: { type: boolean }
+            setupState: { type: string, enum: [BEING_SET_UP, READY] }
+
+    GitHubResourceView:
+      type: object
+      required: [setupState, teams, repositories]
+      properties:
+        setupState: { type: string, enum: [BEING_SET_UP, READY] }
+        parentTeamId: { type: [integer, "null"], format: int64 }
+        teams:
+          type: array
+          items: { type: object, properties: { role: { type: string }, name: { type: string }, slug: { type: string }, githubTeamId: { type: [integer, "null"] }, url: { type: string, format: uri } } }
+        repositories:
+          type: array
+          items: { type: object, properties: { githubRepoId: { type: integer }, fullName: { type: string }, rolesSet: { type: boolean } } }
+
+    RepositoryChangePreview:
+      type: object
+      properties:
+        added: { type: array, items: { type: string } }
+        removed: { type: array, items: { type: string } }
+        peopleLosingAccess: { type: integer, description: "active and provisioning members of the project, both roles" }
+        applied: { type: boolean }
+
+    Appointment:
+      type: object
+      required: [tumId, endsAt]
+      properties:
+        tumId: { type: string, example: ge98def }
+        endsAt: { type: string, format: date, description: "after today, at most maxAppointment ahead; access ends at the end of this day (Europe/Berlin)" }
+
+    Maintainer:
+      type: object
+      required: [userId, tumId, status, endsAt, waitingFor]
+      properties:
+        userId: { type: string, format: uuid }
+        tumId: { type: string }
+        name: { type: [string, "null"] }
+        githubLogin: { type: [string, "null"] }
+        status: { type: string, enum: [PROVISIONING, ACTIVE] }
+        endsAt: { type: string, format: date }
+        waitingFor:
+          type: [string, "null"]
+          enum: [SIGN_IN_AND_GITHUB_LINK, TEAM_SETUP, INVITATION_ACCEPTANCE, null]

@@ -1,0 +1,5 @@
+.platformadmins-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.platformadmins-head { display: inline-flex; align-items: center; gap: var(--space-2); }
+.platformadmins-note { margin-top: var(--space-3); max-width: 62ch; }
+.platformadmins-grid .platform-list--plain li { display: block; }
+@media (max-width: 52rem) { .platformadmins-grid { grid-template-columns: 1fr; } }

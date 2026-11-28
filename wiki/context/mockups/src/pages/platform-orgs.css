@@ -1,0 +1,4 @@
+.platformorgs-name { display: grid; gap: var(--space-1); line-height: 1.3; font-weight: 600; }
+.platformorgs-name .small { font-weight: 400; }
+.platformorgs-tags { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.platformorgs-foot { margin-top: var(--space-4); max-width: 60ch; }

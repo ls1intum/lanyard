@@ -1,0 +1,660 @@
+{
+  "version": "4.2.0",
+  "id": "lanyard-04d-enumerations",
+  "title": "Enumerations of the domain model",
+  "type": "ClassDiagram",
+  "nodes": [
+    {
+      "id": "04d-enumerations-n01",
+      "width": 220,
+      "height": 110,
+      "type": "class",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "data": {
+        "name": "AccountProvider",
+        "attributes": [
+          {
+            "id": "04d-enumerations-AccountProvider-a0",
+            "name": "GITHUB"
+          },
+          {
+            "id": "04d-enumerations-AccountProvider-a1",
+            "name": "SLACK (phase 3)"
+          }
+        ],
+        "methods": [],
+        "stereotype": "enumeration"
+      },
+      "measured": {
+        "width": 220,
+        "height": 110
+      }
+    },
+    {
+      "id": "04d-enumerations-n02",
+      "width": 220,
+      "height": 110,
+      "type": "class",
+      "position": {
+        "x": 0,
+        "y": 150
+      },
+      "data": {
+        "name": "ProjectRole",
+        "attributes": [
+          {
+            "id": "04d-enumerations-ProjectRole-a0",
+            "name": "DEVELOPER"
+          },
+          {
+            "id": "04d-enumerations-ProjectRole-a1",
+            "name": "MAINTAINER"
+          }
+        ],
+        "methods": [],
+        "stereotype": "enumeration"
+      },
+      "measured": {
+        "width": 220,
+        "height": 110
+      }
+    },
+    {
+      "id": "04d-enumerations-n03",
+      "width": 220,
+      "height": 110,
+      "type": "class",
+      "position": {
+        "x": 0,
+        "y": 300
+      },
+      "data": {
+        "name": "GrantType",
+        "attributes": [
+          {
+            "id": "04d-enumerations-GrantType-a0",
+            "name": "NEW"
+          },
+          {
+            "id": "04d-enumerations-GrantType-a1",
+            "name": "RENEW"
+          }
+        ],
+        "methods": [],
+        "stereotype": "enumeration"
+      },
+      "measured": {
+        "width": 220,
+        "height": 110
+      }
+    },
+    {
+      "id": "04d-enumerations-n04",
+      "width": 220,
+      "height": 110,
+      "type": "class",
+      "position": {
+        "x": 0,
+        "y": 450
+      },
+      "data": {
+        "name": "GrantOrigin",
+        "attributes": [
+          {
+            "id": "04d-enumerations-GrantOrigin-a0",
+            "name": "REQUESTED"
+          },
+          {
+            "id": "04d-enumerations-GrantOrigin-a1",
+            "name": "ASSIGNED"
+          }
+        ],
+        "methods": [],
+        "stereotype": "enumeration"
+      },
+      "measured": {
+        "width": 220,
+        "height": 110
+      }
+    },
+    {
+      "id": "04d-enumerations-n05",
+      "width": 220,
+      "height": 200,
+      "type": "class",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "data": {
+        "name": "GrantStatus",
+        "attributes": [
+          {
+            "id": "04d-enumerations-GrantStatus-a0",
+            "name": "PENDING"
+          },
+          {
+            "id": "04d-enumerations-GrantStatus-a1",
+            "name": "APPROVED"
+          },
+          {
+            "id": "04d-enumerations-GrantStatus-a2",
+            "name": "REJECTED"
+          },
+          {
+            "id": "04d-enumerations-GrantStatus-a3",
+            "name": "WITHDRAWN (phase 2)"
+          },
+          {
+            "id": "04d-enumerations-GrantStatus-a4",
+            "name": "CANCELLED (phase 2)"
+          }
+        ],
+        "methods": [],
+        "stereotype": "enumeration"
+      },
+      "measured": {
+        "width": 220,
+        "height": 200
+      }
+    },
+    {
+      "id": "04d-enumerations-n06",
+      "width": 280,
+      "height": 140,
+      "type": "class",
+      "position": {
+        "x": 270,
+        "y": 0
+      },
+      "data": {
+        "name": "MembershipStatus",
+        "attributes": [
+          {
+            "id": "04d-enumerations-MembershipStatus-a0",
+            "name": "PROVISIONING"
+          },
+          {
+            "id": "04d-enumerations-MembershipStatus-a1",
+            "name": "ACTIVE"
+          },
+          {
+            "id": "04d-enumerations-MembershipStatus-a2",
+            "name": "ENDED"
+          }
+        ],
+        "methods": [],
+        "stereotype": "enumeration"
+      },
+      "measured": {
+        "width": 280,
+        "height": 140
+      }
+    },
+    {
+      "id": "04d-enumerations-n07",
+      "width": 280,
+      "height": 200,
+      "type": "class",
+      "position": {
+        "x": 270,
+        "y": 180
+      },
+      "data": {
+        "name": "EndReason",
+        "attributes": [
+          {
+            "id": "04d-enumerations-EndReason-a0",
+            "name": "EXPIRED"
+          },
+          {
+            "id": "04d-enumerations-EndReason-a1",
+            "name": "REVOKED"
+          },
+          {
+            "id": "04d-enumerations-EndReason-a2",
+            "name": "OFFBOARDED"
+          },
+          {
+            "id": "04d-enumerations-EndReason-a3",
+            "name": "INVITATION_EXPIRED"
+          },
+          {
+            "id": "04d-enumerations-EndReason-a4",
+            "name": "PROVISIONING_FAILED"
+          }
+        ],
+        "methods": [],
+        "stereotype": "enumeration"
+      },
+      "measured": {
+        "width": 280,
+        "height": 200
+      }
+    },
+    {
+      "id": "04d-enumerations-n08",
+      "width": 280,
+      "height": 110,
+      "type": "class",
+      "position": {
+        "x": 270,
+        "y": 420
+      },
+      "data": {
+        "name": "NotificationChannel",
+        "attributes": [
+          {
+            "id": "04d-enumerations-NotificationChannel-a0",
+            "name": "EMAIL"
+          },
+          {
+            "id": "04d-enumerations-NotificationChannel-a1",
+            "name": "SLACK (phase 3)"
+          }
+        ],
+        "methods": [],
+        "stereotype": "enumeration"
+      },
+      "measured": {
+        "width": 280,
+        "height": 110
+      }
+    },
+    {
+      "id": "04d-enumerations-n09",
+      "width": 280,
+      "height": 290,
+      "type": "class",
+      "position": {
+        "x": 270,
+        "y": 570
+      },
+      "data": {
+        "name": "NotificationKind",
+        "attributes": [
+          {
+            "id": "04d-enumerations-NotificationKind-a0",
+            "name": "NEW_REQUEST"
+          },
+          {
+            "id": "04d-enumerations-NotificationKind-a1",
+            "name": "REQUEST_DECIDED"
+          },
+          {
+            "id": "04d-enumerations-NotificationKind-a2",
+            "name": "ACCESS_ENDING"
+          },
+          {
+            "id": "04d-enumerations-NotificationKind-a3",
+            "name": "EXPIRING_MEMBERS_DIGEST"
+          },
+          {
+            "id": "04d-enumerations-NotificationKind-a4",
+            "name": "APPOINTMENT_ENDING"
+          },
+          {
+            "id": "04d-enumerations-NotificationKind-a5",
+            "name": "INVITATION_PENDING"
+          },
+          {
+            "id": "04d-enumerations-NotificationKind-a6",
+            "name": "NO_MAINTAINER"
+          },
+          {
+            "id": "04d-enumerations-NotificationKind-a7",
+            "name": "ERROR (always sent)"
+          }
+        ],
+        "methods": [],
+        "stereotype": "enumeration"
+      },
+      "measured": {
+        "width": 280,
+        "height": 290
+      }
+    },
+    {
+      "id": "04d-enumerations-n10",
+      "width": 260,
+      "height": 350,
+      "type": "class",
+      "position": {
+        "x": 600,
+        "y": 0
+      },
+      "data": {
+        "name": "TaskType",
+        "attributes": [
+          {
+            "id": "04d-enumerations-TaskType-a0",
+            "name": "ADD_MEMBER"
+          },
+          {
+            "id": "04d-enumerations-TaskType-a1",
+            "name": "REMOVE_MEMBER"
+          },
+          {
+            "id": "04d-enumerations-TaskType-a2",
+            "name": "CREATE_TEAM"
+          },
+          {
+            "id": "04d-enumerations-TaskType-a3",
+            "name": "DELETE_TEAM"
+          },
+          {
+            "id": "04d-enumerations-TaskType-a4",
+            "name": "SET_TEAM_REPO_ROLE"
+          },
+          {
+            "id": "04d-enumerations-TaskType-a5",
+            "name": "REMOVE_TEAM_REPO"
+          },
+          {
+            "id": "04d-enumerations-TaskType-a6",
+            "name": "REMOVE_FROM_ORG"
+          },
+          {
+            "id": "04d-enumerations-TaskType-a7",
+            "name": "CANCEL_INVITATION"
+          },
+          {
+            "id": "04d-enumerations-TaskType-a8",
+            "name": "REMOVE_COLLABORATOR"
+          },
+          {
+            "id": "04d-enumerations-TaskType-a9",
+            "name": "CANCEL_REPO_INVITATION"
+          }
+        ],
+        "methods": [],
+        "stereotype": "enumeration"
+      },
+      "measured": {
+        "width": 260,
+        "height": 350
+      }
+    },
+    {
+      "id": "04d-enumerations-n11",
+      "width": 260,
+      "height": 140,
+      "type": "class",
+      "position": {
+        "x": 600,
+        "y": 390
+      },
+      "data": {
+        "name": "TaskStatus",
+        "attributes": [
+          {
+            "id": "04d-enumerations-TaskStatus-a0",
+            "name": "PENDING"
+          },
+          {
+            "id": "04d-enumerations-TaskStatus-a1",
+            "name": "DONE"
+          },
+          {
+            "id": "04d-enumerations-TaskStatus-a2",
+            "name": "FAILED"
+          }
+        ],
+        "methods": [],
+        "stereotype": "enumeration"
+      },
+      "measured": {
+        "width": 260,
+        "height": 140
+      }
+    },
+    {
+      "id": "04d-enumerations-n12",
+      "width": 260,
+      "height": 140,
+      "type": "class",
+      "position": {
+        "x": 600,
+        "y": 570
+      },
+      "data": {
+        "name": "ActorType",
+        "attributes": [
+          {
+            "id": "04d-enumerations-ActorType-a0",
+            "name": "USER"
+          },
+          {
+            "id": "04d-enumerations-ActorType-a1",
+            "name": "SYSTEM"
+          },
+          {
+            "id": "04d-enumerations-ActorType-a2",
+            "name": "GITHUB_WEBHOOK"
+          }
+        ],
+        "methods": [],
+        "stereotype": "enumeration"
+      },
+      "measured": {
+        "width": 260,
+        "height": 140
+      }
+    },
+    {
+      "id": "04d-enumerations-n13",
+      "width": 330,
+      "height": 110,
+      "type": "class",
+      "position": {
+        "x": 910,
+        "y": 0
+      },
+      "data": {
+        "name": "EnforcementMode",
+        "attributes": [
+          {
+            "id": "04d-enumerations-EnforcementMode-a0",
+            "name": "DRY_RUN"
+          },
+          {
+            "id": "04d-enumerations-EnforcementMode-a1",
+            "name": "ENFORCING"
+          }
+        ],
+        "methods": [],
+        "stereotype": "enumeration"
+      },
+      "measured": {
+        "width": 330,
+        "height": 110
+      }
+    },
+    {
+      "id": "04d-enumerations-n14",
+      "width": 330,
+      "height": 110,
+      "type": "class",
+      "position": {
+        "x": 910,
+        "y": 150
+      },
+      "data": {
+        "name": "CleanupMode",
+        "attributes": [
+          {
+            "id": "04d-enumerations-CleanupMode-a0",
+            "name": "AUTOMATIC"
+          },
+          {
+            "id": "04d-enumerations-CleanupMode-a1",
+            "name": "MANUAL"
+          }
+        ],
+        "methods": [],
+        "stereotype": "enumeration"
+      },
+      "measured": {
+        "width": 330,
+        "height": 110
+      }
+    },
+    {
+      "id": "04d-enumerations-n15",
+      "width": 330,
+      "height": 110,
+      "type": "class",
+      "position": {
+        "x": 910,
+        "y": 300
+      },
+      "data": {
+        "name": "SubjectType",
+        "attributes": [
+          {
+            "id": "04d-enumerations-SubjectType-a0",
+            "name": "TEAM"
+          },
+          {
+            "id": "04d-enumerations-SubjectType-a1",
+            "name": "USER"
+          }
+        ],
+        "methods": [],
+        "stereotype": "enumeration"
+      },
+      "measured": {
+        "width": 330,
+        "height": 110
+      }
+    },
+    {
+      "id": "04d-enumerations-n16",
+      "width": 330,
+      "height": 140,
+      "type": "class",
+      "position": {
+        "x": 910,
+        "y": 450
+      },
+      "data": {
+        "name": "RunStatus",
+        "attributes": [
+          {
+            "id": "04d-enumerations-RunStatus-a0",
+            "name": "RUNNING"
+          },
+          {
+            "id": "04d-enumerations-RunStatus-a1",
+            "name": "COMPLETED"
+          },
+          {
+            "id": "04d-enumerations-RunStatus-a2",
+            "name": "FAILED"
+          }
+        ],
+        "methods": [],
+        "stereotype": "enumeration"
+      },
+      "measured": {
+        "width": 330,
+        "height": 140
+      }
+    },
+    {
+      "id": "04d-enumerations-n17",
+      "width": 330,
+      "height": 290,
+      "type": "class",
+      "position": {
+        "x": 910,
+        "y": 630
+      },
+      "data": {
+        "name": "FindingKind",
+        "attributes": [
+          {
+            "id": "04d-enumerations-FindingKind-a0",
+            "name": "UNMANAGED_COLLABORATOR"
+          },
+          {
+            "id": "04d-enumerations-FindingKind-a1",
+            "name": "UNMANAGED_TEAM"
+          },
+          {
+            "id": "04d-enumerations-FindingKind-a2",
+            "name": "OUTSIDE_COLLABORATOR"
+          },
+          {
+            "id": "04d-enumerations-FindingKind-a3",
+            "name": "UNMANAGED_INVITATION"
+          },
+          {
+            "id": "04d-enumerations-FindingKind-a4",
+            "name": "BASE_PERMISSION"
+          },
+          {
+            "id": "04d-enumerations-FindingKind-a5",
+            "name": "TEAM_DRIFT"
+          },
+          {
+            "id": "04d-enumerations-FindingKind-a6",
+            "name": "ORG_OWNER"
+          },
+          {
+            "id": "04d-enumerations-FindingKind-a7",
+            "name": "ORG_MEMBER_WITHOUT_PROJECT"
+          }
+        ],
+        "methods": [],
+        "stereotype": "enumeration"
+      },
+      "measured": {
+        "width": 330,
+        "height": 290
+      }
+    },
+    {
+      "id": "04d-enumerations-n18",
+      "width": 330,
+      "height": 170,
+      "type": "class",
+      "position": {
+        "x": 910,
+        "y": 960
+      },
+      "data": {
+        "name": "FindingAction",
+        "attributes": [
+          {
+            "id": "04d-enumerations-FindingAction-a0",
+            "name": "REMOVED"
+          },
+          {
+            "id": "04d-enumerations-FindingAction-a1",
+            "name": "ADDED"
+          },
+          {
+            "id": "04d-enumerations-FindingAction-a2",
+            "name": "REPORTED"
+          },
+          {
+            "id": "04d-enumerations-FindingAction-a3",
+            "name": "EXEMPTED"
+          }
+        ],
+        "methods": [],
+        "stereotype": "enumeration"
+      },
+      "measured": {
+        "width": 330,
+        "height": 170
+      }
+    }
+  ],
+  "edges": [],
+  "assessments": {}
+}

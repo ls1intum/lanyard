@@ -1,0 +1,20 @@
+/* about */
+.about__features { list-style: none; padding: 0; margin: var(--space-4) 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-4); }
+.about__features > li { display: flex; }
+.about__features > li > .about__feature { width: 100%; }
+.about__feature h3 { font-size: 1rem; }
+.about__feature .tumaet-ui-card-content { display: grid; gap: var(--space-2); }
+.about__feature-icon { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: var(--radius-full); background: var(--color-bg-sidebar-active); color: var(--color-text-brand); }
+.about__later { margin-top: var(--space-4); }
+.about__people { list-style: none; padding: 0; margin: var(--space-4) 0 0; display: flex; flex-wrap: wrap; gap: var(--space-5); }
+.about__people li { display: flex; align-items: center; gap: var(--space-3); }
+.about__avatar { width: 2.75rem; height: 2.75rem; border-radius: var(--radius-full); background: var(--color-bg-sidebar-active); display: grid; place-items: center; font-weight: 700; border: 1px solid var(--color-border-strong); }
+.about__list { padding-left: var(--space-5); display: grid; gap: var(--space-1); }
+.about .tumaet-ui-card-title h3 { margin: 0; }
+.about #legal .stack { margin-top: var(--space-4); }
+.about section[id] { scroll-margin-top: calc(var(--header-height) + var(--space-4)); }
+
+/* definition list of facts (shared name with the shell's small-screen rule) */
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-5); margin-top: var(--space-3); }
+.facts dt { color: var(--color-text-secondary); }
+.facts dd { margin: 0; }

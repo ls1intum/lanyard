@@ -1,0 +1,33 @@
+/* Shared by the maintainer pages (review, members, project-settings): components/maint-*.tsx */
+.maint-avatar { display: inline-grid; place-items: center; flex: none; border-radius: var(--radius-full); background: var(--color-bg-sidebar-active); color: var(--color-text-primary); font-weight: 650; border: 1px solid var(--color-border-strong); }
+.maint-avatar--md { width: 2.25rem; height: 2.25rem; font-size: 0.8125rem; }
+.maint-avatar--xl { width: 5.5rem; height: 5.5rem; font-size: 1.75rem; }
+.maint-person { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.maint-person__name { font-weight: 600; }
+.maint-tag { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
+.maint-notice { margin-bottom: var(--space-4); }
+.maint-dialog-body { display: grid; gap: var(--space-4); min-width: min(26rem, 100%); }
+.maint-dialog-intro > p + p { margin-top: var(--space-2); }
+.maint-enddate { display: grid; gap: var(--space-3); }
+.maint-hint { display: flex; align-items: flex-start; gap: var(--space-2); color: var(--color-text-secondary); font-size: 0.875rem; }
+.maint-hint .icon { margin-top: 0.2rem; }
+.maint-tablewrap { overflow-x: auto; }
+.maint-table td, .maint-table th { vertical-align: middle; }
+.maint-table .maint-actions { width: 1%; text-align: right; }
+.maint-link { display: inline-flex; align-items: center; gap: var(--space-1); }
+@media (max-width: 40rem) {
+  .maint-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .maint-table, .maint-table tbody, .maint-table tr, .maint-table td, .maint-table th { display: block; width: 100%; }
+  .maint-table tr { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border); }
+  .maint-table td { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-1) 0; border: 0; text-align: right; }
+  .maint-table td::before { content: attr(data-label); color: var(--color-text-secondary); font-size: 0.8125rem; text-align: left; }
+  .maint-table td[data-label=""]::before { display: none; }
+  .maint-table .maint-actions { width: 100%; justify-content: flex-end; }
+  .maint-table .maint-actions--text { justify-content: flex-start; max-width: none; }
+  .maint-table th[scope="row"] { padding: 0 0 var(--space-2); border: 0; }
+}
+.maint-table th[scope="row"] { text-align: left; font-weight: 400; }
+.maint-table .maint-person__name { font-weight: 600; }
+.maint-table .maint-person > div { text-align: left; }
+.maint-table th[scope="row"] .small { font-weight: 400; }
+.maint-table .maint-actions--text { width: auto; max-width: 16rem; text-align: left; }

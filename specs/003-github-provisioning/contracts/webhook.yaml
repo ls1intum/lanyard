@@ -1,0 +1,51 @@
+# Contract for the GitHub webhook endpoint (spec 003).
+# Outside /api: no cookie, no CSRF, no role. Not part of api/openapi.json.
+
+openapi: 3.1.0
+info:
+  title: Lanyard — GitHub webhook (spec 003)
+  version: 0.1.0
+
+paths:
+  /webhooks/github:
+    post:
+      summary: Receive a GitHub App webhook delivery
+      parameters:
+        - name: X-Hub-Signature-256
+          in: header
+          required: true
+          schema: { type: string, example: "sha256=5f2c…" }
+          description: HMAC-SHA256 of the raw body with the webhook secret; checked before parsing, constant-time.
+        - name: X-GitHub-Event
+          in: header
+          required: true
+          schema:
+            type: string
+            enum: [installation, installation_repositories, organization, membership, team, member, repository, github_app_authorization, ping]
+        - name: X-GitHub-Delivery
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+          description: Idempotency key; deliveries seen in the last 7 days are not processed again.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, description: "GitHub's payload, stored as received" }
+      responses:
+        "202": { description: Stored; processed asynchronously }
+        "200": { description: Already received; not processed again }
+        "401": { description: Signature missing or wrong; nothing stored }
+
+# What the processor does in the MVP (FR-020, FR-021):
+#
+# | Event / action                              | Effect                                                       |
+# |---------------------------------------------|--------------------------------------------------------------|
+# | installation created/deleted/suspended/...  | InstallationChanged → Organization Management (spec 004)     |
+# | installation_repositories added/removed     | InstallationChanged(REPOSITORIES_CHANGED)                    |
+# | organization member_added                   | wake the invitation watcher for that org                     |
+# | organization renamed                        | GitHubChanged → Organization updates the login               |
+# | repository renamed                          | GitHubChanged → Organization updates the repository name     |
+# | membership, team, member, other repository  | stored, GitHubChanged recorded; acted on after the MVP       |
+# | github_app_authorization revoked            | nothing; the GitHub link stays (ACC-3)                       |
+# | any event for an unknown installation       | logged and dropped (except installation events)              |

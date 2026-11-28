@@ -1,0 +1,37 @@
+/* index (landing page) */
+.index-hero { background: var(--color-bg-sidebar); border-bottom: 1px solid var(--color-border); padding-block: var(--space-7); }
+.index-hero__grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: var(--space-7); align-items: center; }
+.index-hero__text { display: grid; gap: var(--space-5); justify-items: start; }
+.index-hero h1 { font-size: 2.75rem; line-height: 1.12; }
+.index-hero__lead { font-size: 1.125rem; color: var(--color-text-secondary); max-width: 56ch; }
+
+.index-pass { margin: 0; justify-self: center; width: 100%; max-width: 24rem; background: var(--color-bg-surface); border: 1px solid var(--color-border-strong); border-radius: var(--radius-xl); box-shadow: var(--shadow-raised); padding: 0 var(--space-5) var(--space-5); display: grid; gap: var(--space-4); transform: rotate(1.5deg); }
+.index-pass__strap { display: grid; place-items: center; height: 2.25rem; margin-inline: calc(var(--space-5) * -1); background: var(--color-primary); border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
+.index-pass__slot { width: 3rem; height: 0.6rem; border-radius: var(--radius-full); background: var(--color-bg-page); box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.4); }
+.index-pass__who { display: flex; align-items: center; gap: var(--space-3); }
+.index-pass__avatar { width: 3rem; height: 3rem; border-radius: var(--radius-full); background: var(--color-bg-sidebar-active); color: var(--color-text-primary); display: grid; place-items: center; font-weight: 700; border: 2px solid var(--color-border-strong); flex: none; }
+.index-pass__project { font-size: 1.25rem; font-weight: 700; line-height: 1.2; }
+.index-pass__valid { display: grid; gap: var(--space-1); }
+.index-pass__date { font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+.index-pass__valid .tumaet-ui-progress-bar { margin-block: var(--space-2); }
+.index-pass .tumaet-ui-tag { gap: var(--space-1); }
+.index-pass figcaption { border-top: 1px dashed var(--color-border-strong); padding-top: var(--space-3); }
+
+.index-steps { list-style: none; padding: 0; margin: var(--space-4) 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr)); gap: var(--space-5); counter-reset: step; }
+.index-step { counter-increment: step; position: relative; display: grid; gap: var(--space-2); align-content: start; padding: var(--space-4); background: var(--color-bg-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
+.index-step::after { content: counter(step); position: absolute; top: var(--space-3); right: var(--space-4); font-size: 1.5rem; font-weight: 700; color: var(--color-text-secondary); }
+.index-step__icon { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: var(--radius-full); background: var(--color-bg-sidebar-active); color: var(--color-text-brand); }
+.index-step h3 { margin-top: var(--space-2); }
+.index-step p { font-size: 0.9375rem; }
+.index-faq { max-width: 52rem; margin-bottom: var(--space-6); }
+.index-faq .tumaet-ui-panel-content p { max-width: 62ch; }
+
+@media (max-width: 62rem) {
+  .index-hero__grid { grid-template-columns: 1fr; gap: var(--space-6); }
+  .index-hero h1 { font-size: 2.25rem; }
+  .index-pass { transform: none; }
+}
+@media (max-width: 40rem) {
+  .index-hero { padding-block: var(--space-6); }
+  .index-hero h1 { font-size: 1.875rem; }
+}

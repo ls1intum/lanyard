@@ -1,0 +1,1025 @@
+{
+  "version": "4.2.0",
+  "id": "lanyard-04a-class-organizations",
+  "title": "Class diagram: Lanyard data model",
+  "type": "ClassDiagram",
+  "nodes": [
+    {
+      "id": "04a-class-organizations-n01",
+      "width": 440,
+      "height": 260,
+      "type": "class",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "data": {
+        "name": "AccessSettings",
+        "attributes": [
+          {
+            "id": "04a-class-organizations-AccessSettings-a0",
+            "name": "durationPresets : Period [0..*] = 1, 4, 6, 9, 12 months"
+          },
+          {
+            "id": "04a-class-organizations-AccessSettings-a1",
+            "name": "maxDuration : Period = 12 months"
+          },
+          {
+            "id": "04a-class-organizations-AccessSettings-a2",
+            "name": "maxAppointment : Period = 12 months"
+          },
+          {
+            "id": "04a-class-organizations-AccessSettings-a3",
+            "name": "reminderOffsets : Period [0..*]"
+          },
+          {
+            "id": "04a-class-organizations-AccessSettings-a4",
+            "name": "invitationTimeout : Period = 3 days"
+          },
+          {
+            "id": "04a-class-organizations-AccessSettings-a5",
+            "name": "conductSourceUrl : String"
+          },
+          {
+            "id": "04a-class-organizations-AccessSettings-a6",
+            "name": "guidelinesSourceUrl : String"
+          }
+        ],
+        "methods": [],
+        "stereotype": "configuration"
+      },
+      "measured": {
+        "width": 440,
+        "height": 260
+      }
+    },
+    {
+      "id": "04a-class-organizations-n02",
+      "width": 800,
+      "height": 230,
+      "type": "class",
+      "position": {
+        "x": 520,
+        "y": 0
+      },
+      "data": {
+        "name": "RolePermissions",
+        "attributes": [
+          {
+            "id": "04a-class-organizations-RolePermissions-a0",
+            "name": "DEVELOPER: developers team, Write; requests access"
+          },
+          {
+            "id": "04a-class-organizations-RolePermissions-a1",
+            "name": "MAINTAINER: maintainers team, Maintain; approves or rejects developer requests"
+          },
+          {
+            "id": "04a-class-organizations-RolePermissions-a2",
+            "name": "ORG ADMIN: owner of the GitHub org; maintainer in every project of the org; appoints maintainers"
+          },
+          {
+            "id": "04a-class-organizations-RolePermissions-a3",
+            "name": "LANYARD ADMIN (Keycloak role): adds orgs and projects; appoints maintainers"
+          },
+          {
+            "id": "04a-class-organizations-RolePermissions-a4",
+            "name": "A higher role includes the lower ones."
+          },
+          {
+            "id": "04a-class-organizations-RolePermissions-a5",
+            "name": "A person can hold several memberships, at most one active per project and role."
+          }
+        ],
+        "methods": [],
+        "stereotype": "rules"
+      },
+      "measured": {
+        "width": 800,
+        "height": 230
+      }
+    },
+    {
+      "id": "04a-class-organizations-n03",
+      "width": 380,
+      "height": 160,
+      "type": "class",
+      "position": {
+        "x": 0,
+        "y": 330
+      },
+      "data": {
+        "name": "LinkedAccount",
+        "attributes": [
+          {
+            "id": "04a-class-organizations-LinkedAccount-a0",
+            "name": "provider : AccountProvider (GITHUB, SLACK)"
+          },
+          {
+            "id": "04a-class-organizations-LinkedAccount-a1",
+            "name": "externalId : String"
+          },
+          {
+            "id": "04a-class-organizations-LinkedAccount-a2",
+            "name": "username : String"
+          },
+          {
+            "id": "04a-class-organizations-LinkedAccount-a3",
+            "name": "linkedAt : Timestamp"
+          }
+        ],
+        "methods": []
+      },
+      "measured": {
+        "width": 380,
+        "height": 160
+      }
+    },
+    {
+      "id": "04a-class-organizations-n04",
+      "width": 330,
+      "height": 250,
+      "type": "class",
+      "position": {
+        "x": 0,
+        "y": 580
+      },
+      "data": {
+        "name": "UserAccount",
+        "attributes": [
+          {
+            "id": "04a-class-organizations-UserAccount-a0",
+            "name": "id : Uuid"
+          },
+          {
+            "id": "04a-class-organizations-UserAccount-a1",
+            "name": "tumId : String"
+          },
+          {
+            "id": "04a-class-organizations-UserAccount-a2",
+            "name": "name : String [0..1]"
+          },
+          {
+            "id": "04a-class-organizations-UserAccount-a3",
+            "name": "email : String [0..1]"
+          },
+          {
+            "id": "04a-class-organizations-UserAccount-a4",
+            "name": "pictureConfirmedAt : Timestamp [0..1]"
+          },
+          {
+            "id": "04a-class-organizations-UserAccount-a5",
+            "name": "offboardedAt : Timestamp [0..1]"
+          },
+          {
+            "id": "04a-class-organizations-UserAccount-a6",
+            "name": "lastSignInAt : Timestamp [0..1]"
+          }
+        ],
+        "methods": []
+      },
+      "measured": {
+        "width": 330,
+        "height": 250
+      }
+    },
+    {
+      "id": "04a-class-organizations-n05",
+      "width": 280,
+      "height": 160,
+      "type": "class",
+      "position": {
+        "x": 595,
+        "y": 330
+      },
+      "data": {
+        "name": "ConductAcceptance",
+        "attributes": [
+          {
+            "id": "04a-class-organizations-ConductAcceptance-a0",
+            "name": "acceptedAt : Timestamp"
+          },
+          {
+            "id": "04a-class-organizations-ConductAcceptance-a1",
+            "name": "conductSourceUrl : String"
+          },
+          {
+            "id": "04a-class-organizations-ConductAcceptance-a2",
+            "name": "conductSha256 : String"
+          },
+          {
+            "id": "04a-class-organizations-ConductAcceptance-a3",
+            "name": "guidelinesSha256 : String [0..1]"
+          }
+        ],
+        "methods": []
+      },
+      "measured": {
+        "width": 280,
+        "height": 160
+      }
+    },
+    {
+      "id": "04a-class-organizations-n06",
+      "width": 470,
+      "height": 310,
+      "type": "class",
+      "position": {
+        "x": 500,
+        "y": 580
+      },
+      "data": {
+        "name": "Grant",
+        "attributes": [
+          {
+            "id": "04a-class-organizations-Grant-a0",
+            "name": "id : Uuid"
+          },
+          {
+            "id": "04a-class-organizations-Grant-a1",
+            "name": "type : GrantType (NEW, RENEW)"
+          },
+          {
+            "id": "04a-class-organizations-Grant-a2",
+            "name": "origin : GrantOrigin (REQUESTED, ASSIGNED)"
+          },
+          {
+            "id": "04a-class-organizations-Grant-a3",
+            "name": "status : GrantStatus (PENDING, APPROVED, REJECTED)"
+          },
+          {
+            "id": "04a-class-organizations-Grant-a4",
+            "name": "duration : Period [0..1]"
+          },
+          {
+            "id": "04a-class-organizations-Grant-a5",
+            "name": "endsAt : Date [0..1]"
+          },
+          {
+            "id": "04a-class-organizations-Grant-a6",
+            "name": "rejectionComment : String [0..1]"
+          },
+          {
+            "id": "04a-class-organizations-Grant-a7",
+            "name": "requestedAt : Timestamp"
+          },
+          {
+            "id": "04a-class-organizations-Grant-a8",
+            "name": "decidedAt : Timestamp [0..1]"
+          }
+        ],
+        "methods": []
+      },
+      "measured": {
+        "width": 470,
+        "height": 310
+      }
+    },
+    {
+      "id": "04a-class-organizations-n07",
+      "width": 500,
+      "height": 250,
+      "type": "class",
+      "position": {
+        "x": 500,
+        "y": 940
+      },
+      "data": {
+        "name": "Membership",
+        "attributes": [
+          {
+            "id": "04a-class-organizations-Membership-a0",
+            "name": "id : Uuid"
+          },
+          {
+            "id": "04a-class-organizations-Membership-a1",
+            "name": "role : ProjectRole (DEVELOPER, MAINTAINER)"
+          },
+          {
+            "id": "04a-class-organizations-Membership-a2",
+            "name": "status : MembershipStatus (PROVISIONING, ACTIVE, ENDED)"
+          },
+          {
+            "id": "04a-class-organizations-Membership-a3",
+            "name": "startsAt : Timestamp [0..1]"
+          },
+          {
+            "id": "04a-class-organizations-Membership-a4",
+            "name": "endsAt : Timestamp [0..1]"
+          },
+          {
+            "id": "04a-class-organizations-Membership-a5",
+            "name": "endedAt : Timestamp [0..1]"
+          },
+          {
+            "id": "04a-class-organizations-Membership-a6",
+            "name": "endReason : EndReason [0..1]"
+          }
+        ],
+        "methods": []
+      },
+      "measured": {
+        "width": 500,
+        "height": 250
+      }
+    },
+    {
+      "id": "04a-class-organizations-n08",
+      "width": 250,
+      "height": 160,
+      "type": "class",
+      "position": {
+        "x": 1120,
+        "y": 830
+      },
+      "data": {
+        "name": "Project",
+        "attributes": [
+          {
+            "id": "04a-class-organizations-Project-a0",
+            "name": "id : Uuid"
+          },
+          {
+            "id": "04a-class-organizations-Project-a1",
+            "name": "name : String"
+          },
+          {
+            "id": "04a-class-organizations-Project-a2",
+            "name": "description : String"
+          },
+          {
+            "id": "04a-class-organizations-Project-a3",
+            "name": "acceptsRequests : Boolean"
+          }
+        ],
+        "methods": []
+      },
+      "measured": {
+        "width": 250,
+        "height": 160
+      }
+    },
+    {
+      "id": "04a-class-organizations-n09",
+      "width": 200,
+      "height": 70,
+      "type": "class",
+      "position": {
+        "x": 1145,
+        "y": 1060
+      },
+      "data": {
+        "name": "Resource",
+        "attributes": [
+          {
+            "id": "04a-class-organizations-Resource-a0",
+            "name": "id : Uuid"
+          }
+        ],
+        "methods": [],
+        "isAbstract": true
+      },
+      "measured": {
+        "width": 200,
+        "height": 70
+      }
+    },
+    {
+      "id": "04a-class-organizations-n10",
+      "width": 260,
+      "height": 70,
+      "type": "class",
+      "position": {
+        "x": 900,
+        "y": 1270
+      },
+      "data": {
+        "name": "GitHubResource",
+        "attributes": [
+          {
+            "id": "04a-class-organizations-GitHubResource-a0",
+            "name": "parentTeamId : Integer [0..1]"
+          }
+        ],
+        "methods": []
+      },
+      "measured": {
+        "width": 260,
+        "height": 70
+      }
+    },
+    {
+      "id": "04a-class-organizations-n11",
+      "width": 200,
+      "height": 100,
+      "type": "class",
+      "position": {
+        "x": 1200,
+        "y": 1270
+      },
+      "data": {
+        "name": "SlackResource",
+        "attributes": [
+          {
+            "id": "04a-class-organizations-SlackResource-a0",
+            "name": "workspaceId : String"
+          },
+          {
+            "id": "04a-class-organizations-SlackResource-a1",
+            "name": "channelId : String"
+          }
+        ],
+        "methods": []
+      },
+      "measured": {
+        "width": 200,
+        "height": 100
+      }
+    },
+    {
+      "id": "04a-class-organizations-n12",
+      "width": 210,
+      "height": 100,
+      "type": "class",
+      "position": {
+        "x": 1440,
+        "y": 1270
+      },
+      "data": {
+        "name": "MonitoringResource",
+        "attributes": [
+          {
+            "id": "04a-class-organizations-MonitoringResource-a0",
+            "name": "system : String"
+          },
+          {
+            "id": "04a-class-organizations-MonitoringResource-a1",
+            "name": "groupRef : String"
+          }
+        ],
+        "methods": []
+      },
+      "measured": {
+        "width": 210,
+        "height": 100
+      }
+    },
+    {
+      "id": "04a-class-organizations-n13",
+      "width": 250,
+      "height": 130,
+      "type": "class",
+      "position": {
+        "x": 520,
+        "y": 1470
+      },
+      "data": {
+        "name": "GitHubOrg",
+        "attributes": [
+          {
+            "id": "04a-class-organizations-GitHubOrg-a0",
+            "name": "githubOrgId : Integer"
+          },
+          {
+            "id": "04a-class-organizations-GitHubOrg-a1",
+            "name": "login : String"
+          },
+          {
+            "id": "04a-class-organizations-GitHubOrg-a2",
+            "name": "installationId : Integer [0..1]"
+          }
+        ],
+        "methods": []
+      },
+      "measured": {
+        "width": 250,
+        "height": 130
+      }
+    },
+    {
+      "id": "04a-class-organizations-n14",
+      "width": 400,
+      "height": 130,
+      "type": "class",
+      "position": {
+        "x": 1000,
+        "y": 1470
+      },
+      "data": {
+        "name": "GitHubTeam",
+        "attributes": [
+          {
+            "id": "04a-class-organizations-GitHubTeam-a0",
+            "name": "role : ProjectRole (DEVELOPER, MAINTAINER)"
+          },
+          {
+            "id": "04a-class-organizations-GitHubTeam-a1",
+            "name": "githubTeamId : Integer [0..1]"
+          },
+          {
+            "id": "04a-class-organizations-GitHubTeam-a2",
+            "name": "slug : String"
+          }
+        ],
+        "methods": []
+      },
+      "measured": {
+        "width": 400,
+        "height": 130
+      }
+    },
+    {
+      "id": "04a-class-organizations-n15",
+      "width": 210,
+      "height": 100,
+      "type": "class",
+      "position": {
+        "x": 1460,
+        "y": 1470
+      },
+      "data": {
+        "name": "GitHubRepository",
+        "attributes": [
+          {
+            "id": "04a-class-organizations-GitHubRepository-a0",
+            "name": "githubRepoId : Integer"
+          },
+          {
+            "id": "04a-class-organizations-GitHubRepository-a1",
+            "name": "fullName : String"
+          }
+        ],
+        "methods": []
+      },
+      "measured": {
+        "width": 210,
+        "height": 100
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "04a-class-organizations-e01",
+      "source": "04a-class-organizations-n03",
+      "target": "04a-class-organizations-n04",
+      "type": "ClassComposition",
+      "sourceHandle": "bottom",
+      "targetHandle": "top",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "bottom",
+          "ratio": 0.434211
+        },
+        "targetAnchor": {
+          "side": "top",
+          "ratio": 0.5
+        },
+        "sourceMultiplicity": "0..*",
+        "targetMultiplicity": "1",
+        "sourceRole": "{one per provider}",
+        "targetRole": ""
+      }
+    },
+    {
+      "id": "04a-class-organizations-e02",
+      "source": "04a-class-organizations-n06",
+      "target": "04a-class-organizations-n04",
+      "type": "ClassUnidirectional",
+      "sourceHandle": "left",
+      "targetHandle": "right",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "left",
+          "ratio": 0.193548
+        },
+        "targetAnchor": {
+          "side": "right",
+          "ratio": 0.24
+        },
+        "sourceMultiplicity": "0..*",
+        "targetMultiplicity": "1",
+        "sourceRole": "",
+        "targetRole": "grantee"
+      }
+    },
+    {
+      "id": "04a-class-organizations-e03",
+      "source": "04a-class-organizations-n06",
+      "target": "04a-class-organizations-n04",
+      "type": "ClassUnidirectional",
+      "sourceHandle": "left",
+      "targetHandle": "right",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "left",
+          "ratio": 0.580645
+        },
+        "targetAnchor": {
+          "side": "right",
+          "ratio": 0.72
+        },
+        "sourceMultiplicity": "0..*",
+        "targetMultiplicity": "0..1",
+        "sourceRole": "",
+        "targetRole": "decidedBy"
+      }
+    },
+    {
+      "id": "04a-class-organizations-e04",
+      "source": "04a-class-organizations-n05",
+      "target": "04a-class-organizations-n06",
+      "type": "ClassComposition",
+      "sourceHandle": "bottom",
+      "targetHandle": "top",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "bottom",
+          "ratio": 0.5
+        },
+        "targetAnchor": {
+          "side": "top",
+          "ratio": 0.5
+        },
+        "sourceMultiplicity": "0..1",
+        "targetMultiplicity": "1",
+        "sourceRole": "{for developer grants}",
+        "targetRole": ""
+      }
+    },
+    {
+      "id": "04a-class-organizations-e05",
+      "source": "04a-class-organizations-n06",
+      "target": "04a-class-organizations-n08",
+      "type": "ClassUnidirectional",
+      "sourceHandle": "right",
+      "targetHandle": "left",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "right",
+          "ratio": 0.903226
+        },
+        "targetAnchor": {
+          "side": "left",
+          "ratio": 0.1875
+        },
+        "sourceMultiplicity": "0..*",
+        "targetMultiplicity": "1",
+        "sourceRole": "",
+        "targetRole": ""
+      }
+    },
+    {
+      "id": "04a-class-organizations-e06",
+      "source": "04a-class-organizations-n06",
+      "target": "04a-class-organizations-n07",
+      "type": "ClassUnidirectional",
+      "sourceHandle": "bottom",
+      "targetHandle": "top",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "bottom",
+          "ratio": 0.5
+        },
+        "targetAnchor": {
+          "side": "top",
+          "ratio": 0.47
+        },
+        "sourceMultiplicity": "1..*",
+        "targetMultiplicity": "0..1",
+        "sourceRole": "",
+        "targetRole": "membership"
+      }
+    },
+    {
+      "id": "04a-class-organizations-e07",
+      "source": "04a-class-organizations-n07",
+      "target": "04a-class-organizations-n04",
+      "type": "ClassUnidirectional",
+      "sourceHandle": "left",
+      "targetHandle": "bottom",
+      "data": {
+        "points": [
+          {
+            "x": 500,
+            "y": 1065
+          },
+          {
+            "x": 240,
+            "y": 1065
+          },
+          {
+            "x": 240,
+            "y": 830
+          }
+        ],
+        "sourceAnchor": {
+          "side": "left",
+          "ratio": 0.5
+        },
+        "targetAnchor": {
+          "side": "bottom",
+          "ratio": 0.727273
+        },
+        "sourceMultiplicity": "0..*",
+        "targetMultiplicity": "1",
+        "sourceRole": "",
+        "targetRole": ""
+      }
+    },
+    {
+      "id": "04a-class-organizations-e08",
+      "source": "04a-class-organizations-n07",
+      "target": "04a-class-organizations-n08",
+      "type": "ClassUnidirectional",
+      "sourceHandle": "right",
+      "targetHandle": "left",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "right",
+          "ratio": 0.1
+        },
+        "targetAnchor": {
+          "side": "left",
+          "ratio": 0.84375
+        },
+        "sourceMultiplicity": "0..*",
+        "targetMultiplicity": "1",
+        "sourceRole": "",
+        "targetRole": ""
+      }
+    },
+    {
+      "id": "04a-class-organizations-e09",
+      "source": "04a-class-organizations-n09",
+      "target": "04a-class-organizations-n08",
+      "type": "ClassComposition",
+      "sourceHandle": "top",
+      "targetHandle": "bottom",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "top",
+          "ratio": 0.5
+        },
+        "targetAnchor": {
+          "side": "bottom",
+          "ratio": 0.5
+        },
+        "sourceMultiplicity": "1..*",
+        "targetMultiplicity": "1",
+        "sourceRole": "",
+        "targetRole": ""
+      }
+    },
+    {
+      "id": "04a-class-organizations-e10",
+      "source": "04a-class-organizations-n10",
+      "target": "04a-class-organizations-n09",
+      "type": "ClassInheritance",
+      "sourceHandle": "top",
+      "targetHandle": "bottom",
+      "data": {
+        "points": [
+          {
+            "x": 1030,
+            "y": 1270
+          },
+          {
+            "x": 1030,
+            "y": 1200
+          },
+          {
+            "x": 1245,
+            "y": 1200
+          },
+          {
+            "x": 1245,
+            "y": 1130
+          }
+        ],
+        "sourceAnchor": {
+          "side": "top",
+          "ratio": 0.5
+        },
+        "targetAnchor": {
+          "side": "bottom",
+          "ratio": 0.5
+        }
+      }
+    },
+    {
+      "id": "04a-class-organizations-e11",
+      "source": "04a-class-organizations-n11",
+      "target": "04a-class-organizations-n09",
+      "type": "ClassInheritance",
+      "sourceHandle": "top",
+      "targetHandle": "bottom",
+      "data": {
+        "points": [
+          {
+            "x": 1300,
+            "y": 1270
+          },
+          {
+            "x": 1300,
+            "y": 1200
+          },
+          {
+            "x": 1245,
+            "y": 1200
+          },
+          {
+            "x": 1245,
+            "y": 1130
+          }
+        ],
+        "sourceAnchor": {
+          "side": "top",
+          "ratio": 0.5
+        },
+        "targetAnchor": {
+          "side": "bottom",
+          "ratio": 0.5
+        }
+      }
+    },
+    {
+      "id": "04a-class-organizations-e12",
+      "source": "04a-class-organizations-n12",
+      "target": "04a-class-organizations-n09",
+      "type": "ClassInheritance",
+      "sourceHandle": "top",
+      "targetHandle": "bottom",
+      "data": {
+        "points": [
+          {
+            "x": 1545,
+            "y": 1270
+          },
+          {
+            "x": 1545,
+            "y": 1200
+          },
+          {
+            "x": 1245,
+            "y": 1200
+          },
+          {
+            "x": 1245,
+            "y": 1130
+          }
+        ],
+        "sourceAnchor": {
+          "side": "top",
+          "ratio": 0.5
+        },
+        "targetAnchor": {
+          "side": "bottom",
+          "ratio": 0.5
+        }
+      }
+    },
+    {
+      "id": "04a-class-organizations-e13",
+      "source": "04a-class-organizations-n10",
+      "target": "04a-class-organizations-n13",
+      "type": "ClassUnidirectional",
+      "sourceHandle": "bottom",
+      "targetHandle": "right",
+      "data": {
+        "points": [
+          {
+            "x": 940,
+            "y": 1340
+          },
+          {
+            "x": 940,
+            "y": 1535
+          },
+          {
+            "x": 770,
+            "y": 1535
+          }
+        ],
+        "sourceAnchor": {
+          "side": "bottom",
+          "ratio": 0.153846
+        },
+        "targetAnchor": {
+          "side": "right",
+          "ratio": 0.5
+        },
+        "sourceMultiplicity": "0..*",
+        "targetMultiplicity": "1",
+        "sourceRole": "",
+        "targetRole": ""
+      }
+    },
+    {
+      "id": "04a-class-organizations-e14",
+      "source": "04a-class-organizations-n14",
+      "target": "04a-class-organizations-n10",
+      "type": "ClassComposition",
+      "sourceHandle": "top",
+      "targetHandle": "bottom",
+      "data": {
+        "points": [],
+        "sourceAnchor": {
+          "side": "top",
+          "ratio": 0.15
+        },
+        "targetAnchor": {
+          "side": "bottom",
+          "ratio": 0.615385
+        },
+        "sourceMultiplicity": "2",
+        "targetMultiplicity": "1",
+        "sourceRole": "",
+        "targetRole": ""
+      }
+    },
+    {
+      "id": "04a-class-organizations-e15",
+      "source": "04a-class-organizations-n15",
+      "target": "04a-class-organizations-n10",
+      "type": "ClassComposition",
+      "sourceHandle": "top",
+      "targetHandle": "bottom",
+      "data": {
+        "points": [
+          {
+            "x": 1565,
+            "y": 1470
+          },
+          {
+            "x": 1565,
+            "y": 1405
+          },
+          {
+            "x": 1120,
+            "y": 1405
+          },
+          {
+            "x": 1120,
+            "y": 1340
+          }
+        ],
+        "sourceAnchor": {
+          "side": "top",
+          "ratio": 0.5
+        },
+        "targetAnchor": {
+          "side": "bottom",
+          "ratio": 0.846154
+        },
+        "sourceMultiplicity": "1..*",
+        "targetMultiplicity": "1",
+        "sourceRole": "",
+        "targetRole": ""
+      }
+    },
+    {
+      "id": "04a-class-organizations-e16",
+      "source": "04a-class-organizations-n13",
+      "target": "04a-class-organizations-n04",
+      "type": "ClassUnidirectional",
+      "sourceHandle": "left",
+      "targetHandle": "bottom",
+      "data": {
+        "points": [
+          {
+            "x": 520,
+            "y": 1535
+          },
+          {
+            "x": 100,
+            "y": 1535
+          },
+          {
+            "x": 100,
+            "y": 830
+          }
+        ],
+        "sourceAnchor": {
+          "side": "left",
+          "ratio": 0.5
+        },
+        "targetAnchor": {
+          "side": "bottom",
+          "ratio": 0.30303
+        },
+        "sourceMultiplicity": "0..*",
+        "targetMultiplicity": "0..*",
+        "sourceRole": "{owners on GitHub}",
+        "targetRole": "orgAdmins"
+      }
+    }
+  ],
+  "assessments": {}
+}

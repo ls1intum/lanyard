@@ -1,0 +1,7 @@
+/* home-new */
+.homenew__tasks { list-style: none; padding: 0; margin: 0; display: grid; }
+.homenew__tasks li { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-bottom: 1px solid var(--color-border); }
+.homenew__tasks li:last-child { border-bottom: 0; }
+.homenew__mark { color: var(--color-text-secondary); display: grid; }
+.homenew__tasks .is-done .homenew__mark { color: var(--color-success-fg); }
+.homenew__actions { margin-top: var(--space-4); }

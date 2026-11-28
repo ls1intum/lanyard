@@ -1,0 +1,5 @@
+.users-panel { display: grid; gap: var(--space-4); padding-top: var(--space-4); }
+.users-confirm { display: grid; gap: var(--space-3); }
+.users-confirm ul { margin: 0; padding-left: 1.25rem; display: grid; gap: var(--space-2); }
+.users-purge { margin-top: var(--space-1); }
+.platform-tablewrap td .tumaet-ui-tag + .tumaet-ui-tag { margin-left: var(--space-1); }
