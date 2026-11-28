@@ -7,6 +7,7 @@ flyway = "12.4.0"
 jsoup = "1.24.1"
 commonmark = "0.32.0"
 openapi = "7.21.0"
+jackson2 = "2.22.3"
 
 [libraries]
 springdoc = { module = "org.springdoc:springdoc-openapi-starter-webmvc-api", version.ref = "springdoc" }
@@ -16,6 +17,7 @@ flyway-postgres = { module = "org.flywaydb:flyway-database-postgresql", version.
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 commonmark = { module = "org.commonmark:commonmark", version.ref = "commonmark" }
 openapi-generator = { module = "org.openapitools:openapi-generator-cli", version.ref = "openapi" }
+jackson2-bom = { module = "com.fasterxml.jackson:jackson-bom", version.ref = "jackson2" }
 
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
