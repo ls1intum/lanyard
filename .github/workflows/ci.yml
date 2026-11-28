@@ -39,7 +39,7 @@ jobs:
           git -C "$RUNNER_TEMP/lanyard-generator" checkout --detach FETCH_HEAD
           cd "$RUNNER_TEMP/lanyard-generator"
           ./gradlew publishToMavenLocal --no-daemon
-      - name: Install frontend dependencies
+      - name: Install web client dependencies
         working-directory: client
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Check API drift
