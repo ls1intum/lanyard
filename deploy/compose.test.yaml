@@ -73,6 +73,19 @@ services:
     ports: ["127.0.0.1:8081:8080"]
     volumes:
       - ./test/keycloak/lanyard-test-realm.json:/opt/keycloak/data/import/lanyard-realm.json:ro
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080;
+          printf 'GET /realms/lanyard/.well-known/openid-configuration HTTP/1.0\r\nHost: localhost:8081\r\n\r\n' >&3;
+          read -r status <&3;
+          [[ "$$status" == *" 200 "* ]]
+      interval: 3s
+      timeout: 4s
+      retries: 30
   github-stub:
     image: wiremock/wiremock:3.13.1
     command: ["--global-response-templating", "--https-port", "8443", "--https-keystore", "/test-tls/wiremock.p12", "--keystore-type", "PKCS12", "--keystore-password", "changeit", "--key-manager-password", "changeit"]
