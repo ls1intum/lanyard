@@ -65,4 +65,21 @@ describe('the generated client transport', () => {
     expect((await send('/api/access')).status).toBe(401);
     expect(network).toHaveBeenCalledTimes(3);
   });
+
+  it('reports a Keycloak outage during refresh instead of signing out', async () => {
+    const network = vi
+      .fn<typeof fetch>()
+      .mockImplementation((input) =>
+        Promise.resolve(
+          input === '/api/session/refresh'
+            ? Response.json({ code: 'keycloak_unavailable' }, { status: 503 })
+            : expired(),
+        ),
+      );
+    const send = createApiFetch(network, () => 'csrf-token');
+    const [first, second] = await Promise.all([send('/api/me'), send('/api/projects')]);
+    expect(first.status).toBe(503);
+    expect(await second.json()).toEqual({ code: 'keycloak_unavailable' });
+    expect(network).toHaveBeenCalledTimes(3);
+  });
 });

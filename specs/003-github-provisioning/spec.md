@@ -111,14 +111,15 @@ The gateway runs at most four calls at once per installation, serializes writes 
 **Acceptance Scenarios**:
 
 1. **Given** a `429` with `retry-after`, **Then** the task waits that long, and the wait does not count as a failed attempt.
-2. **Given** a `422` on an invitation because of the daily quota, **Then** the task waits until the next day.
+2. **Given** a `422` on an invitation because of the daily quota (GitHub's message "Over invitation rate limit"), **Then** the task waits until the next day in Europe/Berlin, and the wait does not count as an attempt. **Given** any other `422` on an invitation, **Then** the task does not wait: it fails or is retried as FR-011 says.
 3. **Given** 50 approvals at once, **Then** at most four calls run at the same time for that installation and the writes are spaced.
+4. **Given** a `403` without `retry-after`, with `x-ratelimit-remaining` above `0` and without a message about a rate limit (a missing permission, an IP allow list), **Then** the installation is not paused and the task fails at once as `PERMANENT` and is reported (spec 006).
 
 ---
 
 ### Edge Cases
 
-- **The person's GitHub account was deleted.** The invitation or team call fails with `404` or `422` for the user. The task fails at once (no retries) with the failure kind `USER_GONE`; Access Management ends the membership with `PROVISIONING_FAILED` (spec 004).
+- **The person's GitHub account was deleted or cannot be invited.** The user lookup or team call fails with `404`, or the invitation fails with a `422` about the invitee. The task fails at once (no retries) with the failure kind `USER_GONE`; Access Management ends the membership with `PROVISIONING_FAILED` (spec 004).
 - **A project team was deleted by hand.** Team calls return `404`; the task fails with `TEAM_MISSING` and is reported (spec 006). Recreating the team is after the MVP.
 - **The installation was deleted or suspended.** Tasks of that installation pause; they keep their place and use no attempts until the installation is verified again (GITHUB_APP.md section 5).
 - **The person to remove from the org is an owner.** The connector reads the person's org role first and does nothing for an owner; the outcome is `SKIPPED_OWNER` (GA-12). The MVP does not read owners otherwise, so this check is the only guard.
@@ -148,9 +149,9 @@ The gateway runs at most four calls at once per installation, serializes writes 
 **GitHub team connector and operations**
 
 - **FR-010**: A `ResourceConnector` interface MUST offer add a member, remove a member and list the members; the worker MUST choose the connector by the resource kind, and the GitHub team connector MUST be the first (PRJ-10, GA-9).
-- **FR-011**: Adding a member MUST add a person whose org membership is active to the team with the team role `member`, and MUST invite anyone else with `POST /orgs/{org}/invitations` using the numeric user ID, `role: direct_member` and the team ID, storing the invitation ID (DD-21, GA-6). It MUST never use the team role `maintainer`.
-- **FR-012**: Removing a member MUST remove the person from the team, or cancel their invitation while it is still pending. Leaving the org MUST be a separate `REMOVE_FROM_ORG` task.
-- **FR-013**: `REMOVE_FROM_ORG` MUST first read the person's org membership and do nothing for an owner (`SKIPPED_OWNER`, GA-12).
+- **FR-011**: Adding a member MUST add a person whose org membership is active to the team with the team role `member`, and MUST invite anyone else with `POST /orgs/{org}/invitations` using the numeric user ID, `role: direct_member` and the team ID, storing the invitation ID (DD-21, GA-6). It MUST never use the team role `maintainer`. A `422` on the invitation MUST be classified by GitHub's error message: the daily invitation quota ("Over invitation rate limit") waits until the next day in Europe/Berlin without counting an attempt; a person who is already in the org or already invited counts an attempt and is retried; an invitee GitHub refuses fails at once with `USER_GONE`; any other `422` fails at once as `PERMANENT`.
+- **FR-012**: Removing a member MUST remove the person from the team; deleting the team membership also removes a pending one, so the team drops out of a pending invitation. It MUST cancel the pending invitation only when the task carries the invitation ID, which Access Management sets only when no other `PROVISIONING` or `ACTIVE` membership of the person in the same org remains (an invitation sent for one project can be what another project's membership waits for). Leaving the org MUST be a separate `REMOVE_FROM_ORG` task.
+- **FR-013**: `REMOVE_FROM_ORG` MUST first read the person's org membership and do nothing for an owner (org role `admin`, `SKIPPED_OWNER`, GA-12). Otherwise it MUST call `DELETE /orgs/{org}/memberships/{user}`, which removes an active member and cancels a pending invitation alike.
 - **FR-014**: `CREATE_TEAM` MUST create a visible (`closed`) team with the given name and optional parent team and record its ID and slug in the outcome. `SET_TEAM_REPO_ROLE` MUST give a team `push` or `maintain` on a repository; `REMOVE_TEAM_REPO` MUST take it away.
 - **FR-015**: List calls MUST follow pagination to the end. "Already done" and "already gone" MUST count as success.
 
@@ -171,7 +172,7 @@ The gateway runs at most four calls at once per installation, serializes writes 
 
 **Gateway and jobs**
 
-- **FR-022**: The gateway MUST run at most 4 calls at once per installation, serialize writes with a pause (default 1 second), pause when `x-ratelimit-remaining` falls below a reserve, and on `403` or `429` wait for `retry-after`, else until `x-ratelimit-reset`, else at least a minute (GITHUB_APP.md section 9).
+- **FR-022**: The gateway MUST run at most 4 calls at once per installation, serialize writes with a pause (default 1 second), pause when `x-ratelimit-remaining` falls below a reserve, and on a rate limit wait for `retry-after`, else until `x-ratelimit-reset`, else at least a minute (GITHUB_APP.md section 9). A rate limit is every `429`, and a `403` that has `retry-after`, has `x-ratelimit-remaining: 0`, or names a (secondary) rate limit in its message. GitHub sends `x-ratelimit-reset` on every response, so any other `403` MUST NOT pause the installation: it is a missing permission and MUST fail the task at once as `PERMANENT`.
 - **FR-023**: `ProvisioningCommands` MUST offer the read-only calls that Organization Management needs in spec 004: resolve an org by login, find the installation of an org (`GET /orgs/{org}/installation` with the App JWT), read an installation, list the installation's repositories, find a team by slug, and register, pause or unregister an installation.
 - **FR-024**: Platform Services MUST offer a `JobRunner` that runs each scheduled job under a PostgreSQL advisory lock and records each run.
 

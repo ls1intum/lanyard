@@ -23,7 +23,8 @@ export function errorCode(error: unknown) {
 }
 
 export function createApiFetch(send: typeof fetch, csrf = csrfCookie): typeof fetch {
-  let refreshing: Promise<boolean> | undefined;
+  // Resolves to undefined after a successful refresh, otherwise to the refresh response.
+  let refreshing: Promise<Response | undefined> | undefined;
   let refreshGeneration = 0;
 
   function withCsrf(init: RequestInit | undefined): RequestInit {
@@ -38,10 +39,11 @@ export function createApiFetch(send: typeof fetch, csrf = csrfCookie): typeof fe
   function refresh() {
     refreshing ??= send(refreshPath, withCsrf({ method: 'POST' }))
       .then((response) => {
-        if (response.ok) refreshGeneration++;
-        return response.ok;
+        if (!response.ok) return response;
+        refreshGeneration++;
+        return undefined;
       })
-      .catch(() => false)
+      .catch(() => new Response(null, { status: 503 }))
       .finally(() => {
         refreshing = undefined;
       });
@@ -57,8 +59,11 @@ export function createApiFetch(send: typeof fetch, csrf = csrfCookie): typeof fe
       .json()
       .catch(() => undefined);
     if (problemCode(body) !== 'token_expired') return response;
-    if (generation !== refreshGeneration || (await refresh())) return send(input, withCsrf(init));
-    return response;
+    if (generation !== refreshGeneration) return send(input, withCsrf(init));
+    const failed = await refresh();
+    if (!failed) return send(input, withCsrf(init));
+    // Keycloak was unreachable: the session may still be valid, so report the outage instead of signing out.
+    return failed.status === 503 ? failed.clone() : response;
   };
 }
 

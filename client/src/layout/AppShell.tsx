@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { Button, Menu, MenuItem } from '@tumaet/ui-react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { Link, NavLink, Outlet, useHref, useLocation, useNavigate } from 'react-router';
 import { useGetMe } from '../api/generated/api/me-hooks';
 import { listProjectRequestsQueryOptions } from '../api/generated/api/requests-hooks';
 import { useSignOut } from '../api/generated/api/session-hooks';
@@ -35,6 +35,35 @@ function ThemeSwitch() {
   );
 }
 
+/**
+ * A `MenuItem` link that navigates inside the web client, so the query cache survives. It keeps the native `<a>` for
+ * screen readers, Enter, and modified clicks that open a new tab or window.
+ */
+function RouteMenuItem({ to, children }: { to: string; children: ReactNode }) {
+  const navigate = useNavigate();
+  const href = useHref(to);
+  return (
+    <MenuItem
+      href={href}
+      onClick={(event) => {
+        if (
+          event.defaultPrevented ||
+          event.button !== 0 ||
+          event.metaKey ||
+          event.altKey ||
+          event.ctrlKey ||
+          event.shiftKey
+        )
+          return;
+        event.preventDefault();
+        void navigate(to);
+      }}
+    >
+      {children}
+    </MenuItem>
+  );
+}
+
 function ManageMenu({ me }: { me: Me }) {
   const projects = me.roles.maintainerOf.filter((membership) => membership.status === 'ACTIVE');
   const counts = useQueries({
@@ -51,12 +80,14 @@ function ManageMenu({ me }: { me: Me }) {
         </button>
       }
     >
-      {me.roles.platformAdmin && <MenuItem href="/manage/platform/orgs">Organizations</MenuItem>}
+      {me.roles.platformAdmin && (
+        <RouteMenuItem to="/manage/platform/orgs">Organizations</RouteMenuItem>
+      )}
       {projects.map((project, index) => (
-        <MenuItem key={project.projectId} href={`/manage/projects/${project.projectId}/review`}>
+        <RouteMenuItem key={project.projectId} to={`/manage/projects/${project.projectId}/review`}>
           {project.projectName} requests
           {counts[index]?.data ? ` (${String(counts[index].data.total)})` : ''}
-        </MenuItem>
+        </RouteMenuItem>
       ))}
     </Menu>
   );
@@ -131,7 +162,7 @@ export function AppShell() {
                   </button>
                 }
               >
-                <MenuItem href="/setup">Account setup</MenuItem>
+                <RouteMenuItem to="/setup">Account setup</RouteMenuItem>
                 <MenuItem
                   onClick={() => {
                     signOut.mutate();

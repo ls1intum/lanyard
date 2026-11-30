@@ -165,10 +165,10 @@ A maintainer of the project switches requests on or off. A project is open for r
 
 **Membership lifecycle (shared with specs 005 and 006)**
 
-- **FR-021**: A membership MUST become `ACTIVE` when Provisioning reports that the person is in the team of their role (`ADDED` or `JOINED`), with `startsAt` set to that time. If the membership has no end date yet (a developer grant with a duration, spec 005), `endsAt` MUST be set to `startsAt` plus the grant's duration (DD-6).
+- **FR-021**: A membership MUST become `ACTIVE` when Provisioning reports that the person is in the team of their role (`ADDED` or `JOINED`), with `startsAt` set to that time. If the membership has no end date yet (a developer grant with a duration, spec 005), `endsAt` MUST be set to `startsAt` plus the grant's duration, counted in Europe/Berlin calendar time to the same time of day (DD-6): joining at 2027-01-15 10:00 with 12 months ends at 2028-01-15 10:00, not at the end of that day. Appointment end dates stay dates and end at the end of that day.
 - **FR-022**: A membership in `PROVISIONING` MUST end with `INVITATION_EXPIRED` when GitHub reports the invitation as failed, and with `PROVISIONING_FAILED` when the person's GitHub account is gone (OD-402).
 - **FR-023**: Outcomes MUST be applied idempotently; a catch-up job MUST apply outcomes that were not applied, at least every 5 minutes.
-- **FR-024**: Ending a membership MUST, in one transaction: set `ENDED`, `endedAt` and the end reason; cancel its pending or failed addition or queue `REMOVE_MEMBER` for the team of its role (which also cancels a pending invitation); queue `REMOVE_FROM_ORG` if the person has no other `PROVISIONING` or `ACTIVE` membership of either role in a project of the same org (MEM-2; the cleanup mode is automatic in the MVP); and write an audit event.
+- **FR-024**: Ending a membership MUST, in one transaction: set `ENDED`, `endedAt` and the end reason; cancel its pending or failed addition or queue `REMOVE_MEMBER` for the team of its role (which removes the team from a pending invitation, and cancels the invitation only if no other `PROVISIONING` or `ACTIVE` membership of the person in the same org remains, because that membership may wait for the same invitation; spec 003 FR-012); queue `REMOVE_FROM_ORG` if the person has no other `PROVISIONING` or `ACTIVE` membership of either role in a project of the same org (MEM-2; the cleanup mode is automatic in the MVP); and write an audit event.
 
 **Public lists and open state**
 

@@ -105,8 +105,8 @@ class MembershipLifecycle {
         }
         Instant end = member.endsAt();
         if (end == null) {
-            var lastDay = start.atZone(AccessDates.BERLIN).toLocalDate().plus(grants.get(member.grant()).duration());
-            end = AccessDates.endOf(lastDay);
+            // endsAt = startsAt + duration, in Europe/Berlin calendar time (DD-6, spec 004 FR-021, spec 005 FR-012).
+            end = start.atZone(AccessDates.BERLIN).plus(grants.get(member.grant()).duration()).toInstant();
         }
         members.activate(member.id(), start, end);
         audit(member, null, "MEMBERSHIP_STARTED", null);
@@ -125,15 +125,19 @@ class MembershipLifecycle {
             Org org = catalog.githubOrg(member.org());
             Optional<Task> addition = provisioning.tasksOf(member.id()).stream()
                     .filter(task -> task.request().type() == Type.ADD_MEMBER).reduce((first, last) -> last);
+            boolean remaining = members.remaining(member.org(), member.user());
             if (!cancelled && addition.isPresent() && addition.get().result() != null) {
                 var result = addition.get().result();
                 if (Set.of(Outcome.INVITED, Outcome.JOINED, Outcome.ADDED).contains(result.outcome())) {
+                    // Another pending or active membership in the org may rely on the same org invitation
+                    // (spec 004 FR-024): keep it then and only remove the team; the org exit cancels it at the end.
+                    Long invitation = remaining ? null : result.invitationId();
                     catalog.target(member.project(), member.role()).ifPresent(target ->
                             provisioning.queue(TaskRequests.member(Type.REMOVE_MEMBER, member.project(), member.id(),
-                                    target.org(), target.team(), user, result.invitationId())));
+                                    target.org(), target.team(), user, invitation)));
                 }
             }
-            if (!members.remaining(member.org(), member.user()) && (addition.isPresent() || member.startsAt() != null)) {
+            if (!remaining && (addition.isPresent() || member.startsAt() != null)) {
                 provisioning.queue(TaskRequests.removeOrg(member.project(), org, user));
             }
         }

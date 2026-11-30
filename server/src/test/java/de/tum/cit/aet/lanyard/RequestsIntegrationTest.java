@@ -59,7 +59,7 @@ class RequestsIntegrationTest extends ServerIntegration {
     }
 
     @Test
-    void approvesOnlyOnceAndStartsDurationOnJoiningThroughGithub() throws Exception {
+    void approvesOnlyOnceAndStartsDurationOnJoiningThroughGithubSc004() throws Exception {
         conduct();
         UUID id = create();
         try (var work = Executors.newFixedThreadPool(2)) {
@@ -76,7 +76,8 @@ class RequestsIntegrationTest extends ServerIntegration {
         mvc.perform(signed(get("/api/me/memberships"), student)).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].github.state").value("INVITATION_SENT"))
                 .andExpect(jsonPath("$[0].endsAt").doesNotExist());
-        Instant join = Instant.parse("2026-12-15T23:15:00Z");
+        // SC-004: joining on 2027-01-15 10:00 (Europe/Berlin) ends access on 2028-01-15 10:00, not at the end of that day.
+        Instant join = Instant.parse("2027-01-15T09:00:00Z");
         time(join);
         UPSTREAM.activeUsers.add("github-8");
         UPSTREAM.joinedTeams.add("alpha-developers/memberships/github-8");
@@ -85,7 +86,7 @@ class RequestsIntegrationTest extends ServerIntegration {
         var member = access.ownMemberships(student.caller()).getFirst();
         assertThat(member.status()).isEqualTo(MembershipStatus.ACTIVE);
         assertThat(member.startsAt()).isEqualTo(join);
-        assertThat(member.endsAt()).isEqualTo(Instant.parse("2027-12-16T23:00:00Z"));
+        assertThat(member.endsAt()).isEqualTo(Instant.parse("2028-01-15T09:00:00Z"));
         assertThat(refusal(student, HASH)).isEqualTo("already_member");
     }
 

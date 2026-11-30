@@ -36,8 +36,11 @@ public final class GitHubAndKeycloakStub {
     volatile String repositorySelection = "all";
     volatile boolean revoked;
     volatile boolean outage;
+    /** One-shot answers keyed by "METHOD path", for rate limits and refusals. */
+    final Map<String, Scripted> scripted = new ConcurrentHashMap<>();
 
     record Call(String method, String uri, String authorization, JsonNode body) {}
+    record Scripted(int status, Map<String, String> headers, Object body) {}
 
     GitHubAndKeycloakStub() {
         try {
@@ -61,6 +64,7 @@ public final class GitHubAndKeycloakStub {
         joinedTeams.clear();
         invitations.clear();
         failedInvitations.clear();
+        scripted.clear();
         nonce = null;
         subjectOverride = null;
         signedOut = false;
@@ -98,6 +102,12 @@ public final class GitHubAndKeycloakStub {
             byte[] bytes = exchange.getRequestBody().readAllBytes();
             JsonNode body = bytes.length == 0 || bytes[0] != '{' ? json.nullNode() : json.readTree(bytes);
             calls.add(new Call(method, exchange.getRequestURI().toString(), exchange.getRequestHeaders().getFirst("Authorization"), body));
+            Scripted answer = scripted.remove(method + " " + path);
+            if (answer != null) {
+                answer.headers().forEach(exchange.getResponseHeaders()::set);
+                reply(exchange, answer.status(), answer.body());
+                return;
+            }
             if (path.endsWith("/certs")) {
                 reply(exchange, 200, Map.of("keys", List.of(new RSAKey.Builder(TestConfigurationValues.publicKey())
                         .keyID("test").build().toJSONObject())));
@@ -112,6 +122,10 @@ public final class GitHubAndKeycloakStub {
             }
             if (path.endsWith("/openid-connect/token")) {
                 String form = new String(bytes, StandardCharsets.UTF_8);
+                if (form.contains("refresh_token=unavailable")) {
+                    reply(exchange, 503, Map.of("error", "temporarily_unavailable"));
+                    return;
+                }
                 if (form.contains("refresh_token=dead") || form.contains("code=rejected")) {
                     reply(exchange, 400, Map.of("error", "invalid_grant"));
                     return;
@@ -191,26 +205,34 @@ public final class GitHubAndKeycloakStub {
             }
             if (path.contains("/teams/") && path.contains("/memberships/")) {
                 String key = path.substring("/orgs/sandbox/teams/".length());
+                String slug = key.substring(0, key.indexOf('/'));
+                String login = key.substring(key.lastIndexOf('/') + 1);
                 if (method.equals("PUT")) {
                     joinedTeams.add(key);
                 }
                 if (method.equals("DELETE")) {
                     joinedTeams.remove(key);
+                    dropPendingTeam(login, slug);
                     reply(exchange, 204, null);
                     return;
                 }
-                reply(exchange, joinedTeams.contains(key) ? 200 : 404, Map.of("state", "active"));
+                boolean pending = invitedTeams(login).contains(teamId(slug));
+                reply(exchange, joinedTeams.contains(key) || pending ? 200 : 404,
+                        Map.of("state", joinedTeams.contains(key) ? "active" : "pending"));
                 return;
             }
             if (path.startsWith("/orgs/sandbox/memberships/")) {
                 String login = path.substring(path.lastIndexOf('/') + 1);
-                reply(exchange, activeUsers.contains(login) || owners.contains(login) ? 200 : 404,
-                        Map.of("state", "active", "role", owners.contains(login) ? "admin" : "member"));
-                return;
-            }
-            if (path.startsWith("/orgs/sandbox/members/")) {
-                activeUsers.remove(path.substring(path.lastIndexOf('/') + 1));
-                reply(exchange, 204, null);
+                boolean member = activeUsers.contains(login) || owners.contains(login);
+                boolean invited = invitations.values().stream().anyMatch(invite -> login.equals(invitee(invite)));
+                if (method.equals("DELETE")) {
+                    activeUsers.remove(login);
+                    invitations.values().removeIf(invite -> login.equals(invitee(invite)));
+                    reply(exchange, member || invited ? 204 : 404, null);
+                    return;
+                }
+                reply(exchange, member || invited ? 200 : 404,
+                        Map.of("state", member ? "active" : "pending", "role", owners.contains(login) ? "admin" : "member"));
                 return;
             }
             if (path.equals("/orgs/sandbox/invitations")) {
@@ -240,6 +262,40 @@ public final class GitHubAndKeycloakStub {
             }
             reply(exchange, 404, Map.of("message", "not found"));
         }
+    }
+
+    private static String invitee(JsonNode invite) {
+        return "github-" + invite.path("invitee_id").asLong();
+    }
+
+    private long teamId(String slug) {
+        var team = teams.get(slug);
+        return team == null ? -1 : ((Number) team.get("id")).longValue();
+    }
+
+    private Set<Long> invitedTeams(String login) {
+        var ids = new HashSet<Long>();
+        invitations.values().stream().filter(invite -> login.equals(invitee(invite)))
+                .forEach(invite -> invite.path("team_ids").forEach(team -> ids.add(team.asLong())));
+        return ids;
+    }
+
+    /** Like GitHub, deleting a pending team membership takes the team out of the person's open org invitation. */
+    private void dropPendingTeam(String login, String slug) {
+        long team = teamId(slug);
+        invitations.replaceAll((id, invite) -> {
+            if (!login.equals(invitee(invite))) {
+                return invite;
+            }
+            var copy = (tools.jackson.databind.node.ObjectNode) invite.deepCopy();
+            var remaining = copy.putArray("team_ids");
+            invite.path("team_ids").forEach(item -> {
+                if (item.asLong() != team) {
+                    remaining.add(item.asLong());
+                }
+            });
+            return copy;
+        });
     }
 
     private void reply(HttpExchange exchange, int status, Object body) throws IOException {

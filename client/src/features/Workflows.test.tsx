@@ -384,7 +384,7 @@ describe('project management', () => {
   });
 
   it('previews setup and creates the project from the reviewed values', async () => {
-    const { transport } = mount('/manage/platform/orgs/org/projects/new', 'admin', {
+    const { cache, transport } = mount('/manage/platform/orgs/org/projects/new', 'admin', {
       'POST /api/organizations/org/projects?preview=true': () => ({
         body: {
           teams: [
@@ -409,11 +409,21 @@ describe('project management', () => {
     });
     fireEvent.click(await screen.findByRole('checkbox', { name: 'sandbox/code' }));
     fireEvent.click(screen.getByRole('button', { name: 'Preview setup' }));
+    const invalidate = vi.spyOn(cache, 'invalidateQueries');
     fireEvent.click(await screen.findByRole('button', { name: 'Create project' }));
     expect(await screen.findByRole('heading', { name: 'Hyperion settings' })).toBeTruthy();
     expect(
       transport.mock.calls.some(([url]) => url === '/api/organizations/org/projects?preview=true'),
     ).toBe(true);
+    const keys = invalidate.mock.calls.map(([filters]) => filters?.queryKey);
+    expect(keys).toEqual(
+      expect.arrayContaining([
+        ['projects', 'listProjects'],
+        ['organizations', 'listOrganizationProjects', { id: 'org' }],
+        ['organizations', 'listOrganizations'],
+        ['organizations', 'getOrganization', { id: 'org' }],
+      ]),
+    );
   });
 
   it('appoints, renews and removes a maintainer', async () => {
@@ -438,6 +448,128 @@ describe('project management', () => {
     fireEvent.click(remove.getByRole('button', { name: 'Remove maintainer' }));
     await waitFor(() => {
       expect(transport.mock.calls.map(([, init]) => init?.method)).toContain('DELETE');
+    });
+  });
+
+  it('keeps the repository confirmation after the mapping refetch returns new IDs (B9)', async () => {
+    const other = { githubRepoId: 42, fullName: 'sandbox/docs', mappedIn: [] };
+    let mapped = [repo];
+    const resources = () => ({
+      body: {
+        setupState: 'READY',
+        teams: [],
+        repositories: mapped.map((item) => ({ ...item, rolesSet: true })),
+      },
+    });
+    const { transport } = mount('/manage/projects/project/settings', 'admin', {
+      'GET /api/organizations/org/repositories': () => ({ body: [repo, other] }),
+      'GET /api/projects/project/resources': resources,
+      'PUT /api/projects/project/repositories?preview=true': () => ({
+        body: { added: [other.fullName], removed: [], peopleLosingAccess: 0, applied: false },
+      }),
+      'PUT /api/projects/project/repositories?preview=false': () => {
+        mapped = [repo, other];
+        return {
+          body: { added: [other.fullName], removed: [], peopleLosingAccess: 0, applied: true },
+        };
+      },
+    });
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'sandbox/docs' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Preview changes' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Apply changes' }));
+    expect(await screen.findByText('Repository changes queued.')).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.getAllByText(/sandbox\/docs · Roles set/)).toHaveLength(1);
+    });
+    expect(
+      transport.mock.calls.filter(([url]) => url === '/api/projects/project/resources').length,
+    ).toBeGreaterThan(1);
+    expect(screen.getByText('Repository changes queued.')).toBeTruthy();
+    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'sandbox/docs' }).checked).toBe(
+      true,
+    );
+  });
+
+  it('keeps an unsaved repository selection when the mapping changes elsewhere (B9)', async () => {
+    const other = { githubRepoId: 42, fullName: 'sandbox/docs', mappedIn: [] };
+    let mapped = [repo];
+    const { cache } = mount('/manage/projects/project/settings', 'admin', {
+      'GET /api/organizations/org/repositories': () => ({ body: [repo, other] }),
+      'GET /api/projects/project/resources': () => ({
+        body: {
+          setupState: 'READY',
+          teams: [],
+          repositories: mapped.map((item) => ({ ...item, rolesSet: true })),
+        },
+      }),
+    });
+    const code = await screen.findByRole('checkbox', { name: 'sandbox/code' });
+    fireEvent.click(code);
+    mapped = [other];
+    await cache.invalidateQueries({ queryKey: ['projects'] });
+    await screen.findByText(/sandbox\/docs · Roles set/);
+    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'sandbox/code' }).checked).toBe(
+      false,
+    );
+    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'sandbox/docs' }).checked).toBe(
+      false,
+    );
+  });
+
+  it('navigates from the Manage and account menus without reloading the page (B10)', async () => {
+    const { router, transport } = mount('/access', 'maintainer');
+    fireEvent.click(await screen.findByRole('button', { name: 'Manage' }));
+    const item = await screen.findByRole('menuitem', { name: /Hyperion requests/ });
+    expect(item.getAttribute('href')).toBe('/manage/projects/project/review');
+    expect(fireEvent.click(item)).toBe(false);
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/manage/projects/project/review');
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'maintainer tester' }));
+    expect(fireEvent.click(await screen.findByRole('menuitem', { name: 'Account setup' }))).toBe(
+      false,
+    );
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/setup');
+    });
+    expect(transport.mock.calls.filter(([url]) => url === '/api/me')).toHaveLength(1);
+  });
+
+  it('steps back from an emptied page and clears the notice on filter change (B11)', async () => {
+    let decided = false;
+    const pending = (id: string, name: string) => ({
+      ...request,
+      id,
+      status: 'PENDING',
+      requester: { ...requester, userId: id, name },
+      conductAcceptedAt: at,
+    });
+    const { cache } = mount('/manage/projects/project/review', 'maintainer', {
+      'GET /api/projects/project/requests?status=PENDING&page=0&size=20': () => ({
+        body: { items: [pending('first', 'First Tester')], total: decided ? 20 : 21 },
+      }),
+      'GET /api/projects/project/requests?status=PENDING&page=1&size=20': () => ({
+        body: { items: decided ? [] : [pending('request', 'Student Tester')], total: 21 },
+      }),
+      'POST /api/requests/request/approve': () => {
+        decided = true;
+        return { body: { ...pending('request', 'Student Tester'), status: 'APPROVED' } };
+      },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Next page' }));
+    await screen.findByRole('heading', { name: 'Student Tester' });
+    const invalidate = vi.spyOn(cache, 'invalidateQueries');
+    fireEvent.click(screen.getByRole('checkbox', { name: /shows the requester’s face/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    expect(await screen.findByText('Request approved. Lanyard queued GitHub access.')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'First Tester' })).toBeTruthy();
+    expect(screen.queryByText('Page 2')).toBeNull();
+    expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
+      ['requests', 'listProjectRequests', { id: 'project' }],
+    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'Approved' }));
+    await waitFor(() => {
+      expect(screen.queryByText('Request approved. Lanyard queued GitHub access.')).toBeNull();
     });
   });
 });

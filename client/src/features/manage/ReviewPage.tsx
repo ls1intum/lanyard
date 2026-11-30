@@ -4,6 +4,7 @@ import { Button, Card, Checkbox, Dialog, FormField, Textarea, Tag } from '@tumae
 import { useParams } from 'react-router';
 import { useGetProject } from '../../api/generated/api/projects-hooks';
 import {
+  listProjectRequestsQueryKey,
   useApproveRequest,
   useListProjectRequests,
   useRejectRequest,
@@ -160,7 +161,15 @@ function Review({ id, user, active }: { id: string; user: string; active: boolea
   const cache = useQueryClient();
   function changed(message: string) {
     setNotice(message);
-    void cache.invalidateQueries();
+    // The decided request leaves this filter. Step back when it was the last one on a later page.
+    if (page > 0 && requests.data?.items.length === 1) setPage(page - 1);
+    // A partial key matches every status and page of this project, including the Manage menu count.
+    void cache.invalidateQueries({ queryKey: listProjectRequestsQueryKey({ id }) });
+  }
+  function show(next: { status?: Status; page: number }) {
+    if (next.status) setStatus(next.status);
+    setPage(next.page);
+    setNotice('');
   }
   return (
     <Page title={project.data ? `Review requests for ${project.data.name}` : 'Review requests'}>
@@ -174,8 +183,7 @@ function Review({ id, user, active }: { id: string; user: string; active: boolea
               aria-pressed={status === value}
               variant={status === value ? 'solid' : 'outlined'}
               onClick={() => {
-                setStatus(value);
-                setPage(0);
+                show({ status: value, page: 0 });
               }}
             >
               {label(value)}
@@ -205,7 +213,7 @@ function Review({ id, user, active }: { id: string; user: string; active: boolea
               variant="outlined"
               disabled={page === 0}
               onClick={() => {
-                setPage(page - 1);
+                show({ page: page - 1 });
               }}
             >
               Previous page
@@ -215,7 +223,7 @@ function Review({ id, user, active }: { id: string; user: string; active: boolea
               variant="outlined"
               disabled={(page + 1) * pageSize >= requests.data.total}
               onClick={() => {
-                setPage(page + 1);
+                show({ page: page + 1 });
               }}
             >
               Next page

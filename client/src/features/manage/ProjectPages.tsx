@@ -52,23 +52,27 @@ function EditRepositories({
   id,
   organizationId,
   resource,
+  saved,
+  onSavedChange,
 }: {
   id: string;
   organizationId: string;
   resource: GitHubResourceView;
+  saved: boolean;
+  onSavedChange: (saved: boolean) => void;
 }) {
-  const [selection, setSelection] = useState(
-    resource.repositories.map((repo) => repo.githubRepoId),
-  );
+  // The admin's edits stay put across refetches. Without edits, the selection follows the server.
+  const [draft, setDraft] = useState<number[]>();
+  const selection = draft ?? resource.repositories.map((repo) => repo.githubRepoId);
   const [preview, setPreview] = useState<RepositoryChangePreview>();
-  const [saved, setSaved] = useState(false);
   const repos = useListOrganizationRepositories({ id: organizationId });
   const cache = useQueryClient();
   const change = useReplaceProjectRepositories({
     onSuccess: async (result) => {
       setPreview(result.applied ? undefined : result);
-      setSaved(result.applied);
+      onSavedChange(result.applied);
       if (result.applied) {
+        setDraft(undefined);
         await Promise.all([
           cache.invalidateQueries({ queryKey: getProjectResourcesQueryKey({ id }) }),
           cache.invalidateQueries({ queryKey: getProjectQueryKey({ id }) }),
@@ -91,9 +95,9 @@ function EditRepositories({
             repositories={repos.data}
             selected={selection}
             onChange={(next) => {
-              setSelection(next);
+              setDraft(next);
               setPreview(undefined);
-              setSaved(false);
+              onSavedChange(false);
             }}
           />
         )}
@@ -131,9 +135,15 @@ function EditRepositories({
   );
 }
 
+/** Polls while GitHub setup runs and stops once it is ready. */
+function untilReady(query: { state: { data?: { setupState: string } | undefined } }) {
+  return query.state.data?.setupState === 'READY' ? false : 10_000;
+}
+
 function ProjectSettings({ id, me }: { id: string; me: Me }) {
-  const project = useGetProject({ id }, { refetchInterval: 10_000 });
-  const resources = useGetProjectResources({ id }, { refetchInterval: 10_000 });
+  const project = useGetProject({ id }, { refetchInterval: untilReady });
+  const resources = useGetProjectResources({ id }, { refetchInterval: untilReady });
+  const [repositoriesSaved, setRepositoriesSaved] = useState(false);
   const cache = useQueryClient();
   const update = useSetAcceptsRequests({
     onSuccess: async (value) => {
@@ -212,7 +222,8 @@ function ProjectSettings({ id, me }: { id: string; me: Me }) {
             id={id}
             organizationId={project.data.organizationId}
             resource={resources.data}
-            key={resources.data.repositories.map((repo) => repo.githubRepoId).join(',')}
+            saved={repositoriesSaved}
+            onSavedChange={setRepositoriesSaved}
           />
         )}
       </div>
@@ -235,7 +246,9 @@ export function ProjectSettingsPage() {
   const { id } = useParams();
   return (
     <RequireAccount>
-      {(me) => withProject(me, id, (project) => <ProjectSettings id={project} me={me} />)}
+      {(me) =>
+        withProject(me, id, (project) => <ProjectSettings key={project} id={project} me={me} />)
+      }
     </RequireAccount>
   );
 }

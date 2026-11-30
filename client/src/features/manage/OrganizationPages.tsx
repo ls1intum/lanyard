@@ -13,6 +13,7 @@ import {
 } from '@tumaet/ui-react';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
+  listOrganizationProjectsQueryKey,
   listOrganizationsQueryKey,
   useGetOrganization,
   useLinkOrganization,
@@ -291,7 +292,12 @@ function NewProject({ id }: { id: string }) {
   const create = useCreateProject({
     onSuccess: async (result) => {
       if ('id' in result) {
-        await cache.invalidateQueries({ queryKey: listProjectsQueryKey() });
+        await Promise.all([
+          cache.invalidateQueries({ queryKey: listProjectsQueryKey() }),
+          cache.invalidateQueries({ queryKey: listOrganizationProjectsQueryKey({ id }) }),
+          cache.invalidateQueries({ queryKey: listOrganizationsQueryKey() }),
+          cache.invalidateQueries({ queryKey: getOrganizationQueryKey({ id }) }),
+        ]);
         await navigate(`/manage/projects/${result.id}/settings`);
       }
     },

@@ -2,6 +2,9 @@ package de.tum.cit.aet.lanyard.provisioning.internal.github;
 
 import de.tum.cit.aet.lanyard.provisioning.internal.ResourceConnector;
 import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.*;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
@@ -24,6 +27,7 @@ public class GitHubTeams implements ResourceConnector {
     private static final String ORG_MEMBERSHIP = "/orgs/{org}/memberships/{user}";
     private static final String TEAM_MEMBERSHIP = TEAM + "/memberships/{user}";
     private static final String INVITATIONS = "/orgs/{org}/invitations";
+    private static final ZoneId BERLIN = ZoneId.of("Europe/Berlin");
 
     public Result execute(TaskRequest request, Payload payload) {
         return switch (request.type()) {
@@ -69,10 +73,32 @@ public class GitHubTeams implements ResourceConnector {
             return new Result(Outcome.INVITED, null, null, invited.required("id").asLong());
         } catch (GitHubFailure error) {
             if (error.status() == 422) {
-                throw GitHubFailure.waiting(clock.instant().plusSeconds(900), "GitHub invitation quota or pending invitation");
+                throw invitationRefused(error);
             }
             throw error;
         }
+    }
+
+    /**
+     * Classifies a {@code 422} on {@code POST /orgs/{org}/invitations} by GitHub's error text (spec 003 FR-011):
+     * the daily invitation quota waits until the next Europe/Berlin day without using an attempt; a person who
+     * already is in the org or already has an invitation (a race with the reads above) is retried with backoff, and
+     * the next attempt finds that state; an invitee GitHub refuses fails at once with {@code USER_GONE}; anything
+     * else fails at once as {@code PERMANENT}.
+     */
+    private GitHubFailure invitationRefused(GitHubFailure error) {
+        String detail = error.detail().toLowerCase(Locale.ROOT);
+        if (detail.contains("rate limit")) {
+            Instant nextDay = LocalDate.now(clock.withZone(BERLIN)).plusDays(1).atStartOfDay(BERLIN).toInstant();
+            return GitHubFailure.waiting(nextDay, "GitHub invitation quota");
+        }
+        if (detail.contains("already")) {
+            return new GitHubFailure(422, null, null, "GitHub answered HTTP 422: person already invited or in the org");
+        }
+        if (detail.contains("invitee") || detail.contains("user")) {
+            return new GitHubFailure(422, null, Failure.USER_GONE, "GitHub refused to invite this user (HTTP 422)");
+        }
+        return new GitHubFailure(422, null, Failure.PERMANENT, "GitHub refused the invitation (HTTP 422)");
     }
 
     public Optional<Result> watch(Task task, Payload payload) {
@@ -100,6 +126,11 @@ public class GitHubTeams implements ResourceConnector {
         return Optional.empty();
     }
 
+    /**
+     * Cancels the invitation only when the task carries its ID; Access Management leaves it out while another
+     * membership of the person in the org relies on the same invitation (spec 003 FR-012). Deleting the team
+     * membership also removes a pending one, so the team drops out of a kept invitation.
+     */
     @Override
     public Result removeMember(Payload payload) {
         Org org = payload.org();
@@ -130,13 +161,14 @@ public class GitHubTeams implements ResourceConnector {
             throw error;
         }
         JsonNode membership = optional(org, ORG_MEMBERSHIP, org.login(), user);
-        if ("admin".equals(membership.path("role").asString()) || "owner".equals(membership.path("role").asString())) {
+        if ("admin".equals(membership.path("role").asString())) {
             return Result.of(Outcome.SKIPPED_OWNER);
         }
         if (membership.isMissingNode() || membership.isNull()) {
             return Result.of(Outcome.ALREADY_DONE);
         }
-        return delete(org, "/orgs/{org}/members/{user}", org.login(), user);
+        // Removes an active member and cancels a pending invitation alike (spec 003 FR-013).
+        return delete(org, ORG_MEMBERSHIP, org.login(), user);
     }
 
     private Result createTeam(TaskRequest request, Payload payload) {

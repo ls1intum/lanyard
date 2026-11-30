@@ -6,7 +6,9 @@ import de.tum.cit.aet.lanyard.platform.SqlTime;
 import de.tum.cit.aet.lanyard.provisioning.TaskRequests;
 import de.tum.cit.aet.lanyard.provisioning.internal.ProvisioningTestDriver;
 import java.nio.charset.StandardCharsets;
+import de.tum.cit.aet.lanyard.organization.OrganizationCatalog;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.*;
 import javax.crypto.Mac;
@@ -157,6 +159,127 @@ class ProvisioningIntegrationTest extends ServerIntegration {
         time(NOW.plus(Duration.ofDays(1)));
         assertThat(tasks.requeueFailed(NOW.plus(Duration.ofDays(1)))).isEqualTo(1);
         assertThat(tasks.tasksOf(member).getFirst().failure()).isEqualTo(Failure.USER_GONE);
+    }
+
+    @Test
+    void plainForbiddenFailsAtOnceWithoutPausingTheInstallationFr022() throws Exception {
+        var admin = person("admin", 0, true, false);
+        Org org = catalog.githubOrg(linkAndVerify(admin));
+        UPSTREAM.activeUsers.addAll(List.of("github-8", "github-9"));
+        UPSTREAM.scripted.put("DELETE /orgs/sandbox/memberships/github-8", new GitHubAndKeycloakStub.Scripted(403,
+                Map.of("x-ratelimit-remaining", "4999", "x-ratelimit-reset", Long.toString(NOW.plusSeconds(3600).getEpochSecond())),
+                Map.of("message", "Resource not accessible by integration")));
+        UUID forbidden = tasks.queue(TaskRequests.removeOrg(null, org, new User(8, "github-8")));
+        assertThat(ProvisioningTestDriver.work(context)).isTrue();
+        assertThat(tasks.outcome(forbidden)).get().satisfies(task -> {
+            assertThat(task.status()).isEqualTo(Status.FAILED);
+            assertThat(task.failure()).isEqualTo(Failure.PERMANENT);
+            assertThat(task.attempts()).isEqualTo(1);
+        });
+        assertThat(tasks.unreportedFailures(10)).extracting(Task::id).contains(forbidden);
+        UUID next = tasks.queue(TaskRequests.removeOrg(null, org, new User(9, "github-9")));
+        assertThat(ProvisioningTestDriver.work(context)).isTrue();
+        assertThat(tasks.outcome(next)).get().extracting(task -> task.result().outcome()).isEqualTo(Outcome.REMOVED);
+    }
+
+    @Test
+    void rateLimitsWaitWithoutUsingAnAttemptFr007Fr022() throws Exception {
+        var admin = person("admin", 0, true, false);
+        Org org = catalog.githubOrg(linkAndVerify(admin));
+        UPSTREAM.activeUsers.add("github-8");
+        String delete = "DELETE /orgs/sandbox/memberships/github-8";
+        // Runs before NOW so that the installation's pause ends before any other test starts.
+        Instant start = NOW.minus(Duration.ofDays(30));
+        time(start);
+        UUID id = tasks.queue(TaskRequests.removeOrg(null, org, new User(8, "github-8")));
+        UPSTREAM.scripted.put(delete, new GitHubAndKeycloakStub.Scripted(429, Map.of("retry-after", "120"), Map.of()));
+        assertThat(ProvisioningTestDriver.work(context)).isTrue();
+        assertWaiting(id, start.plusSeconds(120));
+        assertThat(ProvisioningTestDriver.work(context)).isFalse();
+
+        Instant second = start.plusSeconds(121);
+        time(second);
+        UPSTREAM.scripted.put(delete, new GitHubAndKeycloakStub.Scripted(403, Map.of("retry-after", "30",
+                "x-ratelimit-remaining", "4999"), Map.of("message", "You have exceeded a secondary rate limit")));
+        assertThat(ProvisioningTestDriver.work(context)).isTrue();
+        assertWaiting(id, second.plusSeconds(30));
+
+        Instant third = second.plusSeconds(31);
+        time(third);
+        Instant reset = third.plusSeconds(600);
+        UPSTREAM.scripted.put(delete, new GitHubAndKeycloakStub.Scripted(403, Map.of("x-ratelimit-remaining", "0",
+                "x-ratelimit-reset", Long.toString(reset.getEpochSecond())), Map.of("message", "API rate limit exceeded")));
+        assertThat(ProvisioningTestDriver.work(context)).isTrue();
+        assertWaiting(id, reset);
+
+        time(reset.plusSeconds(1));
+        assertThat(ProvisioningTestDriver.work(context)).isTrue();
+        assertThat(tasks.outcome(id)).get().satisfies(task -> {
+            assertThat(task.result().outcome()).isEqualTo(Outcome.REMOVED);
+            assertThat(task.attempts()).isZero();
+        });
+    }
+
+    @Test
+    void invitationQuotaWaitsUntilNextBerlinDayAndOtherRefusalsFailFr011() throws Exception {
+        var admin = person("admin", 0, true, false);
+        UUID orgId = linkAndVerify(admin);
+        UUID project = project(orgId, "Alpha", admin);
+        processWork();
+        Org org = catalog.githubOrg(orgId);
+        Team team = catalog.target(project, OrganizationCatalog.Role.DEVELOPER).orElseThrow().team();
+        String invite = "POST /orgs/sandbox/invitations";
+        UUID quota = UUID.randomUUID();
+        tasks.queue(TaskRequests.member(Type.ADD_MEMBER, project, quota, org, team, new User(8, "github-8"), null));
+        UPSTREAM.scripted.put(invite, refusal("base", "custom", "Over invitation rate limit"));
+        assertThat(ProvisioningTestDriver.work(context)).isTrue();
+        UUID quotaTask = tasks.tasksOf(quota).getFirst().id();
+        // NOW is 2026-11-28 13:00 in Berlin, so the next Berlin day starts at 23:00 UTC.
+        assertWaiting(quotaTask, Instant.parse("2026-11-28T23:00:00Z"));
+
+        time(Instant.parse("2026-11-28T23:00:00Z"));
+        UPSTREAM.scripted.put(invite, refusal("invitee_id", "invalid", "Invitee is not a valid user"));
+        assertThat(ProvisioningTestDriver.work(context)).isTrue();
+        assertThat(tasks.tasksOf(quota).getFirst()).satisfies(task -> {
+            assertThat(task.status()).isEqualTo(Status.FAILED);
+            assertThat(task.failure()).isEqualTo(Failure.USER_GONE);
+            assertThat(task.attempts()).isEqualTo(1);
+        });
+
+        UUID other = UUID.randomUUID();
+        tasks.queue(TaskRequests.member(Type.ADD_MEMBER, project, other, org, team, new User(9, "github-9"), null));
+        UPSTREAM.scripted.put(invite, refusal("team_ids", "invalid", "Team ids are not valid"));
+        assertThat(ProvisioningTestDriver.work(context)).isTrue();
+        assertThat(tasks.tasksOf(other).getFirst()).satisfies(task -> {
+            assertThat(task.status()).isEqualTo(Status.FAILED);
+            assertThat(task.failure()).isEqualTo(Failure.PERMANENT);
+        });
+    }
+
+    @Test
+    void removalFromOrgCancelsAPendingInvitationFr013() throws Exception {
+        var admin = person("admin", 0, true, false);
+        Org org = catalog.githubOrg(linkAndVerify(admin));
+        UPSTREAM.invitations.put(77L, json.valueToTree(Map.of("invitee_id", 8, "team_ids", List.of())));
+        UUID id = tasks.queue(TaskRequests.removeOrg(null, org, new User(8, "github-8")));
+        assertThat(ProvisioningTestDriver.work(context)).isTrue();
+        assertThat(tasks.outcome(id)).get().extracting(task -> task.result().outcome()).isEqualTo(Outcome.REMOVED);
+        assertThat(UPSTREAM.calls).anyMatch(call -> call.method().equals("DELETE")
+                && call.uri().equals("/orgs/sandbox/memberships/github-8"));
+        assertThat(UPSTREAM.calls).noneMatch(call -> call.uri().startsWith("/orgs/sandbox/members/"));
+        assertThat(UPSTREAM.invitations).isEmpty();
+    }
+
+    private void assertWaiting(UUID id, Instant until) {
+        var row = sql.sql("SELECT status, attempts, next_attempt_at FROM provisioning_task WHERE id = ?").param(id)
+                .query((result, index) -> List.<Object>of(result.getString(1), result.getInt(2),
+                        result.getTimestamp(3).toInstant())).single();
+        assertThat(row).containsExactly("PENDING", 0, until);
+    }
+
+    private static GitHubAndKeycloakStub.Scripted refusal(String field, String code, String message) {
+        return new GitHubAndKeycloakStub.Scripted(422, Map.of(), Map.of("message", "Validation Failed",
+                "errors", List.of(Map.of("resource", "OrganizationInvitation", "field", field, "code", code, "message", message))));
     }
 
     @Test

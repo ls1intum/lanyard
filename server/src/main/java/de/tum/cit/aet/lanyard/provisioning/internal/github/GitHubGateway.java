@@ -175,7 +175,8 @@ public class GitHubGateway {
             return request.exchange((ignored, response) -> {
                 int status = response.getStatusCode().value();
                 HttpHeaders headers = response.getHeaders();
-                boolean limited = status == 403 || status == 429;
+                String detail = response.getStatusCode().is2xxSuccessful() ? "" : detail(response.getBody());
+                boolean limited = rateLimited(status, headers, detail);
                 if (limit != null && (limited || number(headers, "x-ratelimit-remaining", Long.MAX_VALUE) < reserve)) {
                     long retry = number(headers, "retry-after", -1);
                     long reset = number(headers, "x-ratelimit-reset", -1);
@@ -190,7 +191,7 @@ public class GitHubGateway {
                 if (!response.getStatusCode().is2xxSuccessful()) {
                     Failure kind = status >= 400 && status < 500 && status != 404 && status != 422
                             ? Failure.PERMANENT : null;
-                    throw new GitHubFailure(status, null, kind, "GitHub answered HTTP " + status);
+                    throw new GitHubFailure(status, null, kind, "GitHub answered HTTP " + status, detail);
                 }
                 var input = response.getBody();
                 if (status == 204 || input == null) {
@@ -211,6 +212,46 @@ public class GitHubGateway {
     private boolean sameOrigin(URI uri) {
         return base.getScheme().equals(uri.getScheme()) && base.getAuthority().equals(uri.getAuthority())
                 && uri.getUserInfo() == null;
+    }
+
+    /**
+     * GitHub sends the {@code x-ratelimit-*} headers on every response, so a {@code 403} is a rate limit only when
+     * GitHub says so: with {@code retry-after}, with {@code x-ratelimit-remaining: 0}, or with a message about a
+     * (secondary) rate limit. Any other {@code 403} is a missing permission and fails like other errors (spec 003 FR-022).
+     */
+    static boolean rateLimited(int status, HttpHeaders headers, String detail) {
+        if (status == 429) {
+            return true;
+        }
+        return status == 403 && (headers.getFirst("retry-after") != null
+                || number(headers, "x-ratelimit-remaining", -1) == 0
+                || detail.toLowerCase(Locale.ROOT).contains("rate limit"));
+    }
+
+    private String detail(java.io.InputStream input) {
+        if (input == null) {
+            return "";
+        }
+        try {
+            JsonNode body = json.readTree(input.readNBytes(64 * 1024));
+            if (body == null || !body.isObject()) {
+                return "";
+            }
+            var parts = new ArrayList<String>();
+            parts.add(body.path("message").asString(""));
+            body.path("errors").forEach(error -> {
+                if (error.isObject()) {
+                    parts.add(error.path("field").asString(""));
+                    parts.add(error.path("code").asString(""));
+                    parts.add(error.path("message").asString(""));
+                } else {
+                    parts.add(error.asString(""));
+                }
+            });
+            return String.join(" ", parts.stream().filter(part -> !part.isBlank()).toList());
+        } catch (java.io.IOException | tools.jackson.core.JacksonException error) {
+            return "";
+        }
     }
 
     private static long number(HttpHeaders headers, String name, long fallback) {

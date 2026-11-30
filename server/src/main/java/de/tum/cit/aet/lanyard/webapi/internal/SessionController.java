@@ -56,9 +56,11 @@ class SessionController {
         try {
             sessions.set(response, identity.refresh(SessionCookies.read(request, SessionCookies.REFRESH)));
         } catch (DomainProblem error) {
-            LOG.log(System.Logger.Level.WARNING, "Session refresh rejected, remote={0}, route=/api/session/refresh",
-                    request.getRemoteAddr());
-            sessions.clear(response);
+            if (error.status() == HttpStatus.UNAUTHORIZED.value()) {
+                LOG.log(System.Logger.Level.WARNING, "Session refresh rejected, remote={0}, route=/api/session/refresh",
+                        request.getRemoteAddr());
+                sessions.clear(response);
+            }
             throw error;
         }
     }
@@ -82,7 +84,8 @@ class SessionController {
         String access = SessionCookies.read(request, SessionCookies.ACCESS);
         if (access == null && !resume && cookie != null) {
             // A cross-site OAuth redirect does not carry Strict cookies. Continue from a same-origin document.
-            String next = "/github/callback?" + request.getQueryString() + "&resume=true";
+            String query = request.getQueryString();
+            String next = "/github/callback?" + (query == null ? "" : query + "&") + "resume=true";
             String escaped = HtmlUtils.htmlEscape(next);
             response.setContentType("text/html;charset=UTF-8");
             response.getWriter().write("<!doctype html><html lang=\"en\"><title>Continue to Lanyard</title>"
@@ -91,15 +94,31 @@ class SessionController {
             return;
         }
         state(response, SessionCookies.LINK, "", Duration.ZERO);
-        Authentication.Caller caller = null;
-        try {
-            caller = identity.authenticate(access);
-        } catch (DomainProblem ignored) {
-            // The link service rejects the callback when there is no matching caller.
-        }
-        String result = identity.finishGitHubLink(caller, cookie, code, state, error);
+        String result = identity.finishGitHubLink(linkingCaller(access, request, response), cookie, code, state, error);
         response.setStatus(HttpStatus.FOUND.value());
         response.setHeader(HttpHeaders.LOCATION, "/setup?github=" + result);
+    }
+
+    /**
+     * The access token can expire while the person signs in on GitHub. This top-level navigation does not pass
+     * through the web client's refresh logic, so refresh here. Returns {@code null} without a usable session; the
+     * link service then rejects the callback.
+     */
+    private Authentication.Caller linkingCaller(String access, HttpServletRequest request, HttpServletResponse response) {
+        try {
+            return identity.authenticate(access);
+        } catch (DomainProblem error) {
+            if (!"token_expired".equals(error.code())) {
+                return null;
+            }
+        }
+        try {
+            var session = identity.refresh(SessionCookies.read(request, SessionCookies.REFRESH));
+            sessions.set(response, session);
+            return identity.authenticate(session.accessToken());
+        } catch (DomainProblem error) {
+            return null;
+        }
     }
 
     static void state(HttpServletResponse response, String name, String value, Duration lifetime) {

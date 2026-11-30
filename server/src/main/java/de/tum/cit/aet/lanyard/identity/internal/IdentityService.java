@@ -8,6 +8,7 @@ import java.net.URI;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 
 @Service
@@ -64,16 +65,34 @@ class IdentityService
 
     @Override
     public Session refresh(String refreshToken) {
-        try {
-            if (refreshToken != null) {
-                var tokens = keycloak.refresh(refreshToken);
-                caller(tokens.access());
-                return tokens.session();
-            }
-        } catch (RuntimeException ignored) {
-            // The browser receives the same response for every unusable refresh token.
+        if (refreshToken == null) {
+            throw sessionExpired();
         }
-        throw new DomainProblem(401, "session_expired");
+        Keycloak.Tokens tokens;
+        try {
+            tokens = keycloak.refresh(refreshToken);
+        } catch (HttpClientErrorException error) {
+            // Keycloak rejected the refresh token (invalid_grant): the session has ended.
+            throw sessionExpired();
+        } catch (RestClientException error) {
+            // A timeout or a Keycloak server error says nothing about the session. Keep it for the next attempt.
+            LOG.log(System.Logger.Level.WARNING, "Keycloak token refresh failed: {0}", error.getClass().getSimpleName());
+            throw new DomainProblem(503, "keycloak_unavailable");
+        } catch (RuntimeException error) {
+            // Keycloak answered with tokens that do not validate.
+            throw sessionExpired();
+        }
+        try {
+            caller(tokens.access());
+        } catch (DomainProblem error) {
+            throw sessionExpired();
+        }
+        return tokens.session();
+    }
+
+    private static DomainProblem sessionExpired() {
+        // The browser receives the same response for every unusable refresh token.
+        return new DomainProblem(401, "session_expired");
     }
 
     @Override

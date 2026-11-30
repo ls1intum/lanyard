@@ -53,7 +53,7 @@ class ExpiryIntegrationTest extends ServerIntegration {
         UPSTREAM.owners.add("github-8");
         processWork();
         assertThat(UPSTREAM.calls.stream().filter(call -> call.method().equals("DELETE")
-                && call.uri().equals("/orgs/sandbox/members/github-8"))).isEmpty();
+                && call.uri().equals("/orgs/sandbox/memberships/github-8"))).isEmpty();
         assertThat(sql.sql("SELECT details FROM audit_event WHERE action = 'MEMBERSHIP_ENDED' AND actor_type = 'SYSTEM'")
                 .query(String.class).list()).containsExactly("EXPIRED", "EXPIRED", "EXPIRED");
         EnforcementTestDriver.alerts(context);
@@ -62,6 +62,49 @@ class ExpiryIntegrationTest extends ServerIntegration {
         verify(mail, times(2)).send(message.capture());
         assertThat(message.getAllValues()).anyMatch(item -> item.subject().contains("owner of sandbox"))
                 .anyMatch(item -> item.subject().contains("code of conduct"));
+    }
+
+    @Test
+    void endingOneMembershipKeepsTheInvitationAnotherMembershipReliesOnFr012Fr024() throws Exception {
+        var admin = person("admin", 0, true, false);
+        var member = person("member", 8, false, true);
+        UUID org = linkAndVerify(admin);
+        UUID first = project(org, "First", admin);
+        UUID second = project(org, "Second", admin);
+        processWork();
+        access.appoint(first, member.tumId(), LocalDate.parse("2026-12-01"), admin.caller());
+        access.appoint(second, member.tumId(), LocalDate.parse("2027-03-10"), admin.caller());
+        processWork();
+        var firstTeam = catalog.target(first, de.tum.cit.aet.lanyard.organization.OrganizationCatalog.Role.MAINTAINER)
+                .orElseThrow().team();
+        var secondTeam = catalog.target(second, de.tum.cit.aet.lanyard.organization.OrganizationCatalog.Role.MAINTAINER)
+                .orElseThrow().team();
+        assertThat(UPSTREAM.invitations).hasSize(1);
+        long invitation = UPSTREAM.invitations.keySet().iterator().next();
+        assertThat(UPSTREAM.invitations.get(invitation).path("team_ids").valueStream().map(node -> node.asLong()))
+                .containsExactly(firstTeam.id());
+        var memberships = access.ownMemberships(member.caller());
+        var ending = memberships.stream().filter(item -> item.projectId().equals(first)).findFirst().orElseThrow();
+        var staying = memberships.stream().filter(item -> item.projectId().equals(second)).findFirst().orElseThrow();
+        assertThat(List.of(ending.status(), staying.status())).containsOnly(MembershipStatus.PROVISIONING);
+
+        time(Instant.parse("2026-12-02T12:00:00Z"));
+        AccessTestDriver.expire(context, ending.id());
+        processWork();
+        assertThat(UPSTREAM.calls).noneMatch(call -> call.method().equals("DELETE")
+                && call.uri().equals("/orgs/sandbox/invitations/" + invitation));
+        assertThat(UPSTREAM.invitations).containsKey(invitation);
+        assertThat(UPSTREAM.invitations.get(invitation).path("team_ids").isEmpty()).isTrue();
+        assertThat(countExit()).isZero();
+
+        UPSTREAM.invitations.remove(invitation);
+        UPSTREAM.activeUsers.add("github-8");
+        de.tum.cit.aet.lanyard.provisioning.internal.ProvisioningTestDriver.watch(context);
+        applyOutcomes();
+        assertThat(access.ownMemberships(member.caller()).stream().filter(item -> item.projectId().equals(second))
+                .findFirst().orElseThrow().status()).isEqualTo(MembershipStatus.ACTIVE);
+        assertThat(UPSTREAM.joinedTeams).contains(secondTeam.slug() + "/memberships/github-8")
+                .doesNotContain(firstTeam.slug() + "/memberships/github-8");
     }
 
     @Test
