@@ -25,8 +25,9 @@ class ApiSecurity {
     SecurityFilterChain security(HttpSecurity http) throws Exception {
         return http.csrf(csrf -> csrf.disable()).requestCache(cache -> cache.disable())
                 .headers(head -> head
-                        .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; object-src 'none'; "
-                                + "frame-ancestors 'none'; base-uri 'none'; img-src 'self' https://avatars.githubusercontent.com"))
+                        .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; script-src 'self'; "
+                                + "style-src 'self'; img-src 'self' https://avatars.githubusercontent.com; "
+                                + "object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"))
                         .referrerPolicy(policy -> policy.policy(
                                 org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER)))
                 .authorizeHttpRequests(auth -> auth.anyRequest().permitAll()).build();
@@ -42,6 +43,9 @@ class ApiSecurity {
     private static class ApiSessionFilter extends OncePerRequestFilter {
         private static final System.Logger LOG = System.getLogger(ApiSessionFilter.class.getName());
         private static final Set<String> SAFE = Set.of("GET", "HEAD", "OPTIONS");
+        /** Everything else is the web client's static build, which needs neither a session nor CSRF checks. */
+        private static final RequestMatcher SERVER_ROUTES = paths(WebClientResources.SERVER_ROUTES.stream()
+                .map(route -> "/" + route + "/**").toArray(String[]::new));
         private static final RequestMatcher PUBLIC_GET = paths(
                 "/login", "/login/callback", "/github/callback", "/github/installed",
                 "/actuator/health/**", "/v3/api-docs");
@@ -75,7 +79,8 @@ class ApiSecurity {
         @Override
         protected boolean shouldNotFilter(HttpServletRequest request) {
             String method = request.getMethod();
-            return ("GET".equals(method) || "HEAD".equals(method)) && PUBLIC_GET.matches(request)
+            return !SERVER_ROUTES.matches(request)
+                    || ("GET".equals(method) || "HEAD".equals(method)) && PUBLIC_GET.matches(request)
                     || WEBHOOK.matches(request) || endToEnd && TEST_CLOCK.matches(request);
         }
 

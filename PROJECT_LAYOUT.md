@@ -169,7 +169,7 @@ That is 26 mockup files: 22 routes, three files that are a second state of a rou
 - **Accessibility.** Every screen meets WCAG 2.2 AA in light and dark mode, works with the keyboard alone and on a phone (NFR Accessibility). Where the library's tokens fall short, `styles/app-tokens.css` overrides them; today that is the input border, the muted text colour and the dark header, with the reason next to each value. Each deviation is recorded in an ADR and reported to the library (TEC-8).
 - **Presets.** The presets and the maximum are global configuration only (NFR Configuration, DESIGN DD-38). The organization settings page reads them from `GET /api/access-periods` and shows them read-only, with a note that the platform configuration sets them; org admins cannot change them (PL-7).
 - **Icons.** `<Icon name="…">` with the SVG files of `mockups/assets/icons`. Their paths are Font Awesome Free solid icons, like the library's own icons. Font Awesome Free licenses its icons under CC BY 4.0, which needs an attribution, for example on the About page.
-- **No server-side rendering.** The client is a static build behind the proxy.
+- **No server-side rendering.** The client is a static build that the application server serves from its JAR.
 
 **Tooling.** pnpm 12 with a lockfile and the same pnpm settings as the library repository. Node.js 26, the current LTS, in `.nvmrc` and `engines`. TypeScript 6.0 with `strict` and `noUncheckedIndexedAccess`. ESLint 9 with typescript-eslint `strictTypeChecked` and `stylisticTypeChecked`, the React and React hooks rules, `jsx-a11y` strict, import cycle checks, and the Vitest, Testing Library and TanStack Query rules, taken from the library's `eslint.config.js`; warnings fail the build. stylelint with `stylelint-config-standard`, `stylelint-config-clean-order` and `stylelint-declaration-strict-value`, taken from the library's `stylelint.config.mjs`: colours only from tokens, no hex values outside `styles/app-tokens.css`, no `!important`. Lanyard's own class names (prefixed with the page or component name, as in `mockups/AGENTS.md`) and its `--color-*` and `--space-*` tokens replace the library's `tumaet-ui-` name patterns. Prettier formats. TypeScript 7 and ESLint 10 are out, but typescript-eslint supports TypeScript only below 6.1, and the React and `jsx-a11y` plugins support ESLint only up to 9; the library pins the same versions. Commands: `pnpm dev`, `pnpm build`, `pnpm test`, `pnpm test:e2e`, `pnpm lint`, `pnpm lint:css`, `pnpm typecheck`, `pnpm format:check`, `pnpm generate:api`. The generated folder is formatted by Prettier like the rest and must pass the same lint and type checks.
 
@@ -193,19 +193,19 @@ The first choice of 2026-11-04, `openapi-typescript` with `openapi-fetch` and `o
 deploy/
 ├── compose.yaml       proxy, server, db; only the proxy publishes ports
 ├── compose.test.yaml  the end-to-end stack: server, db, Keycloak, GitHub stubs, controllable clock
-├── proxy/             nginx.conf (TLS, static files, proxying)
+├── proxy/             nginx.conf and production.conf (TLS, rate limits, proxying)
 ├── secrets/           placeholders and a README; real files stay on the VM
 └── backup/            nightly dump script, restore script, restore test procedure
 ```
 
-Images are built from `server/Dockerfile` and `client/Dockerfile`; the client image is nginx with the Vite build and the proxy configuration, so the `proxy` container is that image. nginx serves the client files with a fallback to `index.html` for client routes, forwards `/api`, `/login`, `/github` and `/webhooks` to the server, and limits the metrics path to the AET monitoring host.
+One image is built from the root `Dockerfile`: it builds the web client with Vite, copies the output into the server JAR (`-PwebClientDist`), and runs the application server. The server serves the client files with a fallback to `index.html` for client routes (`WebClientResources`). The `proxy` container is the stock nginx image with the configuration from `deploy/proxy/`; it terminates TLS, rate-limits, and does not forward `/actuator`, `/test` or `/v3`.
 
 **CI (TEC-7).** GitHub Actions builds, tests and lints every change and publishes the container images to the GitHub Container Registry. Deployment onto the VM does not use GitHub Actions or GitHub runners. How a new version reaches the VM (own triggers on own runners, or pull-based) is decided separately; it only needs a versioned image and `docker compose up` (DESIGN section 4).
 
 | Workflow | When | What |
 | --- | --- | --- |
 | `ci.yml` | every pull request and every push to `main` | Server: `./gradlew build` (unit, architecture and integration tests, the OpenAPI check, the check for vulnerable dependencies). Client: `pnpm install --frozen-lockfile`, format check, lint, stylelint, type check, tests, build, the API client drift check (a fresh generation with the React generator must equal `src/api/generated/`). End to end: both images, `compose.test.yaml`, Playwright with axe. Any warning fails |
-| `publish.yml` | after `ci.yml` passed on `main`, and on version tags | Builds the server and client images and pushes them to `ghcr.io/<owner>/lanyard-server` and `ghcr.io/<owner>/lanyard-proxy`, tagged with the commit SHA and, for tags, the version. It logs in with `GITHUB_TOKEN`, needs the permissions `contents: read`, `packages: write`, `attestations: write` and `id-token: write`, and adds an artifact attestation to each image. It can also attach the Compose files to the release (proposed). It deploys nothing |
+| `publish.yml` | after `ci.yml` passed on `main`, and on version tags | Builds the `lanyard` image and pushes it to `ghcr.io/<owner>/lanyard`, tagged with the commit SHA and, for tags, the version. It logs in with `GITHUB_TOKEN`, needs the permissions `contents: read`, `packages: write`, `attestations: write` and `id-token: write`, and adds an artifact attestation to the image. It can also attach the Compose files to the release (proposed). It deploys nothing |
 | `nightly.yml` | once a day | The check for vulnerable dependencies on the latest `main`, so a new advisory shows up without a code change (NFR Maintainability) |
 
 Actions are pinned to commit SHAs, as in the library repository. Renovate opens the update pull requests for Gradle, pnpm, Docker images and Actions (PL-8).

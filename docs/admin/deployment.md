@@ -35,7 +35,7 @@ Give each container read access only to its mounted secret files. PostgreSQL run
 
 ## Start the service
 
-The Docker workflow builds and tests the images in CI. After successful CI on `main` or a version tag, the publishing workflow scans both images and pushes them to the GitHub Container Registry if the scan passes. Use the commit SHA or a version tag to deploy `lanyard-server` and `lanyard-proxy` together.
+The Docker workflow builds and tests the images in CI. After successful CI on `main` or a version tag, the publishing workflow scans the image and pushes it to the GitHub Container Registry if the scan passes. The `lanyard` image contains the application server and the web client. Use the commit SHA or a version tag in `IMAGE_TAG`.
 
 From the repository root on the deployment host, run:
 
@@ -44,7 +44,7 @@ docker compose --env-file deploy/.env -f deploy/compose.yaml pull
 docker compose --env-file deploy/.env -f deploy/compose.yaml up -d --wait
 ```
 
-The proxy redirects port 80 to HTTPS and applies HSTS on port 443. The application server, PostgreSQL, and health endpoints stay on container networks. Use an authorized GHCR account on the deployment host if the images require authentication.
+A stock nginx container redirects port 80 to HTTPS, terminates TLS, applies HSTS and rate limits on port 443, and forwards everything else to the `lanyard` container. Its configuration is in `deploy/proxy/`. The application server, PostgreSQL, and health endpoints stay on container networks. Use an authorized GHCR account on the deployment host if the images require authentication.
 
 ## Check the service
 

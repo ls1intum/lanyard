@@ -28,6 +28,10 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  web:
+    resources:
+      # WebClientResources registers the web client's files with client-route fallback and caching.
+      add-mappings: false
   jackson:
     deserialization:
       fail-on-unknown-properties: true

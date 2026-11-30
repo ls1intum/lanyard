@@ -4,5 +4,3 @@ coverage
 dist
 playwright-report
 test-results
-nginx.conf
-nginx-lanyard.inc

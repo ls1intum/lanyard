@@ -14,6 +14,7 @@ repositories {
 
 val apiGenerator = configurations.create("apiGenerator")
 val generatorJar = providers.gradleProperty("reactGeneratorJar")
+val webClientDist = providers.gradleProperty("webClientDist")
 
 springBoot { mainClass.set("de.tum.cit.aet.lanyard.LanyardApplication") }
 
@@ -95,6 +96,14 @@ tasks.register<Sync>("generateApiClient") {
     description = "Generate the TypeScript client and React Query hooks."
     from(generateReactApiSource)
     into(layout.projectDirectory.dir("../client/src/api/generated"))
+}
+
+tasks.processResources {
+    // The image build passes the web client's Vite output, so one JAR serves the user interface and the API.
+    webClientDist.orNull?.let { dist ->
+        inputs.dir(dist)
+        from(dist) { into("static") }
+    }
 }
 
 tasks.bootJar {

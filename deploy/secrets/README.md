@@ -13,6 +13,6 @@ Create these files beside this README on the deployment host. Spring reads them 
 | `github-app-client-secret` | GitHub App user authorization secret |
 | `github-webhook-secret` | GitHub App webhook signing secret |
 | `mail-password` | SMTP credential |
-| `tls-cert`, `tls-key` | nginx TLS certificate chain and private key |
+| `tls-cert`, `tls-key` | TLS certificate chain and private key for the nginx proxy |
 
 Restrict access on the host. The application server and Flyway migration job run as UID 10001, PostgreSQL as UID 999, and nginx as UID 101. Each process needs read access to its mounted files. PostgreSQL also reads the application and migration passwords when initializing roles. Supply local test values with `deploy/test/prepare.sh`.

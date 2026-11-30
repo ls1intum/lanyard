@@ -43,7 +43,7 @@ A developer clones the repository and starts the whole stack with the documented
 
 ### User Story 2 — Every change is checked and images are published (Priority: P1)
 
-Every pull request and every push to `main` builds, tests and lints both parts. After a green build on `main`, the server and proxy images are published to the GitHub Container Registry with an artifact attestation.
+Every pull request and every push to `main` builds, tests and lints both parts. After a green build on `main`, the `lanyard` image is published to the GitHub Container Registry with an artifact attestation.
 
 **Why this priority**: TEC-7 and NFR Maintainability. Coding agents work against these checks from the first commit.
 
@@ -53,7 +53,7 @@ Every pull request and every push to `main` builds, tests and lints both parts. 
 
 1. **Given** a pull request, **When** CI runs, **Then** it runs the server build (unit, architecture and integration tests, the OpenAPI check, the dependency check), the client checks (format, lint, stylelint, type check, tests, build, API client drift check) and the end-to-end smoke test.
 2. **Given** any warning in any of these steps, **When** CI runs, **Then** the build fails.
-3. **Given** a green build on `main`, **When** `publish.yml` runs, **Then** `lanyard-server` and `lanyard-proxy` are pushed, tagged with the commit SHA, each with an attestation, and nothing is deployed.
+3. **Given** a green build on `main`, **When** `publish.yml` runs, **Then** `lanyard` is pushed, tagged with the commit SHA, with an attestation, and nothing is deployed.
 4. **Given** a new advisory for a dependency, **When** the nightly workflow runs, **Then** it fails without a code change.
 
 ---
@@ -143,7 +143,7 @@ The server build writes `api/openapi.json`. `pnpm generate:api` runs Lanyard's o
 
 **Deployment files and CI**
 
-- **FR-014**: `deploy/compose.yaml` MUST run `proxy` (nginx with the client build), `server` and `db` (PostgreSQL 18); only `proxy` publishes ports, and it forwards `/api`, `/login`, `/github` and `/webhooks` to the server.
+- **FR-014**: `deploy/compose.yaml` MUST run `proxy` (stock nginx for TLS and rate limits), `server` (the `lanyard` image with the application server and the web client build) and `db` (PostgreSQL 18); only `proxy` publishes ports, and it does not forward `/actuator`, `/test` or `/v3`.
 - **FR-015**: `deploy/compose.test.yaml` MUST add a Keycloak container with an imported test realm, GitHub API stubs and a controllable clock, which exists only in the end-to-end profile.
 - **FR-016**: `.github/workflows/` MUST hold `ci.yml`, `publish.yml` and `nightly.yml` as described in PROJECT_LAYOUT.md section 4, with every action pinned to a commit SHA; any warning MUST fail CI.
 - **FR-017**: A Playwright smoke test with axe MUST open the empty page in light mode, dark mode and at phone width, and fail on any violation.
