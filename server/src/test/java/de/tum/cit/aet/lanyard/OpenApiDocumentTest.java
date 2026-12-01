@@ -20,7 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(properties = { "spring.datasource.url=jdbc:h2:mem:openapi", "spring.flyway.enabled=false",
-        "lanyard.server-start.record=false" })
+        "spring.jpa.hibernate.ddl-auto=none", "lanyard.server-start.record=false" })
 @AutoConfigureMockMvc
 @org.springframework.test.context.ActiveProfiles("test")
 class OpenApiDocumentTest {

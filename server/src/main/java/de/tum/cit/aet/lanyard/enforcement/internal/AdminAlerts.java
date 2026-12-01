@@ -12,7 +12,6 @@ import java.time.ZoneId;
 
 import org.springframework.context.event.EventListener;
 import org.springframework.core.annotation.Order;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,14 +21,13 @@ import de.tum.cit.aet.lanyard.identity.UserDirectory;
 import de.tum.cit.aet.lanyard.organization.OrganizationCatalog;
 import de.tum.cit.aet.lanyard.platform.Notifier;
 import de.tum.cit.aet.lanyard.platform.PublicAddress;
-import de.tum.cit.aet.lanyard.platform.SqlTime;
 import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands;
 import de.tum.cit.aet.lanyard.provisioning.ProvisioningEvents;
 
 @Component
 class AdminAlerts {
 
-    private final JdbcClient sql;
+    private final AdminAlertRepository alerts;
 
     private final ProvisioningCommands tasks;
 
@@ -45,9 +43,9 @@ class AdminAlerts {
 
     private final Clock clock;
 
-    AdminAlerts(JdbcClient sql, ProvisioningCommands tasks, OrganizationCatalog organizations, UserDirectory users,
-            AccessWorkflow access, Notifier mail, PublicAddress address, Clock clock) {
-        this.sql = sql;
+    AdminAlerts(AdminAlertRepository alerts, ProvisioningCommands tasks, OrganizationCatalog organizations,
+            UserDirectory users, AccessWorkflow access, Notifier mail, PublicAddress address, Clock clock) {
+        this.alerts = alerts;
         this.tasks = tasks;
         this.organizations = organizations;
         this.users = users;
@@ -104,26 +102,23 @@ class AdminAlerts {
         }
     }
 
-    record Pending(String key, String subject, String body) {
-    }
-
     void deliver() {
-        var pending = sql.sql("SELECT key, subject, body FROM admin_alert WHERE sent_at IS NULL ORDER BY key")
-                .query(Pending.class).list();
+        var pending = alerts.findBySentAtIsNullOrderByKey();
         var admins = users.platformAdminContacts().stream()
                 .map(user -> new Notifier.Recipient(user.name(), user.email())).distinct().toList();
         if (admins.isEmpty()) {
             return;
         }
-        for (Pending alert : pending) {
+        for (AdminAlert alert : pending) {
             mail.send(new Notifier.Message(admins, alert.subject(), alert.body()));
-            sql.sql("UPDATE admin_alert SET sent_at = ? WHERE key = ?")
-                    .params(SqlTime.utc(clock.instant()), alert.key()).update();
+            alert.sent(clock.instant());
+            alerts.save(alert);
         }
     }
 
     private void add(String key, String subject, String body) {
-        sql.sql("INSERT INTO admin_alert(key, subject, body) VALUES (?, ?, ?) ON CONFLICT DO NOTHING")
-                .params(key, subject, body).update();
+        if (!alerts.existsById(key)) {
+            alerts.save(new AdminAlert(key, subject, body));
+        }
     }
 }

@@ -6,7 +6,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 
-/** Converts between {@link java.time.Instant} and PostgreSQL {@code timestamptz} values. */
+/** Converts between {@link java.time.Instant} and PostgreSQL {@code timestamptz} values for SQL test fixtures. */
 public final class SqlTime {
 
     private SqlTime() {

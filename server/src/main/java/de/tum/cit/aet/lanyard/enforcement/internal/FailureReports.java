@@ -9,7 +9,6 @@ import java.util.Locale;
 import java.util.UUID;
 
 import org.slf4j.LoggerFactory;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mail.MailException;
 import org.springframework.stereotype.Component;
 
@@ -18,14 +17,13 @@ import de.tum.cit.aet.lanyard.identity.UserDirectory;
 import de.tum.cit.aet.lanyard.organization.OrganizationCatalog;
 import de.tum.cit.aet.lanyard.platform.Notifier;
 import de.tum.cit.aet.lanyard.platform.PublicAddress;
-import de.tum.cit.aet.lanyard.platform.SqlTime;
 import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands;
 import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Task;
 
 @Component
 class FailureReports {
 
-    private final JdbcClient sql;
+    private final FailureRecipientRepository sentTo;
 
     private final ProvisioningCommands tasks;
 
@@ -41,9 +39,9 @@ class FailureReports {
 
     private final Clock clock;
 
-    FailureReports(JdbcClient sql, ProvisioningCommands tasks, UserDirectory users, AccessWorkflow access,
-            OrganizationCatalog projects, Notifier mail, PublicAddress address, Clock clock) {
-        this.sql = sql;
+    FailureReports(FailureRecipientRepository sentTo, ProvisioningCommands tasks, UserDirectory users,
+            AccessWorkflow access, OrganizationCatalog projects, Notifier mail, PublicAddress address, Clock clock) {
+        this.sentTo = sentTo;
         this.tasks = tasks;
         this.users = users;
         this.access = access;
@@ -71,9 +69,9 @@ class FailureReports {
                 incomplete.add(task.id());
                 continue;
             }
-            var sent = new HashSet<>(
-                    sql.sql("SELECT recipient FROM failure_recipient WHERE task_id = ? AND failed_at = ?")
-                            .params(task.id(), SqlTime.utc(task.outcomeAt())).query(String.class).list());
+            var sent = new HashSet<String>();
+            sentTo.findByIdTaskIdAndIdFailedAt(task.id(), task.outcomeAt())
+                    .forEach(recipient -> sent.add(recipient.recipient()));
             var addresses = new HashSet<String>();
             for (var recipient : recipients) {
                 String email = recipient.email().toLowerCase(Locale.ROOT);
@@ -94,12 +92,7 @@ class FailureReports {
                 int count = report.tasks().size();
                 mail.send(new Notifier.Message(List.of(report.recipient()),
                         count == 1 ? "A GitHub change failed" : count + " GitHub changes failed", body.toString()));
-                report.tasks()
-                        .forEach(task -> sql
-                                .sql("""
-                                        INSERT INTO failure_recipient(task_id, failed_at, recipient) VALUES (?, ?, ?) ON CONFLICT DO NOTHING
-                                        """)
-                                .params(task.id(), SqlTime.utc(task.outcomeAt()), email).update());
+                report.tasks().forEach(task -> sentTo.save(new FailureRecipient(task.id(), task.outcomeAt(), email)));
             }
             catch (MailException error) {
                 report.tasks().forEach(task -> incomplete.add(task.id()));

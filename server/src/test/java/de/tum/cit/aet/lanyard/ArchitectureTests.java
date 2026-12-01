@@ -78,6 +78,16 @@ class ArchitectureTests {
         }
     }
 
+    @Test
+    void modulesUseRepositoriesInsteadOfJdbc() {
+        for (JavaClass source : classes) {
+            for (Dependency dependency : source.getDirectDependenciesFromSelf()) {
+                assertThat(dependency.getTargetClass().getPackageName()).as(dependency.getDescription())
+                        .doesNotStartWith("org.springframework.jdbc");
+            }
+        }
+    }
+
     private static String module(JavaClass type) {
         String name = type.getPackageName();
         return name.startsWith(ROOT + ".") ? name.substring(ROOT.length() + 1).split("\\.")[0] : "";

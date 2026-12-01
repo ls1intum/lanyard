@@ -1,0 +1,38 @@
+package de.tum.cit.aet.lanyard.access.internal;
+
+import static de.tum.cit.aet.lanyard.access.AccessWorkflow.RequestStatus;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import jakarta.persistence.LockModeType;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+
+import de.tum.cit.aet.lanyard.access.internal.AccessGrant.Origin;
+import de.tum.cit.aet.lanyard.access.internal.GrantStore.Grant;
+
+/**
+ * Reads return {@link Grant} projections, not entities: a read after a lock then sees the latest committed row rather
+ * than an entity loaded earlier in the transaction.
+ */
+interface AccessGrantRepository extends JpaRepository<AccessGrant, UUID> {
+
+    Optional<Grant> findGrantById(UUID id);
+
+    Optional<Grant> findGrantByIdAndOrigin(UUID id, Origin origin);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<AccessGrant> findLockedByIdAndOrigin(UUID id, Origin origin);
+
+    boolean existsByUserAndProjectAndStatus(UUID user, UUID project, RequestStatus status);
+
+    List<Grant> findByUserAndOriginOrderByRequestedAtDescIdAsc(UUID user, Origin origin);
+
+    List<Grant> findByProjectAndOriginOrderByRequestedAtAscIdAsc(UUID project, Origin origin);
+
+    List<Grant> findByProjectAndOriginAndStatusOrderByRequestedAtAscIdAsc(UUID project, Origin origin,
+            RequestStatus status);
+}

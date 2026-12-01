@@ -8,10 +8,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.context.event.EventListener;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
-
-import de.tum.cit.aet.lanyard.platform.SqlTime;
 
 /**
  * Records every start of the application server with the version and commit it was built from, so operators can tell
@@ -26,7 +23,7 @@ class ServerStartLog {
 
     private static final System.Logger LOG = System.getLogger(ServerStartLog.class.getName());
 
-    private final JdbcClient sql;
+    private final ServerStartRepository starts;
 
     private final Clock clock;
 
@@ -34,8 +31,8 @@ class ServerStartLog {
 
     private final String commit;
 
-    ServerStartLog(JdbcClient sql, Clock clock, ObjectProvider<BuildProperties> build) {
-        this.sql = sql;
+    ServerStartLog(ServerStartRepository starts, Clock clock, ObjectProvider<BuildProperties> build) {
+        this.starts = starts;
         this.clock = clock;
         BuildProperties properties = build.getIfAvailable();
         this.version = known(properties == null ? null : properties.getVersion());
@@ -49,8 +46,7 @@ class ServerStartLog {
     @EventListener(ApplicationReadyEvent.class)
     void record() {
         Instant now = clock.instant();
-        sql.sql("INSERT INTO server_start (started_at, version, commit_hash) VALUES (?, ?, ?)")
-                .params(SqlTime.utc(now), version, commit).update();
+        starts.save(new ServerStart(now, version, commit));
         LOG.log(System.Logger.Level.INFO, "Lanyard {0} started from commit {1}", version, commit);
     }
 }

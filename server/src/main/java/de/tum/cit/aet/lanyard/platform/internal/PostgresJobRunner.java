@@ -2,34 +2,32 @@ package de.tum.cit.aet.lanyard.platform.internal;
 
 import java.sql.SQLException;
 import java.time.Clock;
+import java.time.Duration;
 
 import javax.sql.DataSource;
 
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import de.tum.cit.aet.lanyard.platform.JobRunner;
-import de.tum.cit.aet.lanyard.platform.SqlTime;
 
 @Component
 class PostgresJobRunner implements JobRunner {
 
     private final DataSource source;
 
-    private final JdbcClient sql;
+    private final JobRunRepository runs;
 
     private final Clock clock;
 
-    PostgresJobRunner(DataSource source, JdbcClient sql, Clock clock) {
+    PostgresJobRunner(DataSource source, JobRunRepository runs, Clock clock) {
         this.source = source;
-        this.sql = sql;
+        this.runs = runs;
         this.clock = clock;
     }
 
     @Override
     public void purgeOldRuns() {
-        sql.sql("DELETE FROM job_run WHERE finished_at < ?")
-                .param(SqlTime.utc(clock.instant().minus(java.time.Duration.ofDays(7)))).update();
+        runs.deleteFinishedBefore(clock.instant().minus(Duration.ofDays(7)));
     }
 
     @Override
@@ -44,8 +42,7 @@ class PostgresJobRunner implements JobRunner {
                     }
                 }
             }
-            long run = sql.sql("INSERT INTO job_run(name, started_at) VALUES (?, ?) RETURNING id")
-                    .params(name, SqlTime.utc(clock.instant())).query(Long.class).single();
+            JobRun run = runs.save(new JobRun(name, clock.instant()));
             boolean success = false;
             try {
                 work.run();
@@ -53,8 +50,8 @@ class PostgresJobRunner implements JobRunner {
                 return true;
             }
             finally {
-                sql.sql("UPDATE job_run SET finished_at = ?, succeeded = ? WHERE id = ?")
-                        .params(SqlTime.utc(clock.instant()), success, run).update();
+                run.finish(clock.instant(), success);
+                runs.save(run);
                 lock.rollback();
             }
         }

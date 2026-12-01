@@ -1,7 +1,7 @@
 # Server
 
 - Java 25, Spring Boot, PostgreSQL 18. Flyway owns the schema.
-- Keep module-owned queries in `internal`. Exchange typed records across modules.
+- Access tables through JPA entities and Spring Data repositories, both package-private in the owning module's `internal` package. Prefer derived queries, then JPQL. Use native SQL only where JPQL cannot express it, such as `INSERT ... ON CONFLICT` or advisory locks, and say why in a comment. Exchange typed records across modules, never entities.
 - Inject `Clock`. Use Europe/Berlin calendar dates for access periods.
 - Keep domain updates and queued GitHub changes in the same transaction. Test state transitions and retries against PostgreSQL.
 - Export contract changes with `./gradlew updateApi`.

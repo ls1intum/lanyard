@@ -3,30 +3,30 @@ package de.tum.cit.aet.lanyard.access.internal;
 import static de.tum.cit.aet.lanyard.access.AccessWorkflow.ConductText;
 import static de.tum.cit.aet.lanyard.access.AccessWorkflow.RequestStatus;
 
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.OffsetDateTime;
 import java.time.Period;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import de.tum.cit.aet.lanyard.access.internal.AccessGrant.Origin;
 import de.tum.cit.aet.lanyard.platform.DomainProblem;
-import de.tum.cit.aet.lanyard.platform.SqlTime;
 
 @Component
 class GrantStore {
 
-    private final JdbcClient sql;
+    private final AccessGrantRepository grants;
+
+    private final ConductAcceptanceRepository acceptances;
 
     private final Clock clock;
 
-    GrantStore(JdbcClient sql, Clock clock) {
-        this.sql = sql;
+    GrantStore(AccessGrantRepository grants, ConductAcceptanceRepository acceptances, Clock clock) {
+        this.grants = grants;
+        this.acceptances = acceptances;
         this.clock = clock;
     }
 
@@ -35,74 +35,50 @@ class GrantStore {
     }
 
     UUID assign(UUID user, UUID project, UUID actor, Instant end, boolean renewal) {
-        UUID id = UUID.randomUUID();
-        var now = SqlTime.utc(clock.instant());
-        sql.sql("""
-                INSERT INTO access_grant (id,user_id,project_id,origin,kind,status,requested_at,decided_at,decided_by,ends_at)
-                VALUES (?,?,?,'ASSIGNED',?,'APPROVED',?,?,?,?)
-                """)
-                .params(id, user, project, renewal ? "RENEW" : "NEW", now, now, actor, SqlTime.utc(end)).update();
-        return id;
+        return grants.save(AccessGrant.assigned(user, project, actor, clock.instant(), end, renewal)).id();
     }
 
     UUID request(UUID user, UUID project, Period duration, ConductText text) {
-        UUID id = UUID.randomUUID();
-        var now = SqlTime.utc(clock.instant());
-        sql.sql("""
-                INSERT INTO access_grant (id,user_id,project_id,origin,kind,status,requested_at,duration)
-                VALUES (?,?,?,'REQUESTED','NEW','PENDING',?,?)
-                """).params(id, user, project, now, duration.toString()).update();
-        sql.sql("INSERT INTO conduct_acceptance(grant_id, accepted_at, source_url, sha256) VALUES (?,?,?,?)")
-                .params(id, now, text.sourceUrl().toString(), text.sha256()).update();
-        return id;
+        Instant now = clock.instant();
+        var grant = grants.save(AccessGrant.requested(user, project, now, duration));
+        acceptances.save(new ConductAcceptance(grant, now, text.sourceUrl().toString(), text.sha256()));
+        return grant.id();
     }
 
     boolean pending(UUID user, UUID project) {
-        return sql.sql("""
-                SELECT EXISTS (SELECT 1 FROM access_grant WHERE user_id = ? AND project_id = ? AND status = 'PENDING')
-                """).params(user, project).query(Boolean.class).single();
+        return grants.existsByUserAndProjectAndStatus(user, project, RequestStatus.PENDING);
     }
 
     Grant get(UUID id) {
-        return sql.sql("SELECT * FROM access_grant WHERE id = ?").param(id).query(GrantStore::map).optional()
-                .orElseThrow(DomainProblem::notFound);
+        return grants.findGrantById(id).orElseThrow(DomainProblem::notFound);
     }
 
     Grant request(UUID id, boolean lock) {
-        return sql.sql("SELECT * FROM access_grant WHERE id = ? AND origin = 'REQUESTED'" + (lock ? " FOR UPDATE" : ""))
-                .param(id).query(GrantStore::map).optional().orElseThrow(DomainProblem::notFound);
+        if (lock) {
+            grants.findLockedByIdAndOrigin(id, Origin.REQUESTED).orElseThrow(DomainProblem::notFound);
+        }
+        return grants.findGrantByIdAndOrigin(id, Origin.REQUESTED).orElseThrow(DomainProblem::notFound);
     }
 
     List<Grant> own(UUID user) {
-        return sql.sql(
-                "SELECT * FROM access_grant WHERE user_id = ? AND origin = 'REQUESTED' ORDER BY requested_at DESC, id")
-                .param(user).query(GrantStore::map).list();
+        return grants.findByUserAndOriginOrderByRequestedAtDescIdAsc(user, Origin.REQUESTED);
     }
 
     List<Grant> review(UUID project, RequestStatus status) {
-        String filter = status == null ? null : status.name();
-        return sql.sql("""
-                SELECT * FROM access_grant WHERE project_id = ? AND origin = 'REQUESTED'
-                    AND (?::text IS NULL OR status = ?)
-                ORDER BY (status = 'PENDING') DESC, requested_at, id
-                """).params(project, filter, filter).query(GrantStore::map).list();
+        var requests = status == null
+                ? grants.findByProjectAndOriginOrderByRequestedAtAscIdAsc(project, Origin.REQUESTED)
+                : grants.findByProjectAndOriginAndStatusOrderByRequestedAtAscIdAsc(project, Origin.REQUESTED, status);
+        // Pending requests first; the sort is stable and keeps the order within each group.
+        return requests.stream().sorted(Comparator.comparing(grant -> grant.status() != RequestStatus.PENDING))
+                .toList();
     }
 
     Instant acceptedAt(UUID id) {
-        return sql.sql("SELECT accepted_at FROM conduct_acceptance WHERE grant_id = ?").param(id)
-                .query(OffsetDateTime.class).single().toInstant();
+        return acceptances.findById(id).orElseThrow().acceptedAt();
     }
 
+    /** The callers run in a transaction, which writes the decision on flush. */
     void decide(UUID id, UUID actor, RequestStatus status, String comment) {
-        sql.sql("UPDATE access_grant SET status = ?, decided_at = ?, decided_by = ?, rejection_comment = ? WHERE id = ?")
-                .params(status.name(), SqlTime.utc(clock.instant()), actor, comment, id).update();
-    }
-
-    private static Grant map(ResultSet row, int index) throws SQLException {
-        String duration = row.getString("duration");
-        return new Grant(row.getObject("id", UUID.class), row.getObject("user_id", UUID.class),
-                row.getObject("project_id", UUID.class), RequestStatus.valueOf(row.getString("status")),
-                SqlTime.instant(row, "requested_at"), SqlTime.instant(row, "decided_at"),
-                row.getString("rejection_comment"), duration == null ? null : Period.parse(duration));
+        grants.findById(id).ifPresent(grant -> grant.decide(status, clock.instant(), actor, comment));
     }
 }

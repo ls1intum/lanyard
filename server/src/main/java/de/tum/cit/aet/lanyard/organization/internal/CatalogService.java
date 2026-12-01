@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
-import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,7 +27,6 @@ import de.tum.cit.aet.lanyard.organization.OrganizationCatalog;
 import de.tum.cit.aet.lanyard.organization.OrganizationEvents;
 import de.tum.cit.aet.lanyard.platform.AuditLog;
 import de.tum.cit.aet.lanyard.platform.DomainProblem;
-import de.tum.cit.aet.lanyard.platform.SqlTime;
 import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands;
 import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.GitHubOrg;
 import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Org;
@@ -48,9 +47,17 @@ class CatalogService implements OrganizationCatalog {
             "Click Install. Lanyard will verify the installation in the background.",
             "Ask your Lanyard platform admin to check the installation status.");
 
-    private final JdbcClient sql;
-
     private final CatalogQueries catalog;
+
+    private final GitHubOrganizationRepository orgs;
+
+    private final CatalogProjectRepository projects;
+
+    private final GitHubResourceRepository resources;
+
+    private final GitHubTeamRepository teams;
+
+    private final GitHubRepositoryRepository repositories;
 
     private final ProvisioningCommands github;
 
@@ -64,11 +71,17 @@ class CatalogService implements OrganizationCatalog {
 
     private final URI installUrl;
 
-    CatalogService(JdbcClient sql, CatalogQueries catalog, ProvisioningCommands github, AuditLog audit, Clock clock,
-            ApplicationEventPublisher events, @Value("${lanyard.github.web-url:https://github.com}") URI githubWeb,
+    CatalogService(CatalogQueries catalog, GitHubOrganizationRepository orgs, CatalogProjectRepository projects,
+            GitHubResourceRepository resources, GitHubTeamRepository teams, GitHubRepositoryRepository repositories,
+            ProvisioningCommands github, AuditLog audit, Clock clock, ApplicationEventPublisher events,
+            @Value("${lanyard.github.web-url:https://github.com}") URI githubWeb,
             @Value("${lanyard.github.app-slug}") String appSlug) {
-        this.sql = sql;
         this.catalog = catalog;
+        this.orgs = orgs;
+        this.projects = projects;
+        this.resources = resources;
+        this.teams = teams;
+        this.repositories = repositories;
         this.github = github;
         this.audit = audit;
         this.clock = clock;
@@ -82,14 +95,15 @@ class CatalogService implements OrganizationCatalog {
 
     @Override
     public List<OrganizationSummary> organizations() {
-        return catalog.orgs().stream()
-                .map(org -> new OrganizationSummary(org.id(), org.login(), org.state(), org.projectCount())).toList();
+        return catalog.orgs().stream().map(
+                org -> new OrganizationSummary(org.id(), org.login(), org.state(), Math.toIntExact(org.projectCount())))
+                .toList();
     }
 
     @Override
     public OrganizationDetails organization(UUID id, boolean details) {
         var org = catalog.org(id);
-        return new OrganizationDetails(id, org.login(), org.state(), org.projectCount(),
+        return new OrganizationDetails(id, org.login(), org.state(), Math.toIntExact(org.projectCount()),
                 details ? org.githubId() : null, details
                         ? new InstallationView(installUrl, org.installationId(), org.checkedAt(), org.problem(),
                                 TUTORIAL)
@@ -104,11 +118,14 @@ class CatalogService implements OrganizationCatalog {
         }
         GitHubOrg resolved = github.resolveOrg(login.strip());
         UUID id = UUID.randomUUID();
-        int inserted = sql.sql("""
-                INSERT INTO github_org(id, github_id, login, state) VALUES (?, ?, ?, 'WAITING_FOR_INSTALLATION')
-                ON CONFLICT (github_id) DO NOTHING
-                """).params(id, resolved.id(), resolved.login()).update();
-        if (inserted == 0) {
+        if (orgs.existsByGithubId(resolved.id())) {
+            throw DomainProblem.conflict("org_already_linked");
+        }
+        try {
+            orgs.saveAndFlush(new GitHubOrganization(id, resolved.id(), resolved.login()));
+        }
+        catch (DataIntegrityViolationException raced) {
+            // A concurrent link of the same organization won the unique github_id.
             throw DomainProblem.conflict("org_already_linked");
         }
         audit.append(new AuditLog.Event(actor, null, "ORG_LINKED", id, null, resolved.login(), null, null, null));
@@ -149,10 +166,8 @@ class CatalogService implements OrganizationCatalog {
                 && org.problem() == problem) {
             return;
         }
-        sql.sql("UPDATE github_org SET installation_id = ?, state = ?, last_check_at = ?, problem = ? WHERE id = ?")
-                .params(installationId, state, SqlTime.utc(clock.instant()), problem == null ? null : problem.name(),
-                        org.id())
-                .update();
+        orgs.findById(org.id()).orElseThrow(DomainProblem::notFound).recordCheck(installationId, problem,
+                clock.instant());
         audit.append(new AuditLog.Event(actor, null, problem == null ? "INSTALLATION_VERIFIED" : "INSTALLATION_FAILED",
                 org.id(), null, org.login(), org.state().name(), state, problem == null ? null : problem.name()));
     }
@@ -170,6 +185,7 @@ class CatalogService implements OrganizationCatalog {
     }
 
     @EventListener
+    @Transactional
     public void rename(ProvisioningEvents.GitHubChanged event) {
         if (!"renamed".equals(event.action())) {
             return;
@@ -177,22 +193,15 @@ class CatalogService implements OrganizationCatalog {
         if ("organization".equals(event.event())) {
             String login = event.body().path("organization").path("login").asString("");
             if (login.matches("[A-Za-z0-9-]{1,39}")) {
-                sql.sql("UPDATE github_org SET login = ? WHERE github_id = ?").params(login, event.orgId()).update();
-                sql.sql("""
-                        UPDATE github_repository r SET full_name = ? || '/' || split_part(r.full_name, '/', 2)
-                        FROM project p JOIN github_org o ON o.id = p.organization_id
-                        WHERE p.id = r.project_id AND o.github_id = ?
-                        """).params(login, event.orgId()).update();
+                orgs.findByGithubId(event.orgId()).ifPresent(org -> org.rename(login));
+                repositories.findInOrganization(event.orgId()).forEach(repository -> repository.renameOwner(login));
             }
         }
         if ("repository".equals(event.event())) {
             var repo = event.body().path("repository");
-            sql.sql("""
-                    UPDATE github_repository r SET full_name = ? FROM project p JOIN github_org o ON o.id = p.organization_id
-                    WHERE p.id = r.project_id AND o.github_id = ? AND r.github_repo_id = ?
-                    """)
-                    .params(repo.required("full_name").asString(), event.orgId(), repo.required("id").asLong())
-                    .update();
+            String fullName = repo.required("full_name").asString();
+            repositories.findInOrganization(event.orgId(), repo.required("id").asLong())
+                    .forEach(repository -> repository.rename(fullName));
         }
     }
 
@@ -239,15 +248,11 @@ class CatalogService implements OrganizationCatalog {
             throw new DomainProblem(conflict ? 409 : 422, plan.errorCode(), detail);
         }
         UUID project = UUID.randomUUID();
-        sql.sql("INSERT INTO project(id, organization_id, name, description, accepts_requests) VALUES (?, ?, ?, ?, ?)")
-                .params(project, id, body.name().strip(), body.description().strip(),
-                        !Boolean.FALSE.equals(body.acceptsRequests()))
-                .update();
-        sql.sql("INSERT INTO github_resource(project_id, parent_team_id) VALUES (?, ?)").params(project, plan.parent())
-                .update();
+        projects.save(new CatalogProject(project, id, body.name().strip(), body.description().strip(),
+                !Boolean.FALSE.equals(body.acceptsRequests())));
+        resources.save(new GitHubResource(project, plan.parent()));
         for (TeamPlan team : plan.preview().teams()) {
-            sql.sql("INSERT INTO github_team(project_id, organization_id, role, name, slug) VALUES (?, ?, ?, ?, ?)")
-                    .params(project, id, team.role().name(), team.name(), team.slug()).update();
+            teams.save(new GitHubTeam(project, id, team.role(), team.name(), team.slug()));
             github.queue(TaskRequests.createTeam(project, githubOrg(id),
                     new Team(null, team.slug(), team.role().name()), team.name(), plan.parent()));
         }
@@ -330,15 +335,14 @@ class CatalogService implements OrganizationCatalog {
     @Override
     public GitHubResourceView resource(UUID id) {
         var project = project(id);
-        Long parent = sql.sql("SELECT parent_team_id FROM github_resource WHERE project_id = ?").param(id)
-                .query(Long.class).optional().orElse(null);
-        var teams = catalog.teams(id).stream()
+        Long parent = resources.findById(id).map(GitHubResource::parentTeamId).orElse(null);
+        var teamViews = catalog.teams(id).stream()
                 .map(team -> new TeamView(team.role(), team.name(), team.slug(), team.githubTeamId(),
                         githubWeb.resolve("/orgs/" + project.organizationLogin() + "/teams/" + team.slug())))
                 .toList();
         var repos = catalog.repos(id).stream().map(repo -> new RepositoryView(repo.id(), repo.fullName(),
                 repo.developersRoleSet() && repo.maintainersRoleSet())).toList();
-        return new GitHubResourceView(project.setupState(), parent, teams, repos);
+        return new GitHubResourceView(project.setupState(), parent, teamViews, repos);
     }
 
     @Override
@@ -359,15 +363,14 @@ class CatalogService implements OrganizationCatalog {
         var removed = current.stream().filter(repo -> !wanted.contains(repo.id()))
                 .map(repo -> new Repo(repo.id(), repo.fullName())).toList();
         if (!preview && (!added.isEmpty() || !removed.isEmpty())) {
-            var teams = catalog.teams(id);
+            var projectTeams = catalog.teams(id);
             for (Repo repo : removed) {
-                sql.sql("DELETE FROM github_repository WHERE project_id = ? AND github_repo_id = ?")
-                        .params(id, repo.id()).update();
-                teams.forEach(team -> queueRole(id, org, team, repo, Type.REMOVE_TEAM_REPO));
+                repositories.deleteById(new GitHubRepository.Key(id, repo.id()));
+                projectTeams.forEach(team -> queueRole(id, org, team, repo, Type.REMOVE_TEAM_REPO));
             }
             for (Repo repo : added) {
                 insertRepo(id, repo);
-                teams.forEach(team -> queueRole(id, org, team, repo, Type.SET_TEAM_REPO_ROLE));
+                projectTeams.forEach(team -> queueRole(id, org, team, repo, Type.SET_TEAM_REPO_ROLE));
             }
             audit.append(new AuditLog.Event(actor, null, "REPOSITORIES_CHANGED", org.id(), id, project.name(),
                     current.stream().map(CatalogQueries.RepositoryRow::fullName).sorted().toList().toString(),
@@ -378,8 +381,7 @@ class CatalogService implements OrganizationCatalog {
     }
 
     private void insertRepo(UUID project, Repo repo) {
-        sql.sql("INSERT INTO github_repository(project_id, github_repo_id, full_name) VALUES (?, ?, ?)")
-                .params(project, repo.id(), repo.fullName()).update();
+        repositories.save(new GitHubRepository(project, repo.id(), repo.fullName()));
     }
 
     private void queueRole(UUID project, CatalogQueries.Organization org, CatalogQueries.TeamRow team, Repo repo,
@@ -394,10 +396,8 @@ class CatalogService implements OrganizationCatalog {
         github.cancelPending(TaskRequests.repoRole(opposite, project, githubOrg, target, repo, permission).dedupeKey());
         UUID task = github.queue(TaskRequests.repoRole(type, project, githubOrg, target, repo, permission));
         if (type == Type.SET_TEAM_REPO_ROLE) {
-            String prefix = team.role() == Role.DEVELOPER ? "developers" : "maintainers";
-            sql.sql("UPDATE github_repository SET " + prefix
-                    + "_role_task_id = ? WHERE project_id = ? AND github_repo_id = ?").params(task, project, repo.id())
-                    .update();
+            repositories.findById(new GitHubRepository.Key(project, repo.id()))
+                    .ifPresent(stored -> stored.roleQueued(team.role(), task));
         }
     }
 
@@ -407,7 +407,7 @@ class CatalogService implements OrganizationCatalog {
         catalog.lockProject(id);
         var project = project(id);
         if (project.acceptsRequests() != accepts) {
-            sql.sql("UPDATE project SET accepts_requests = ? WHERE id = ?").params(accepts, id).update();
+            projects.findById(id).orElseThrow(DomainProblem::notFound).acceptRequests(accepts);
             audit.append(new AuditLog.Event(actor, null, "REQUESTS_SWITCHED", project.organizationId(), id,
                     project.name(), Boolean.toString(project.acceptsRequests()), Boolean.toString(accepts), null));
         }
@@ -446,8 +446,8 @@ class CatalogService implements OrganizationCatalog {
         }
         if (result.outcome() == Outcome.TEAM_CREATED) {
             var role = Role.valueOf(payload.team().role());
-            sql.sql("UPDATE github_team SET github_team_id = ?, slug = ? WHERE project_id = ? AND role = ?")
-                    .params(result.githubTeamId(), result.slug(), project, role.name()).update();
+            teams.findById(new GitHubTeam.Key(project, role))
+                    .ifPresent(team -> team.created(result.githubTeamId(), result.slug()));
             var org = catalog.org(project(project).organizationId());
             var team = new CatalogQueries.TeamRow(role, payload.name(), result.slug(), result.githubTeamId());
             catalog.repos(project).forEach(repo -> queueRole(project, org, team, new Repo(repo.id(), repo.fullName()),
@@ -455,10 +455,9 @@ class CatalogService implements OrganizationCatalog {
             events.publishEvent(new OrganizationEvents.TeamReady(project, role));
         }
         if (result.outcome() == Outcome.ROLE_SET) {
-            String prefix = "DEVELOPER".equals(payload.team().role()) ? "developers" : "maintainers";
-            sql.sql("UPDATE github_repository SET " + prefix
-                    + "_role_set = true WHERE project_id = ? AND github_repo_id = ?" + " AND " + prefix
-                    + "_role_task_id = ?").params(project, payload.repo().id(), task.id()).update();
+            var role = "DEVELOPER".equals(payload.team().role()) ? Role.DEVELOPER : Role.MAINTAINER;
+            repositories.findById(new GitHubRepository.Key(project, payload.repo().id()))
+                    .ifPresent(repo -> repo.roleSet(role, task.id()));
         }
     }
 }

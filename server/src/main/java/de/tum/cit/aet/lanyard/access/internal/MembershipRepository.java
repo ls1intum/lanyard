@@ -1,0 +1,53 @@
+package de.tum.cit.aet.lanyard.access.internal;
+
+import static de.tum.cit.aet.lanyard.access.AccessWorkflow.MembershipStatus;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.data.domain.Limit;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+
+import de.tum.cit.aet.lanyard.access.internal.MembershipStore.Member;
+import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.Role;
+
+/**
+ * Reads return {@link Member} projections, not entities: a read after a lock then sees the latest committed row rather
+ * than an entity loaded earlier in the transaction.
+ */
+interface MembershipRepository extends JpaRepository<Membership, UUID> {
+
+    Optional<Member> findMemberById(UUID id);
+
+    Optional<Member> findByProjectAndUserAndRoleAndStatusNot(UUID project, UUID user, Role role,
+            MembershipStatus status);
+
+    List<Member> findByUserOrderByStartsAtDescIdAsc(UUID user);
+
+    List<Member> findByProjectAndRoleAndStatusNotOrderByIdAsc(UUID project, Role role, MembershipStatus status);
+
+    List<Member> findByProjectAndRoleAndStatusAndEndsAtAfterOrderByUserAscIdAsc(UUID project, Role role,
+            MembershipStatus status, Instant after);
+
+    boolean existsByProjectAndUserAndRoleAndStatusAndEndsAtAfter(UUID project, UUID user, Role role,
+            MembershipStatus status, Instant after);
+
+    boolean existsByOrgAndUserAndStatusNot(UUID org, UUID user, MembershipStatus status);
+
+    List<Member> findByStatusNotAndEndsAtLessThanEqualOrderByEndsAtAscIdAsc(MembershipStatus status, Instant at,
+            Limit limit);
+
+    /** A null project or user matches any. */
+    @Query("""
+            SELECT m FROM Membership m WHERE m.role = :role AND m.status = :status
+                AND m.project = coalesce(:project, m.project) AND m.user = coalesce(:user, m.user)
+            ORDER BY m.user, m.id
+            """)
+    List<Member> findWaiting(Role role, MembershipStatus status, UUID project, UUID user);
+
+    @Query("SELECT count(DISTINCT m.user) FROM Membership m WHERE m.project = :project AND m.status <> :status")
+    long countUsersByProjectAndStatusNot(UUID project, MembershipStatus status);
+}

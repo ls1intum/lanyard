@@ -5,7 +5,7 @@ import java.time.Duration;
 import java.util.Optional;
 
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -13,7 +13,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-import de.tum.cit.aet.lanyard.platform.SqlTime;
 import de.tum.cit.aet.lanyard.provisioning.ProvisioningEvents;
 import de.tum.cit.aet.lanyard.provisioning.internal.github.GitHubFailure;
 
@@ -24,7 +23,7 @@ class WebhookInbox {
 
     private static final int MAX_ATTEMPTS = 5;
 
-    private final JdbcClient sql;
+    private final GitHubDeliveryRepository deliveries;
 
     private final JsonMapper json;
 
@@ -36,9 +35,9 @@ class WebhookInbox {
 
     private final TransactionTemplate transactions;
 
-    WebhookInbox(JdbcClient sql, JsonMapper json, Clock clock, InstallationDirectory installations,
+    WebhookInbox(GitHubDeliveryRepository deliveries, JsonMapper json, Clock clock, InstallationDirectory installations,
             ApplicationEventPublisher events, PlatformTransactionManager transactionManager) {
-        this.sql = sql;
+        this.deliveries = deliveries;
         this.json = json;
         this.clock = clock;
         this.installations = installations;
@@ -47,10 +46,7 @@ class WebhookInbox {
     }
 
     void receive(String id, String event, JsonNode body, byte[] digest) {
-        sql.sql("""
-                INSERT INTO github_delivery(id, received_at, event, body, body_digest) VALUES (?, ?, ?, ?::jsonb, ?)
-                ON CONFLICT DO NOTHING
-                """).params(id, SqlTime.utc(clock.instant()), event, json.writeValueAsString(body), digest).update();
+        deliveries.receive(id, clock.instant(), event, json.writeValueAsString(body), digest);
     }
 
     record Delivery(String id, String event, JsonNode body, int attempts) {
@@ -79,24 +75,19 @@ class WebhookInbox {
     }
 
     private boolean dispatch() {
-        Optional<Delivery> item = sql.sql("""
-                SELECT id, event, body, attempts FROM github_delivery
-                WHERE processed_at IS NULL AND failed_at IS NULL AND (retry_at IS NULL OR retry_at <= ?)
-                ORDER BY received_at, id LIMIT 1 FOR UPDATE SKIP LOCKED
-                """).param(SqlTime.utc(clock.instant())).query((row, index) -> new Delivery(row.getString(1),
-                row.getString(2), json.readTree(row.getString(3)), row.getInt(4))).optional();
+        Optional<GitHubDelivery> item = deliveries.findDue(clock.instant(), Limit.of(1)).stream().findFirst();
         if (item.isEmpty()) {
             return false;
         }
-        Delivery delivery = item.get();
+        GitHubDelivery row = item.get();
+        var delivery = new Delivery(row.id(), row.event(), json.readTree(row.body()), row.attempts());
         try {
             publish(delivery.event(), delivery.body());
         }
         catch (RuntimeException error) {
             throw new DispatchFailure(delivery, error);
         }
-        sql.sql("UPDATE github_delivery SET processed_at = ? WHERE id = ?")
-                .params(SqlTime.utc(clock.instant()), delivery.id()).update();
+        row.processed(clock.instant());
         return true;
     }
 
@@ -108,18 +99,14 @@ class WebhookInbox {
                 && github.retryAt().isAfter(retry)) {
             retry = github.retryAt();
         }
-        sql.sql("""
-                UPDATE github_delivery SET attempts = ?, retry_at = ?, failed_at = ?
-                WHERE id = ? AND attempts = ? AND processed_at IS NULL AND failed_at IS NULL
-                """).params(attempts, SqlTime.utc(retry), attempts < MAX_ATTEMPTS ? null : SqlTime.utc(now),
-                delivery.id(), delivery.attempts()).update();
+        deliveries.recordFailure(delivery.id(), delivery.attempts(), attempts, retry,
+                attempts < MAX_ATTEMPTS ? null : now);
         LOG.log(System.Logger.Level.WARNING, "GitHub delivery processing failed: delivery={0}, attempts={1}, error={2}",
                 delivery.id(), attempts, cause.getClass().getSimpleName());
     }
 
     void purge() {
-        sql.sql("UPDATE github_delivery SET body = NULL WHERE body IS NOT NULL AND coalesce(processed_at, failed_at) < ?")
-                .param(SqlTime.utc(clock.instant().minus(Duration.ofDays(7)))).update();
+        deliveries.purgeBodies(clock.instant().minus(Duration.ofDays(7)));
     }
 
     private void publish(String event, JsonNode body) {
