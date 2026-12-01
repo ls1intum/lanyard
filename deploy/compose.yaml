@@ -27,8 +27,7 @@ services:
     networks: [edge, data]
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/lanyard
-      SPRING_DATASOURCE_USERNAME: lanyard_runtime
-      SPRING_FLYWAY_ENABLED: "false"
+      SPRING_DATASOURCE_USERNAME: lanyard
       LANYARD_PUBLIC_URL: ${LANYARD_PUBLIC_URL:?Set the public HTTPS address}
       LANYARD_KEYCLOAK_ISSUER_URI: ${LANYARD_KEYCLOAK_ISSUER_URI:?Set the Keycloak issuer}
       LANYARD_KEYCLOAK_CLIENT_ID: ${LANYARD_KEYCLOAK_CLIENT_ID:?Set the Keycloak client ID}
@@ -52,24 +51,11 @@ services:
       interval: 10s
       timeout: 4s
       retries: 8
-    depends_on:
-      migrate:
-        condition: service_completed_successfully
-    restart: unless-stopped
-  migrate:
-    image: ghcr.io/ls1intum/lanyard:${IMAGE_TAG:?Set a tested commit SHA or release tag}
-    entrypoint: ["java", "-cp", "/app/lanyard.jar", "de.tum.cit.aet.lanyard.platform.internal.DatabaseMigration"]
-    environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/lanyard
-    secrets: [db-migration-password]
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    tmpfs: ["/tmp:mode=1777"]
-    networks: [data]
+    # The application server applies the Flyway migrations at start, as the same database user.
     depends_on:
       db:
         condition: service_healthy
+    restart: unless-stopped
   db:
     image: postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     user: "999:999"
@@ -80,16 +66,13 @@ services:
     networks: [data]
     environment:
       POSTGRES_DB: lanyard
-      POSTGRES_USER: ${LANYARD_DB_ADMIN_USER:-postgres}
-      POSTGRES_PASSWORD_FILE: /run/secrets/db-admin-password
-    secrets: [db-admin-password, db-password, db-migration-password]
+      POSTGRES_USER: lanyard
+      POSTGRES_PASSWORD_FILE: /run/secrets/db-password
+    secrets: [db-password]
     volumes:
       - database:/var/lib/postgresql
-      - ./postgres/init-roles.sql:/docker-entrypoint-initdb.d/10-lanyard-roles.sql:ro
     healthcheck:
-      test:
-        - CMD-SHELL
-        - PGPASSWORD="$$(cat /run/secrets/db-password)" psql -h 127.0.0.1 -U lanyard_runtime -d lanyard -qtAXc 'SELECT 1'
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "lanyard", "-d", "lanyard"]
       interval: 5s
       timeout: 4s
       retries: 10
@@ -101,12 +84,8 @@ networks:
   data:
     internal: true
 secrets:
-  db-admin-password:
-    file: ./secrets/db-admin-password
   db-password:
     file: ./secrets/db-password
-  db-migration-password:
-    file: ./secrets/db-migration-password
   cookie-signing-key:
     file: ./secrets/cookie-signing-key
   keycloak-client-secret:

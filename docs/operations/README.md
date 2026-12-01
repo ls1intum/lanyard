@@ -8,9 +8,9 @@ Readiness includes PostgreSQL. Run `docker compose -f deploy/compose.yaml logs s
 
 ## Upgrade an existing database
 
-1. Back up the database and stop the application server. Create the new database secret files. If the original Compose file initialized PostgreSQL with `POSTGRES_USER=lanyard`, set `LANYARD_DB_ADMIN_USER=lanyard` and put the previous database password in `db-admin-password`.
-2. Start only `db` with the new Compose file. Run `docker compose --env-file deploy/.env -f deploy/compose.yaml exec -u postgres db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d lanyard -f /docker-entrypoint-initdb.d/10-lanyard-roles.sql'` to create the new roles and transfer the application tables. Run this on the dedicated Lanyard database.
-3. Run `docker compose --env-file deploy/.env -f deploy/compose.yaml run --rm migrate`. Before starting the application server, verify the issuer and `sub` for each previously signed-in account against the authoritative Keycloak identities. Set `user_account.oidc_issuer` and `user_account.oidc_subject` together for each verified row. Leave ambiguous rows unbound and resolve them with the identity provider. Maintainer placeholders that have never signed in bind at their first verified sign-in.
+1. Back up the database and stop the application server. Lanyard connects as the `lanyard` database user with the password in `db-password` and applies the Flyway migrations itself at start.
+2. A database that was initialized with the separate `lanyard_migrator` and `lanyard_runtime` roles (Compose files from 2026-11-28 to 2026-12-01) needs one change first: start only `db`, connect as its administrator, and run `ALTER ROLE lanyard_migrator RENAME TO lanyard; ALTER ROLE lanyard PASSWORD '<db-password>'; DROP OWNED BY lanyard_runtime; DROP ROLE lanyard_runtime;`. The renamed role keeps the ownership of all Lanyard tables.
+3. Before starting the application server, verify the issuer and `sub` for each previously signed-in account against the authoritative Keycloak identities. Set `user_account.oidc_issuer` and `user_account.oidc_subject` together for each verified row. Leave ambiguous rows unbound and resolve them with the identity provider. Maintainer placeholders that have never signed in bind at their first verified sign-in.
 4. Rotate the webhook secret in the GitHub App and update `deploy/secrets/github-webhook-secret` before starting the stack. Rotation invalidates signatures on old deliveries whose identifiers are already gone. Existing browser sessions require a fresh sign-in.
 
 ## Jobs

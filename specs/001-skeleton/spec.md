@@ -132,7 +132,7 @@ The server build writes `api/openapi.json`. `pnpm generate:api` runs Lanyard's o
 - **FR-006**: `Settings` in `platform` MUST read the configuration values of DESIGN.md DD-38 into validated `@ConfigurationProperties` records at start; a missing or invalid value MUST stop the start with a message that names it.
 - **FR-007**: Secrets MUST be read from files under `/run/secrets` through Spring's `configtree:` import, never from environment variables or the image.
 - **FR-008**: The server MUST expose `/actuator/health/liveness` and `/actuator/health/readiness`.
-- **FR-020**: The server build MUST record the Git commit it was built from in `META-INF/build-info.properties` (`build.commit`; the image build passes it as the `GIT_COMMIT` build argument, and `unknown` when none is given). Every start of the application server MUST append a row with the start time, the version (FR-023) and that commit to the table `server_start`, which the runtime database role cannot change or delete. Added on 2026-12-01.
+- **FR-020**: The server build MUST record the Git commit it was built from in `META-INF/build-info.properties` (`build.commit`; the image build passes it as the `GIT_COMMIT` build argument, and `unknown` when none is given). Every start of the application server MUST append a row with the start time, the version (FR-023) and that commit to the table `server_start`. Added on 2026-12-01.
 - **FR-009**: An integration test MUST write the OpenAPI description to `api/openapi.json` (`./gradlew updateApi`), and the build MUST fail when the checked-in file differs.
 
 **Client**

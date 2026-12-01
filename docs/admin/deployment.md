@@ -29,9 +29,9 @@ Create `deploy/.env` with these values:
 | `LANYARD_MAIL_FROM` | Sender address for failure alerts |
 | `LANYARD_MAIL_USERNAME` | Relay username if required |
 
-Place credentials in `deploy/secrets/`. Create separate passwords in `db-admin-password`, `db-migration-password`, and `db-password` for PostgreSQL administration, schema migrations, and application access. Also create `cookie-signing-key`, `keycloak-client-secret`, `github-app-private-key`, `github-app-client-secret`, `github-webhook-secret`, `mail-password`, `tls-cert`, and `tls-key`. Use a cookie-signing key of at least 32 random bytes.
+Place credentials in `deploy/secrets/`. Create `db-password` for the `lanyard` database user, which owns the schema; the application server applies the Flyway migrations with it at start. Also create `cookie-signing-key`, `keycloak-client-secret`, `github-app-private-key`, `github-app-client-secret`, `github-webhook-secret`, `mail-password`, `tls-cert`, and `tls-key`. Use a cookie-signing key of at least 32 random bytes.
 
-Give each container read access only to its mounted secret files. PostgreSQL runs as UID 999, the application server and migration job run as UID 10001, and nginx runs as UID 101. The TLS private key must be readable by UID 101. The migration job exits after applying the schema changes, then the application server starts with its own database credentials.
+Give each container read access only to its mounted secret files. PostgreSQL runs as UID 999, the application server runs as UID 10001, and nginx runs as UID 101. The TLS private key must be readable by UID 101.
 
 ## Start the service
 
