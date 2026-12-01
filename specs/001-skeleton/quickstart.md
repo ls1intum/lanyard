@@ -41,9 +41,9 @@ The last command needs the placeholder secret files of `deploy/secrets/README.md
 ## Scenario 4 — CI and images (US2)
 
 1. Open a pull request that adds an unused variable in the client. **Expect**: `pnpm lint` fails CI.
-2. Fix the warning and wait for CI and the image scan while the pull request is open. **Expect** the tested image at `ghcr.io/ls1intum/lanyard:pr-<number>`.
-3. Merge the clean pull request. **Expect** `ghcr.io/ls1intum/lanyard:main` and `ghcr.io/ls1intum/lanyard:<sha>` to point to the same image with an attestation (`gh attestation verify`).
-4. Publish a stable version, then publish an older stable version and a prerelease. **Expect** each version to have a version and full SHA tag. `latest` continues to point to the highest stable version.
+2. Fix the warning in a same-repository pull request from an author other than Dependabot. **Expect** the shared workflow to publish `ghcr.io/ls1intum/lanyard:pr-<number>` in the same CI run. For a fork or Dependabot pull request, expect the checks to run and the publisher to be skipped.
+3. Merge the clean pull request. **Expect** the `main`, `latest` and full commit SHA tags to point to the same multi-platform image with an attestation (`gh attestation verify`).
+4. Publish a stable version and a prerelease at their matching commits. **Expect** each version to have an exact version tag, a full SHA tag, an image attestation, and an attested JAR with checksums on its GitHub release. `latest` still follows `main`.
 
 ## Scenario 5 — Test stack (US4)
 

@@ -35,20 +35,22 @@ Give each container read access only to its mounted secret files. PostgreSQL run
 
 ## Start the service
 
-The `lanyard` image in the GitHub Container Registry contains the application server and the web client. After successful CI and an image scan, the publishing workflow applies these tags.
+The `lanyard` image in the GitHub Container Registry contains the application server and web client. After the CI checks and OSV dependency scan pass, the shared organization workflow builds from the CI commit and publishes native `linux/amd64` and `linux/arm64` images in the same run.
 
 | Build | Image tags |
 | --- | --- |
-| Current, open pull request | `pr-<number>` |
-| `main` | `main` and full commit SHA |
-| Stable release | `vX.Y.Z` and full commit SHA. `latest` points to the highest published stable version. |
+| Same-repository pull request from an author other than Dependabot | `pr-<number>` |
+| `main` | `main`, `latest` and full commit SHA |
+| Stable release | `vX.Y.Z` and full commit SHA |
 | Prerelease | Version tag such as `vX.Y.Z-rc.1` and full commit SHA |
+
+Fork and Dependabot pull requests run the CI checks with a read-only token and skip image publication.
 
 Set `IMAGE_TAG` to a verified release tag or full commit SHA for production.
 
-To release, set the new version in `server/build.gradle.kts`, `client/package.json` and `docs/package.json` (the server build fails while they differ), merge, and push the tag `v<version>` on that commit. The publishing workflow refuses a tag that does not match `server/build.gradle.kts`.
+To release, set the new version in `server/build.gradle.kts`, `client/package.json` and `docs/package.json` (the server build fails while they differ), merge, and push the tag `v<version>` on that commit. CI rejects a tag that differs from `server/build.gradle.kts`.
 
-Each GitHub release of a version tag also carries `lanyard-<version>.jar`, the same executable JAR that the image runs, with the web client inside, and a `SHA256SUMS` file. It needs Java 25 and the same configuration and secret files as the container. Check its provenance with `gh attestation verify lanyard-<version>.jar --repo ls1intum/lanyard`. The Compose setup uses the image, not the JAR.
+Each GitHub release carries the standalone `lanyard-<version>.jar` built from the tagged commit, with the web client inside, and a `SHA256SUMS` file. The JAR needs Java 25 and the same configuration and secret files as the container. Check its provenance with `gh attestation verify lanyard-<version>.jar --repo ls1intum/lanyard`. Compose runs the container image.
 
 From the repository root on the deployment host, run:
 

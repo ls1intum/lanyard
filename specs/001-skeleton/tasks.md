@@ -61,8 +61,8 @@
 
 ## Phase 6: US2 — CI
 
-- [ ] T023 [US2] Write `.github/workflows/ci.yml` (server build, web client checks, drift check, end-to-end smoke, export the tested pull request image), actions pinned to SHAs
-- [ ] T024 [P] [US2] Write `.github/workflows/publish-preview.yml` and `.github/workflows/publish.yml` (scan and publish pull request, main, and version images to GHCR, with tags, attestations, and permissions as in PROJECT_LAYOUT.md section 4)
+- [ ] T023 [US2] Write `.github/workflows/ci.yml` (server build, web client checks, drift check, OSV scan and end-to-end smoke). Call the pinned shared Docker workflow from the same run after the checks pass for eligible builds.
+- [ ] T024 [P] [US2] Write `.github/workflows/publish.yml` to attest main and version-tag images and attach versioned JARs, as described in PROJECT_LAYOUT.md section 4.
 - [ ] T025 [P] [US2] Write `.github/workflows/nightly.yml` (dependency check on `main`)
 - [ ] T026 [US2] Write `client/e2e/smoke.spec.ts` (empty page, axe in light, dark and 390 px)
 
@@ -79,7 +79,7 @@
 ## Phase 8: Polish
 
 - [ ] T030 Run [quickstart.md](quickstart.md) end to end
-- [ ] T031 Push, check that CI is green and that both images are published with attestations
+- [ ] T031 Push, check that CI is green, and verify preview tags, main and version image attestations, and versioned JAR attachments.
 
 ---
 
