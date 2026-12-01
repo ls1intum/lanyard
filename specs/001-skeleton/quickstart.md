@@ -41,7 +41,9 @@ The last command needs the placeholder secret files of `deploy/secrets/README.md
 ## Scenario 4 — CI and images (US2)
 
 1. Open a pull request that adds an unused variable in the client. **Expect**: `pnpm lint` fails CI.
-2. Merge a clean pull request. **Expect**: `ghcr.io/ls1intum/lanyard:<sha>` exists with an attestation (`gh attestation verify`).
+2. Fix the warning and wait for CI and the image scan while the pull request is open. **Expect** the tested image at `ghcr.io/ls1intum/lanyard:pr-<number>`.
+3. Merge the clean pull request. **Expect** `ghcr.io/ls1intum/lanyard:main` and `ghcr.io/ls1intum/lanyard:<sha>` to point to the same image with an attestation (`gh attestation verify`).
+4. Publish a stable version, then publish an older stable version and a prerelease. **Expect** each version to have a version and full SHA tag. `latest` continues to point to the highest stable version.
 
 ## Scenario 5 — Test stack (US4)
 

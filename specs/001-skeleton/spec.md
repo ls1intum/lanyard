@@ -43,18 +43,20 @@ A developer clones the repository and starts the whole stack with the documented
 
 ### User Story 2 — Every change is checked and images are published (Priority: P1)
 
-Every pull request and every push to `main` builds, tests and lints both parts. After a green build on `main`, the `lanyard` image is published to the GitHub Container Registry with an artifact attestation.
+Every pull request and every push to `main` or a version tag builds, tests and lints the application server and web client. The publishing workflow scans and publishes eligible `lanyard` images to the GitHub Container Registry. Images from `main` and version tags carry an artifact attestation.
 
 **Why this priority**: TEC-7 and NFR Maintainability. Coding agents work against these checks from the first commit.
 
-**Independent Test**: Open a pull request with a lint warning and see it fail; merge a clean one and see two new images.
+**Independent Test**: Open a pull request with a lint warning and see CI fail. Fix the warning and check the preview image, then merge and check the `main` image.
 
 **Acceptance Scenarios**:
 
 1. **Given** a pull request, **When** CI runs, **Then** it runs the server build (unit, architecture and integration tests, the OpenAPI check, the dependency check), the client checks (format, lint, stylelint, type check, tests, build, API client drift check) and the end-to-end smoke test.
 2. **Given** any warning in any of these steps, **When** CI runs, **Then** the build fails.
-3. **Given** a green build on `main`, **When** `publish.yml` runs, **Then** `lanyard` is pushed, tagged with the commit SHA, with an attestation, and nothing is deployed.
+3. **Given** a green build on `main`, **When** the image passes its scan, **Then** `publish.yml` pushes it as `main` and the full commit SHA with an attestation. Deployment remains separate.
 4. **Given** a new advisory for a dependency, **When** the nightly workflow runs, **Then** it fails without a code change.
+5. **Given** a successful CI run for a verified current, open pull request, **When** the tested image passes its scan, **Then** `publish-preview.yml` pushes it as `pr-<number>`.
+6. **Given** a successful CI run for a version tag, **When** the image passes its scan, **Then** `publish.yml` pushes it under the version tag and the full commit SHA with an attestation. `latest` points to the highest published stable version.
 
 ---
 
@@ -153,8 +155,8 @@ The server build writes `api/openapi.json`. `pnpm generate:api` runs Lanyard's o
 
 - **FR-018**: The repository MUST contain `AGENTS.md` at the root, in `server/` and in `client/`, a root `CLAUDE.md` that only holds `@AGENTS.md`, the skills `add-endpoint`, `add-migration` and `add-page`, and `docs/adr/0001-decisions-before-the-first-commit.md`.
 - **FR-021**: `./gradlew build` MUST fail on server code that Spotless would format differently (Eclipse formatter as in ls1intum/Artemis, 120 columns, no wildcard imports) or that breaks the Checkstyle rules in `server/config/checkstyle/` (braces, modifier order, Javadoc on the public top-level types of each module's API package). Added on 2026-12-01.
-- **FR-022**: For a version tag `vX.Y.Z`, `publish.yml` MUST attach the executable JAR that the published image runs, as `lanyard-X.Y.Z.jar` with a `SHA256SUMS` file and a build attestation, to the GitHub release of that tag, creating the release if it does not exist. Added on 2026-12-01.
-- **FR-023**: `version` in `server/build.gradle.kts` MUST be the one Lanyard version. It MUST reach `build-info.properties` and the OpenAPI description; `./gradlew build` MUST fail when `client/package.json` or `docs/package.json` names another version; `publish.yml` MUST refuse a release tag `vX.Y.Z` that differs from it; and the web client footer MUST show it with the short commit, linked to the commit on GitHub. Added on 2026-12-01.
+- **FR-022**: For a stable or prerelease version tag, `publish.yml` MUST attach the executable JAR that the published image runs, as `lanyard-<version>.jar` with a `SHA256SUMS` file and a build attestation, to the GitHub release of that tag, creating the release if needed. Added on 2026-12-01.
+- **FR-023**: `version` in `server/build.gradle.kts` MUST be the one Lanyard version. It MUST reach `build-info.properties` and the OpenAPI description. `./gradlew build` MUST fail when `client/package.json` or `docs/package.json` names another version. `publish.yml` MUST require the same version in stable and prerelease tags. The web client footer MUST show it with the short commit, linked to the commit on GitHub. Added on 2026-12-01.
 - **FR-019**: A Renovate configuration MUST open update pull requests for Gradle, pnpm, Docker images and Actions.
 
 ### Key Entities
