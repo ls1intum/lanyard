@@ -6,7 +6,7 @@
 
 ## Summary
 
-The server runs the Keycloak sign-in itself and keeps no session: the Keycloak access token and refresh token live in `HttpOnly` cookies, and Spring Security validates the access token on every request as a resource server that reads the token from the cookie. Identity owns users and linked accounts. The GitHub link uses the Lanyard GitHub App's user authorization flow, reads `GET /user` once and revokes the token. `GET /api/me` combines Identity's profile with the roles from Access. Platform Services gets its `AuditLog`.
+The application server runs the Keycloak sign-in and stores the access and refresh tokens in `HttpOnly` cookies. Identity validates the access token and its account binding when a request uses the access cookie. Spring Security enforces the request rules without an HTTP session and supplies the validated caller to controllers. Identity owns users and linked accounts. The GitHub link uses the Lanyard GitHub App's user authorization flow, reads `GET /user` once and revokes the token. `GET /api/me` combines Identity's profile with the roles from Access. Platform Services gets its `AuditLog`.
 
 ---
 
@@ -15,7 +15,7 @@ The server runs the Keycloak sign-in itself and keeps no session: the Keycloak a
 **Language/Version**: Java 25, TypeScript 6.0
 
 **Primary Dependencies**:
-- Server: Spring Security 7 (resource server with JWT, OAuth2 client classes for the code exchange, CSRF), Spring `RestClient`, Nimbus JOSE + JWT (comes with Spring Security)
+- Application server uses Spring Security 7 for request authorization and JWT decoding, Spring `RestClient` for token exchanges, and a signed CSRF token bound to the access cookie (FR-008).
 - Client: React Router 8 (route guard), TanStack Query 5 (`GET /api/me` is the session), the generated API client
 
 **Storage**: PostgreSQL 18; tables `user_account`, `linked_account`, `audit_event`
@@ -55,15 +55,12 @@ specs/002-tum-sign-in-github-link/
 ```text
 server/src/main/java/de/tum/cit/aet/lanyard/
 ├── webapi/
-│   ├── internal/security/
-│   │   ├── SecurityConfig.java              NEW  resource server, cookie token resolver, CSRF, CSP, public paths
-│   │   ├── CookieBearerTokenResolver.java   NEW  reads the access-token cookie
-│   │   ├── TokenCookies.java                NEW  writes and clears the two cookies
-│   │   └── ProblemDetailsHandler.java       NEW  problem+json with a stable code
-│   ├── LoginController.java                 NEW  GET /login, GET /login/callback
-│   ├── SessionController.java               NEW  POST /api/session/refresh, DELETE /api/session
-│   ├── MeController.java                    NEW  GET /api/me, PUT /api/me/picture-confirmation
-│   └── GitHubLinkController.java            NEW  POST /api/me/github/link, GET /github/callback
+│   └── internal/
+│       ├── ApiSecurity.java                 security filter chain, cookie authentication, CSRF and CSP
+│       ├── SessionCookies.java              reads, signs, writes and clears session cookies
+│       ├── ApiErrors.java                   problem+json with a stable code
+│       ├── SessionController.java           sign-in, callbacks, session refresh and sign-out
+│       └── MeController.java                profile, start GitHub link and confirm picture
 ├── identity/
 │   ├── Authentication.java                  NEW  current user, token claims, isPlatformAdmin()
 │   ├── UserDirectory.java                   NEW  find users, find by TUM ID, create placeholder (used by 004)
@@ -114,7 +111,7 @@ client/src/
 4. `SignedStateCookie`: HMAC-SHA256 over the JSON payload with `cookie-signing-key`; 10-minute expiry; `SameSite=Lax`; path `/login` for Keycloak, `/github` for GitHub.
 5. `KeycloakSignIn`: authorization URL with `state`, nonce and PKCE (S256); code exchange as a confidential client; ID token check (nonce); refresh; end-session URL.
 6. `LoginController`: `GET /login` sets the state cookie and redirects; `GET /login/callback` checks it, exchanges the code, calls `SignInService`, sets the token cookies, redirects to `returnTo`.
-7. `SecurityConfig`: resource server with `CookieBearerTokenResolver`, JWT validation (issuer, audience); public paths (`/login/**`, `/github/callback`, later the public lists); CSRF with a cookie token repository readable by the client; content security policy; `401` with `token_expired` when the JWT's `exp` has passed.
+7. `ApiSecurity` configures the stateless Spring Security filter chain and the public routes. Its cookie filter validates the signed CSRF cookie and header before authenticating writes. It passes the verified caller to Spring Security and returns `401 token_expired` for expired access tokens, including on public catalog reads. Refresh and sign-out validate CSRF and use the refresh cookie after access expires (FR-006 to FR-009).
 8. `SessionController`: refresh and sign-out.
 
 ### Phase C — GitHub link and picture
@@ -126,7 +123,7 @@ client/src/
 
 ### Phase D — Client
 
-13. `fetcher.ts`: CSRF header from the `XSRF-TOKEN` cookie; single in-flight refresh; retry once.
+13. `fetcher.ts` sends `X-CSRF-TOKEN` from the `__Host-lanyard_csrf` cookie, performs a single in-flight refresh, and retries once.
 14. `useSession` and `RequireSignIn`; header states.
 15. `LandingPage` and `SetupPage` from the mockups, with the GitHub picture from `https://avatars.githubusercontent.com/u/<id>`.
 

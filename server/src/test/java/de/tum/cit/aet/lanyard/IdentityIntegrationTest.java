@@ -3,23 +3,28 @@ package de.tum.cit.aet.lanyard;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.handler;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 import jakarta.servlet.http.Cookie;
 
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
-import org.springframework.web.bind.annotation.RequestAttribute;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -30,26 +35,67 @@ import de.tum.cit.aet.lanyard.identity.UserDirectory;
 class IdentityIntegrationTest extends ServerIntegration {
 
     @Test
-    void protectedApiHandlersRequireACaller() {
+    void protectedApiHandlersReceiveACallerAndRejectAnonymousRequests() throws Exception {
         var routes = context.getBean("requestMappingHandlerMapping", RequestMappingHandlerMapping.class);
         var publicReads = Set.of("/api/organizations", "/api/organizations/{id}", "/api/organizations/{id}/projects",
                 "/api/projects", "/api/projects/{id}");
-        routes.getHandlerMethods().forEach((route, handler) -> {
+        var safeMethods = Set.of(RequestMethod.GET, RequestMethod.HEAD, RequestMethod.OPTIONS);
+        String exampleId = UUID.randomUUID().toString();
+        for (var entry : routes.getHandlerMethods().entrySet()) {
+            var route = entry.getKey();
             for (String path : route.getPatternValues()) {
+                if (!path.startsWith("/api/")) {
+                    continue;
+                }
                 Set<RequestMethod> methods = route.getMethodsCondition().getMethods();
-                boolean publicRead = methods.equals(Set.of(RequestMethod.GET)) && publicReads.contains(path);
-                boolean session = path.equals("/api/session/refresh") && methods.equals(Set.of(RequestMethod.POST))
-                        || path.equals("/api/session") && methods.equals(Set.of(RequestMethod.DELETE));
-                if (path.startsWith("/api/") && !publicRead && !session) {
-                    assertThat(handler.getMethodParameters()).as("Caller required for %s", route)
-                            .anyMatch(parameter -> {
-                                var attribute = parameter.getParameterAnnotation(RequestAttribute.class);
-                                return parameter.getParameterType() == Caller.class && attribute != null
-                                        && attribute.required();
-                            });
+                assertThat(methods).as("Explicit HTTP method for %s", path).isNotEmpty();
+                for (RequestMethod method : methods) {
+                    boolean publicRead = safeMethods.contains(method) && publicReads.contains(path);
+                    boolean session = path.equals("/api/session/refresh") && method == RequestMethod.POST
+                            || path.equals("/api/session") && method == RequestMethod.DELETE;
+                    if (publicRead || session) {
+                        continue;
+                    }
+                    assertThat(entry.getValue().getMethodParameters()).as("Caller required for %s", route)
+                            .anyMatch(parameter -> parameter.getParameterType() == Caller.class
+                                    && parameter.hasParameterAnnotation(AuthenticationPrincipal.class));
+                    boolean safe = safeMethods.contains(method);
+                    mvc.perform(request(HttpMethod.valueOf(method.name()), path.replaceAll("\\{[^}]+}", exampleId)))
+                            .andExpect(safe ? status().isUnauthorized() : status().isForbidden())
+                            .andExpect(jsonPath("$.code").value(safe ? "not_signed_in" : "csrf"));
                 }
             }
-        });
+        }
+    }
+
+    @Test
+    void fr006PublicCatalogReadsAllowAnonymousCallersAndRecognizeExpiredSessions() throws Exception {
+        var person = person("student", 0, false, false);
+        mvc.perform(get("/api/projects")).andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                .andExpect(cookie().doesNotExist(CSRF_COOKIE));
+        mvc.perform(get("/api/projects").cookie(new Cookie(ACCESS_COOKIE, "invalid"))).andExpect(status().isOk())
+                .andExpect(cookie().doesNotExist(CSRF_COOKIE));
+        mvc.perform(get("/api/projects")
+                .cookie(token(person.tumId(), false, NOW.minusSeconds(1), "lanyard", UPSTREAM.issuer())))
+                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("token_expired"));
+        mvc.perform(head("/api/projects").cookie(person.cookie(), new Cookie(CSRF_COOKIE, "invalid")))
+                .andExpect(status().isOk()).andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                .andExpect(cookie().value(CSRF_COOKIE, csrfCookie(person.cookie()).getValue()));
+    }
+
+    @Test
+    void fr008RejectsDuplicateCookiesAndRequiresTheCsrfHeader() throws Exception {
+        var person = person("student", 0, false, false);
+        var csrf = csrfCookie(person.cookie());
+        mvc.perform(get("/api/me").cookie(person.cookie(), new Cookie(ACCESS_COOKIE, "duplicate")))
+                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("not_signed_in"));
+        mvc.perform(signed(put("/api/me/picture-confirmation"), person.cookie(), csrf)
+                .cookie(new Cookie(CSRF_COOKIE, "duplicate"))).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("csrf"));
+        mvc.perform(
+                put("/api/me/picture-confirmation").cookie(person.cookie(), csrf).formField("_csrf", csrf.getValue()))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("csrf"));
     }
 
     @Test

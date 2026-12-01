@@ -1,5 +1,9 @@
 package de.tum.cit.aet.lanyard.webapi.internal;
 
+import static org.springframework.security.web.util.matcher.RequestMatchers.allOf;
+import static org.springframework.security.web.util.matcher.RequestMatchers.anyOf;
+import static org.springframework.security.web.util.matcher.RequestMatchers.not;
+
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.Set;
@@ -11,12 +15,17 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.annotation.Order;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.authority.AuthorityUtils;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
+import org.springframework.security.web.authentication.preauth.PreAuthenticatedAuthenticationToken;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
@@ -31,50 +40,64 @@ import de.tum.cit.aet.lanyard.platform.DomainProblem;
 @Configuration
 class ApiSecurity {
 
+    private static final PathPatternRequestMatcher.Builder PATH = PathPatternRequestMatcher.withDefaults();
+
+    /** Everything else is the web client's static build, which needs neither a session nor CSRF checks. */
+    private static final RequestMatcher SERVER_ROUTES = paths(
+            WebClientResources.SERVER_ROUTES.stream().map(route -> "/" + route + "/**").toArray(String[]::new));
+
+    private static final Set<String> SAFE_METHODS = Set.of("GET", "HEAD", "OPTIONS");
+
+    private static final RequestMatcher SAFE = request -> SAFE_METHODS.contains(request.getMethod());
+
+    private static final RequestMatcher PUBLIC_GET = allOf(
+            request -> "GET".equals(request.getMethod()) || "HEAD".equals(request.getMethod()), paths("/login",
+                    "/login/callback", "/github/callback", "/github/installed", "/actuator/health/**", "/v3/api-docs"));
+
+    private static final RequestMatcher PUBLIC_READS = allOf(SAFE,
+            paths("/api/organizations", "/api/organizations/{id:[0-9a-fA-F-]+}",
+                    "/api/organizations/{id:[0-9a-fA-F-]+}/projects", "/api/projects",
+                    "/api/projects/{id:[0-9a-fA-F-]+}"));
+
+    private static final RequestMatcher WEBHOOK = PATH.matcher(HttpMethod.POST, "/webhooks/github");
+
+    private static final RequestMatcher TEST_CLOCK = PATH.matcher(HttpMethod.POST, "/test/clock");
+
+    private static final RequestMatcher REFRESH_OR_SIGN_OUT = anyOf(
+            PATH.matcher(HttpMethod.POST, "/api/session/refresh"), PATH.matcher(HttpMethod.DELETE, "/api/session"));
+
     @Bean
-    SecurityFilterChain security(HttpSecurity http) throws Exception {
+    SecurityFilterChain security(HttpSecurity http, Authentication authentication, SessionCookies sessions,
+            JsonMapper json, Environment environment) throws Exception {
+        RequestMatcher publicRoutes = anyOf(PUBLIC_GET, WEBHOOK);
+        if (environment.acceptsProfiles(Profiles.of("e2e"))) {
+            publicRoutes = anyOf(publicRoutes, TEST_CLOCK);
+        }
+        RequestMatcher sessionRequests = allOf(SERVER_ROUTES, not(publicRoutes));
         return http.csrf(csrf -> csrf.disable()).requestCache(cache -> cache.disable())
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .headers(head -> head
                         .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; script-src 'self'; "
                                 + "style-src 'self'; img-src 'self' https://avatars.githubusercontent.com; "
                                 + "object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"))
                         .referrerPolicy(policy -> policy.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER)))
-                .authorizeHttpRequests(auth -> auth.anyRequest().permitAll()).build();
+                .addFilterBefore(new ApiSessionFilter(authentication, sessions, json, sessionRequests),
+                        AnonymousAuthenticationFilter.class)
+                .exceptionHandling(errors -> errors.authenticationEntryPoint(
+                        (request, response, error) -> ApiErrors.write(response, json, 401, "not_signed_in")))
+                .authorizeHttpRequests(
+                        auth -> auth.requestMatchers(not(sessionRequests), PUBLIC_READS, REFRESH_OR_SIGN_OUT)
+                                .permitAll().anyRequest().authenticated())
+                .build();
     }
 
-    @Bean
-    @Order(0)
-    OncePerRequestFilter sessionFilter(Authentication authentication, SessionCookies sessions, JsonMapper json,
-            Environment environment) {
-        return new ApiSessionFilter(authentication, sessions, json, environment.acceptsProfiles(Profiles.of("e2e")));
+    private static RequestMatcher paths(String... patterns) {
+        return anyOf(Arrays.stream(patterns).map(PATH::matcher).toArray(RequestMatcher[]::new));
     }
 
     private static class ApiSessionFilter extends OncePerRequestFilter {
 
         private static final System.Logger LOG = System.getLogger(ApiSessionFilter.class.getName());
-
-        private static final Set<String> SAFE = Set.of("GET", "HEAD", "OPTIONS");
-
-        /** Everything else is the web client's static build, which needs neither a session nor CSRF checks. */
-        private static final RequestMatcher SERVER_ROUTES = paths(
-                WebClientResources.SERVER_ROUTES.stream().map(route -> "/" + route + "/**").toArray(String[]::new));
-
-        private static final RequestMatcher PUBLIC_GET = paths("/login", "/login/callback", "/github/callback",
-                "/github/installed", "/actuator/health/**", "/v3/api-docs");
-
-        private static final RequestMatcher PUBLIC_READS = paths("/api/organizations",
-                "/api/organizations/{id:[0-9a-fA-F-]+}", "/api/organizations/{id:[0-9a-fA-F-]+}/projects",
-                "/api/projects", "/api/projects/{id:[0-9a-fA-F-]+}");
-
-        private static final PathPatternRequestMatcher.Builder MATCHER = PathPatternRequestMatcher.withDefaults();
-
-        private static final RequestMatcher WEBHOOK = MATCHER.matcher(HttpMethod.POST, "/webhooks/github");
-
-        private static final RequestMatcher TEST_CLOCK = MATCHER.matcher(HttpMethod.POST, "/test/clock");
-
-        private static final RequestMatcher REFRESH = MATCHER.matcher(HttpMethod.POST, "/api/session/refresh");
-
-        private static final RequestMatcher LOGOUT = MATCHER.matcher(HttpMethod.DELETE, "/api/session");
 
         private final Authentication authentication;
 
@@ -82,45 +105,43 @@ class ApiSecurity {
 
         private final JsonMapper json;
 
-        private final boolean endToEnd;
+        private final RequestMatcher sessionRequests;
 
-        ApiSessionFilter(Authentication authentication, SessionCookies sessions, JsonMapper json, boolean endToEnd) {
+        ApiSessionFilter(Authentication authentication, SessionCookies sessions, JsonMapper json,
+                RequestMatcher sessionRequests) {
             this.authentication = authentication;
             this.sessions = sessions;
             this.json = json;
-            this.endToEnd = endToEnd;
-        }
-
-        private static RequestMatcher paths(String... patterns) {
-            var matcher = PathPatternRequestMatcher.withDefaults();
-            var paths = Arrays.stream(patterns).map(matcher::matcher).toList();
-            return request -> paths.stream().anyMatch(path -> path.matches(request));
+            this.sessionRequests = sessionRequests;
         }
 
         @Override
         protected boolean shouldNotFilter(HttpServletRequest request) {
-            String method = request.getMethod();
-            return !SERVER_ROUTES.matches(request)
-                    || ("GET".equals(method) || "HEAD".equals(method)) && PUBLIC_GET.matches(request)
-                    || WEBHOOK.matches(request) || endToEnd && TEST_CLOCK.matches(request);
+            return !sessionRequests.matches(request);
         }
 
         @Override
         protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
                 throws IOException, ServletException {
             String access = SessionCookies.read(request, SessionCookies.ACCESS);
-            boolean safe = SAFE.contains(request.getMethod());
+            boolean safe = SAFE.matches(request);
             String csrf = SessionCookies.read(request, SessionCookies.CSRF);
-            response.setHeader("Cache-Control", "no-store");
+            response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
+            // FR-008: require both the signed cookie for this access token and the matching header.
             if (!safe && (!sessions.validCsrf(access, csrf)
                     || !SessionCookies.sameToken(csrf, request.getHeader("X-CSRF-TOKEN")))) {
                 warn(request, "csrf");
                 ApiErrors.write(response, json, 403, "csrf");
                 return;
             }
-            if (!REFRESH.matches(request) && !LOGOUT.matches(request)) {
+            // FR-007 and FR-009: refresh and sign-out can use the refresh cookie after access expires.
+            if (!REFRESH_OR_SIGN_OUT.matches(request)) {
                 try {
-                    request.setAttribute("caller", authentication.authenticate(access));
+                    var caller = authentication.authenticate(access);
+                    var context = SecurityContextHolder.createEmptyContext();
+                    context.setAuthentication(
+                            new PreAuthenticatedAuthenticationToken(caller, null, AuthorityUtils.NO_AUTHORITIES));
+                    SecurityContextHolder.setContext(context);
                     if (safe && !sessions.validCsrf(access, csrf)) {
                         sessions.setCsrf(response, access);
                     }
@@ -130,7 +151,8 @@ class ApiSecurity {
                     if (access != null && !expired) {
                         warn(request, "invalid_session");
                     }
-                    if (!safe || !PUBLIC_READS.matches(request) || expired) {
+                    // Catalog reads also report expiry so the web client can refresh and retry with the caller.
+                    if (expired) {
                         ApiErrors.write(response, json, 401, error.code());
                         return;
                     }

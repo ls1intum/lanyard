@@ -8,10 +8,10 @@ import java.util.UUID;
 
 import jakarta.servlet.http.HttpServletResponse;
 
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -24,7 +24,6 @@ import de.tum.cit.aet.lanyard.identity.Authentication.Caller;
 import de.tum.cit.aet.lanyard.identity.UserDirectory;
 import de.tum.cit.aet.lanyard.identity.UserDirectory.Account;
 import de.tum.cit.aet.lanyard.identity.UserDirectory.LinkedGitHubAccount;
-import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
@@ -48,20 +47,19 @@ class MeController {
     }
 
     @GetMapping
-    Me getMe(@Parameter(hidden = true) @RequestAttribute Caller caller) {
+    Me getMe(@AuthenticationPrincipal Caller caller) {
         return profile(users.get(caller.userId()), caller);
     }
 
     @PostMapping("/github/link")
-    GitHubLinkStart startGitHubLink(@Parameter(hidden = true) @RequestAttribute Caller caller,
-            HttpServletResponse response) {
+    GitHubLinkStart startGitHubLink(@AuthenticationPrincipal Caller caller, HttpServletResponse response) {
         var redirect = identity.startGitHubLink(caller);
         SessionController.state(response, SessionCookies.LINK, redirect.stateCookie(), Duration.ofMinutes(10));
         return new GitHubLinkStart(redirect.authorizationUrl());
     }
 
     @PutMapping("/picture-confirmation")
-    Me confirmPicture(@Parameter(hidden = true) @RequestAttribute Caller caller) {
+    Me confirmPicture(@AuthenticationPrincipal Caller caller) {
         return profile(users.confirmPicture(caller.userId()), caller);
     }
 

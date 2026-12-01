@@ -17,11 +17,11 @@ import jakarta.validation.constraints.Positive;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -31,7 +31,6 @@ import de.tum.cit.aet.lanyard.access.AccessWorkflow.OpenState;
 import de.tum.cit.aet.lanyard.access.PermissionCheck;
 import de.tum.cit.aet.lanyard.identity.Authentication.Caller;
 import de.tum.cit.aet.lanyard.organization.OrganizationCatalog;
-import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -54,13 +53,12 @@ class ProjectController {
     }
 
     @GetMapping("/api/projects")
-    List<ProjectSummary> listProjects(@Parameter(hidden = true) @RequestAttribute(required = false) Caller caller) {
+    List<ProjectSummary> listProjects(@AuthenticationPrincipal Caller caller) {
         return catalog.projects(null).stream().map(project -> summary(project, caller)).toList();
     }
 
     @GetMapping("/api/projects/{id}")
-    ProjectDetails getProject(@PathVariable UUID id,
-            @Parameter(hidden = true) @RequestAttribute(required = false) Caller caller) {
+    ProjectDetails getProject(@PathVariable UUID id, @AuthenticationPrincipal Caller caller) {
         return details(catalog.project(id), caller);
     }
 
@@ -68,7 +66,7 @@ class ProjectController {
     @ApiResponse(responseCode = "200", description = "Project setup preview", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ProjectSetupPreview.class)))
     @ApiResponse(responseCode = "201", description = "Project created", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ProjectDetails.class)))
     ResponseEntity<?> createProject(@PathVariable UUID id, @RequestParam(defaultValue = "false") boolean preview,
-            @Valid @RequestBody CreateProject body, @Parameter(hidden = true) @RequestAttribute Caller caller) {
+            @Valid @RequestBody CreateProject body, @AuthenticationPrincipal Caller caller) {
         permissions.requirePlatformAdmin(caller);
         if (preview) {
             return ResponseEntity.ok(catalog.preview(id, body));
@@ -80,21 +78,20 @@ class ProjectController {
     @PutMapping("/api/projects/{id}/repositories")
     RepositoryChangePreview replaceProjectRepositories(@PathVariable UUID id,
             @RequestParam(defaultValue = "false") boolean preview, @Valid @RequestBody Repositories body,
-            @Parameter(hidden = true) @RequestAttribute Caller caller) {
+            @AuthenticationPrincipal Caller caller) {
         permissions.requirePlatformAdmin(caller);
         return catalog.replaceRepositories(id, body.repositoryIds(), preview, access.memberCount(id), caller.userId());
     }
 
     @GetMapping("/api/projects/{id}/resources")
-    GitHubResourceView getProjectResources(@PathVariable UUID id,
-            @Parameter(hidden = true) @RequestAttribute Caller caller) {
+    GitHubResourceView getProjectResources(@PathVariable UUID id, @AuthenticationPrincipal Caller caller) {
         permissions.requireReview(caller, id);
         return catalog.resource(id);
     }
 
     @PutMapping("/api/projects/{id}/accepts-requests")
     ProjectDetails setAcceptsRequests(@PathVariable UUID id, @Valid @RequestBody RequestsSwitch body,
-            @Parameter(hidden = true) @RequestAttribute Caller caller) {
+            @AuthenticationPrincipal Caller caller) {
         permissions.requireMaintainer(caller, id);
         return details(catalog.setAcceptsRequests(id, body.acceptsRequests(), caller.userId()), caller);
     }

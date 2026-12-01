@@ -2,14 +2,13 @@ package de.tum.cit.aet.lanyard.webapi.internal;
 
 import java.util.List;
 
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RestController;
 
 import de.tum.cit.aet.lanyard.access.AccessWorkflow;
 import de.tum.cit.aet.lanyard.access.AccessWorkflow.OwnMembership;
 import de.tum.cit.aet.lanyard.identity.Authentication.Caller;
-import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
@@ -23,7 +22,7 @@ class MembershipController {
     }
 
     @GetMapping("/api/me/memberships")
-    List<OwnMembership> listOwnMemberships(@Parameter(hidden = true) @RequestAttribute Caller caller) {
+    List<OwnMembership> listOwnMemberships(@AuthenticationPrincipal Caller caller) {
         return access.ownMemberships(caller);
     }
 }

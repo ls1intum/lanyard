@@ -22,10 +22,14 @@ class SessionResilienceIntegrationTest extends ServerIntegration {
     @Test
     void fr007KeepsTheSessionWhenKeycloakIsUnavailable() throws Exception {
         var person = person("tum-student", 0, false, false);
-        mvc.perform(signed(post("/api/session/refresh"), person).cookie(new Cookie(REFRESH_COOKIE, "unavailable")))
+        var access = token(person.tumId(), false, NOW.plusSeconds(5), "lanyard", UPSTREAM.issuer());
+        var csrf = csrfCookie(access);
+        time(NOW.plusSeconds(6));
+        mvc.perform(
+                signed(post("/api/session/refresh"), access, csrf).cookie(new Cookie(REFRESH_COOKIE, "unavailable")))
                 .andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("keycloak_unavailable"))
                 .andExpect(cookie().doesNotExist(ACCESS_COOKIE)).andExpect(cookie().doesNotExist(REFRESH_COOKIE));
-        mvc.perform(signed(post("/api/session/refresh"), person).cookie(new Cookie(REFRESH_COOKIE, "dead")))
+        mvc.perform(signed(post("/api/session/refresh"), access, csrf).cookie(new Cookie(REFRESH_COOKIE, "dead")))
                 .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("session_expired"))
                 .andExpect(cookie().maxAge(ACCESS_COOKIE, 0));
     }
