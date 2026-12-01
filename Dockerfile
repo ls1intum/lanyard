@@ -6,6 +6,8 @@ RUN npm install --global --ignore-scripts pnpm@12.16.1
 COPY client/package.json client/pnpm-lock.yaml client/pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY client/ ./
+# The web client shows the commit in its footer; the build context has no .git folder.
+ARG GIT_COMMIT=unknown
 RUN pnpm build
 
 FROM eclipse-temurin:25-jdk@sha256:ce2ef9d2d67a68de5e196d4de9d743327c44a10b57fe02ec39f572c652cacfd3 AS server

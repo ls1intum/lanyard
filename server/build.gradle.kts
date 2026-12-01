@@ -6,6 +6,10 @@ plugins {
     alias(libs.plugins.spotless)
 }
 
+// The one Lanyard version. The web client and docs package.json files must match it (checkVersions), and a
+// release tag vX.Y.Z must name it (publish.yml).
+version = "0.1.0"
+
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(25))
 }
@@ -154,6 +158,28 @@ checkstyle {
 tasks.checkstyleTest {
     configFile = file("config/checkstyle/checkstyle-test.xml")
 }
+
+val checkVersions = tasks.register("checkVersions") {
+    description = "Fails when the web client or docs package.json version differs from the Gradle version."
+    group = "verification"
+    val expected = project.version.toString()
+    val packages = listOf("../client/package.json", "../docs/package.json").map { layout.projectDirectory.file(it) }
+    inputs.files(packages)
+    inputs.property("version", expected)
+    val marker = layout.buildDirectory.file("checkVersions/ok")
+    outputs.file(marker)
+    doLast {
+        val pattern = Regex("\"version\"\\s*:\\s*\"([^\"]+)\"")
+        val wrong = packages.map { it.asFile }.mapNotNull { file ->
+            val found = pattern.find(file.readText())?.groupValues?.get(1)
+            if (found == expected) null else "${file.parentFile.name}/package.json has ${found ?: "no version"}"
+        }
+        check(wrong.isEmpty()) { "Version $expected from build.gradle.kts differs: ${wrong.joinToString()}" }
+        marker.get().asFile.apply { parentFile.mkdirs() }.writeText(expected)
+    }
+}
+
+tasks.check { dependsOn(checkVersions) }
 
 configurations.matching { it.name in setOf("runtimeClasspath", "testRuntimeClasspath", "apiGenerator", "checkstyle") }.configureEach {
     resolutionStrategy.activateDependencyLocking()

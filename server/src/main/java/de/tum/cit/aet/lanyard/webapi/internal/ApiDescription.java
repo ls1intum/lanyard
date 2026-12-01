@@ -5,6 +5,8 @@ import java.util.Map;
 import java.util.Set;
 
 import org.springdoc.core.customizers.OpenApiCustomizer;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.info.BuildProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -37,9 +39,12 @@ class ApiDescription {
             Map.entry("OwnRequest", Set.of("decidedAt", "rejectionComment")), Map.entry("Requester", Set.of("name")),
             Map.entry("ReviewItem", Set.of("rejectionComment")), Map.entry("TeamView", Set.of("githubTeamId")));
 
+    /** The version comes from the Gradle build (build-info.properties), so the API description follows releases. */
     @Bean
-    OpenAPI lanyardApi() {
-        return new OpenAPI().info(new Info().title("Lanyard API").version("0.1.0"))
+    OpenAPI lanyardApi(ObjectProvider<BuildProperties> build) {
+        BuildProperties properties = build.getIfAvailable();
+        String version = properties == null ? "unknown" : properties.getVersion();
+        return new OpenAPI().info(new Info().title("Lanyard API").version(version))
                 .servers(List.of(new Server().url("/")));
     }
 

@@ -36,16 +36,23 @@ jobs:
           PACKAGE: lanyard
         run: |
           IMAGE="ghcr.io/${OWNER,,}/$PACKAGE"
+          RELEASE='^v[0-9]+\.[0-9]+\.[0-9]+([.-][a-zA-Z0-9.-]+)?$'
+          # A release tag must name the version in server/build.gradle.kts, which the server and the JAR report.
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' server/build.gradle.kts)
+          if [[ "$REF" =~ $RELEASE && "${REF#v}" != "$version" ]]; then
+            echo "::error::Tag $REF does not match version $version in server/build.gradle.kts"
+            exit 1
+          fi
           {
             echo "name=$IMAGE"
             echo "scan-ref=$IMAGE:$SHA"
             echo 'tags<<IMAGE_TAGS'
             echo "$IMAGE:$SHA"
-            if [[ "$REF" == main || "$REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][a-zA-Z0-9.-]+)?$ ]]; then
+            if [[ "$REF" == main || "$REF" =~ $RELEASE ]]; then
               echo "$IMAGE:$REF"
             fi
             echo IMAGE_TAGS
-            if [[ "$REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][a-zA-Z0-9.-]+)?$ ]]; then
+            if [[ "$REF" =~ $RELEASE ]]; then
               echo "release=true"
             fi
           } >> "$GITHUB_OUTPUT"

@@ -132,7 +132,7 @@ The server build writes `api/openapi.json`. `pnpm generate:api` runs Lanyard's o
 - **FR-006**: `Settings` in `platform` MUST read the configuration values of DESIGN.md DD-38 into validated `@ConfigurationProperties` records at start; a missing or invalid value MUST stop the start with a message that names it.
 - **FR-007**: Secrets MUST be read from files under `/run/secrets` through Spring's `configtree:` import, never from environment variables or the image.
 - **FR-008**: The server MUST expose `/actuator/health/liveness` and `/actuator/health/readiness`.
-- **FR-020**: The server build MUST record the Git commit it was built from in `META-INF/build-info.properties` (`build.commit`; the image build passes it as the `GIT_COMMIT` build argument, and `unknown` when none is given). Every start of the application server MUST append a row with the start time and that commit to the table `server_start`, which the runtime database role cannot change or delete. Added on 2026-12-01.
+- **FR-020**: The server build MUST record the Git commit it was built from in `META-INF/build-info.properties` (`build.commit`; the image build passes it as the `GIT_COMMIT` build argument, and `unknown` when none is given). Every start of the application server MUST append a row with the start time, the version (FR-023) and that commit to the table `server_start`, which the runtime database role cannot change or delete. Added on 2026-12-01.
 - **FR-009**: An integration test MUST write the OpenAPI description to `api/openapi.json` (`./gradlew updateApi`), and the build MUST fail when the checked-in file differs.
 
 **Client**
@@ -154,6 +154,7 @@ The server build writes `api/openapi.json`. `pnpm generate:api` runs Lanyard's o
 - **FR-018**: The repository MUST contain `AGENTS.md` at the root, in `server/` and in `client/`, a root `CLAUDE.md` that only holds `@AGENTS.md`, the skills `add-endpoint`, `add-migration` and `add-page`, and `docs/adr/0001-decisions-before-the-first-commit.md`.
 - **FR-021**: `./gradlew build` MUST fail on server code that Spotless would format differently (Eclipse formatter as in ls1intum/Artemis, 120 columns, no wildcard imports) or that breaks the Checkstyle rules in `server/config/checkstyle/` (braces, modifier order, Javadoc on the public top-level types of each module's API package). Added on 2026-12-01.
 - **FR-022**: For a version tag `vX.Y.Z`, `publish.yml` MUST attach the executable JAR that the published image runs, as `lanyard-X.Y.Z.jar` with a `SHA256SUMS` file and a build attestation, to the GitHub release of that tag, creating the release if it does not exist. Added on 2026-12-01.
+- **FR-023**: `version` in `server/build.gradle.kts` MUST be the one Lanyard version. It MUST reach `build-info.properties` and the OpenAPI description; `./gradlew build` MUST fail when `client/package.json` or `docs/package.json` names another version; `publish.yml` MUST refuse a release tag `vX.Y.Z` that differs from it; and the web client footer MUST show it with the short commit, linked to the commit on GitHub. Added on 2026-12-01.
 - **FR-019**: A Renovate configuration MUST open update pull requests for Gradle, pnpm, Docker images and Actions.
 
 ### Key Entities

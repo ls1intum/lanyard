@@ -37,6 +37,8 @@ Give each container read access only to its mounted secret files. PostgreSQL run
 
 The Docker workflow builds and tests the images in CI. After successful CI on `main` or a version tag, the publishing workflow scans the image and pushes it to the GitHub Container Registry if the scan passes. The `lanyard` image contains the application server and the web client. Use the commit SHA or a version tag in `IMAGE_TAG`.
 
+To release, set the new version in `server/build.gradle.kts`, `client/package.json` and `docs/package.json` (the server build fails while they differ), merge, and push the tag `v<version>` on that commit. The publishing workflow refuses a tag that does not match `server/build.gradle.kts`.
+
 Each GitHub release of a version tag also carries `lanyard-<version>.jar`, the same executable JAR that the image runs, with the web client inside, and a `SHA256SUMS` file. It needs Java 25 and the same configuration and secret files as the container. Check its provenance with `gh attestation verify lanyard-<version>.jar --repo ls1intum/lanyard`. The Compose setup uses the image, not the JAR.
 
 From the repository root on the deployment host, run:
@@ -52,14 +54,14 @@ A stock nginx container redirects port 80 to HTTPS, terminates TLS, applies HSTS
 
 After a new deployment, verify TUM sign-in and GitHub linking with the staging providers. Check the App installation from Lanyard, create a test project, and confirm that a request can progress through invitation and membership. Check delivery of SMTP error reports before relying on them.
 
-To see which build ran when, read the start log. Each start of the application server adds a row with the time and the Git commit of the image:
+To see which build ran when, read the start log. Each start of the application server adds a row with the time, the Lanyard version and the Git commit of the image:
 
 ```sh
 docker compose --env-file deploy/.env -f deploy/compose.yaml exec db sh -c \
-  'psql -U "$POSTGRES_USER" -d lanyard -c "SELECT started_at, commit_hash FROM server_start ORDER BY id DESC LIMIT 10"'
+  'psql -U "$POSTGRES_USER" -d lanyard -c "SELECT started_at, version, commit_hash FROM server_start ORDER BY id DESC LIMIT 10"'
 ```
 
-The server log shows the same commit at each start, in the line `Lanyard started from commit`.
+The server log shows the same at each start, in the line `Lanyard <version> started from commit <sha>`, and the web client footer shows the version and short commit.
 
 | Symptom | Check |
 | --- | --- |
