@@ -15,6 +15,14 @@ docker compose -f deploy/compose.test.yaml up -d --build --wait
 
 Open [localhost:3000](http://localhost:3000). The local Keycloak realm has `student`, `maintainer`, and `admin` accounts. Their test password is `lanyard-test`.
 
+The database starts empty, so `maintainer` and `admin` see what `student` sees, apart from the admin's Manage menu. To fill it with sample data, run:
+
+```sh
+./deploy/test/seed.sh
+```
+
+The seed links the stubbed GitHub org `sandbox` and adds four projects, pending requests, members, and a maintainer appointment for `maintainer` on Artemis and Hyperion. It leaves `student` untouched, so the account setup and the request flow start from the beginning. Running it again adds nothing.
+
 ## Build and verify
 
 ```sh
