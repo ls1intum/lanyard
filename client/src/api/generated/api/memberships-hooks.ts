@@ -7,14 +7,81 @@
  * NOTE: This file is auto-generated. Do not edit manually.
  */
 
-import { queryOptions, useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { queryOptions, skipToken, useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import type { SkipToken } from '@tanstack/react-query';
+import type { ActiveProjectMember } from '../models/active-project-member';
 import type { OwnMembership } from '../models/own-membership';
-import { listOwnMemberships } from './memberships-api';
-import type { ListOwnMembershipsError } from './memberships-api';
+import { listActiveProjectMembers, listOwnMemberships } from './memberships-api';
+import type {
+  ListActiveProjectMembersParams,
+  ListActiveProjectMembersError,
+  ListOwnMembershipsError,
+} from './memberships-api';
 import type { QueryHookOptions, SuspenseQueryHookOptions } from './hook-options';
 
 /** The start of the key of every query in MembershipsApi; invalidate it to refetch them all. */
 export const membershipsQueryKey = ['memberships'] as const;
+
+/**
+ * The query key of {@link listActiveProjectMembers} for these arguments.
+ */
+export function listActiveProjectMembersQueryKey(params: ListActiveProjectMembersParams) {
+  return [...membershipsQueryKey, 'listActiveProjectMembers', params] as const;
+}
+
+/**
+ * The query options of {@link listActiveProjectMembers}, for `queryClient.query` and the other functions of the query client.
+ */
+export function listActiveProjectMembersQueryOptions(params: ListActiveProjectMembersParams) {
+  return queryOptions<readonly ActiveProjectMember[], ListActiveProjectMembersError>({
+    queryKey: listActiveProjectMembersQueryKey(params),
+    queryFn: ({ signal }) => listActiveProjectMembers(params, { signal }),
+  });
+}
+
+/**
+ * Runs {@link listActiveProjectMembers} as a query. Pass `skipToken` as the arguments to wait for them without fetching. `select` may return a part of the data, so that the component renders again only when that part changes.
+ */
+export function useListActiveProjectMembers<TSelected = readonly ActiveProjectMember[]>(
+  params: ListActiveProjectMembersParams | SkipToken,
+  options?: QueryHookOptions<
+    readonly ActiveProjectMember[],
+    ListActiveProjectMembersError,
+    TSelected
+  >,
+) {
+  return useQuery<readonly ActiveProjectMember[], ListActiveProjectMembersError, TSelected>({
+    queryKey:
+      params === skipToken
+        ? [...membershipsQueryKey, 'listActiveProjectMembers']
+        : listActiveProjectMembersQueryKey(params),
+    queryFn:
+      params === skipToken
+        ? skipToken
+        : ({ signal }) => listActiveProjectMembers(params, { signal }),
+    ...options,
+  });
+}
+
+/**
+ * Runs {@link listActiveProjectMembers} as a query that suspends the component until the data is there, for `<Suspense>` and error boundaries.
+ */
+export function useSuspenseListActiveProjectMembers<TSelected = readonly ActiveProjectMember[]>(
+  params: ListActiveProjectMembersParams,
+  options?: SuspenseQueryHookOptions<
+    readonly ActiveProjectMember[],
+    ListActiveProjectMembersError,
+    TSelected
+  >,
+) {
+  return useSuspenseQuery<readonly ActiveProjectMember[], ListActiveProjectMembersError, TSelected>(
+    {
+      queryKey: listActiveProjectMembersQueryKey(params),
+      queryFn: ({ signal }) => listActiveProjectMembers(params, { signal }),
+      ...options,
+    },
+  );
+}
 
 /**
  * The query key of {@link listOwnMemberships} for these arguments.

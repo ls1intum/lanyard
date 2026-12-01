@@ -7,10 +7,41 @@
  * NOTE: This file is auto-generated. Do not edit manually.
  */
 
+import type { ActiveProjectMember } from '../models/active-project-member';
 import type { ApiProblem } from '../models/api-problem';
 import type { OwnMembership } from '../models/own-membership';
 import { ApiError, request } from './client';
 import type { RequestOptions } from './client';
+
+/** The arguments of {@link listActiveProjectMembers}. */
+export interface ListActiveProjectMembersParams {
+  readonly id: string;
+}
+
+/** What {@link listActiveProjectMembers} throws for a response with an error status. */
+export type ListActiveProjectMembersError = ApiError<ApiProblem>;
+
+/** Tells whether something that {@link listActiveProjectMembers} threw is a {@link ListActiveProjectMembersError}; it looks at the class only, and trusts the API description for the body. */
+export function isListActiveProjectMembersError(
+  error: unknown,
+): error is ListActiveProjectMembersError {
+  return error instanceof ApiError;
+}
+
+/** List active project members for external tooling */
+export function listActiveProjectMembers(
+  params: ListActiveProjectMembersParams,
+  options?: RequestOptions,
+): Promise<readonly ActiveProjectMember[]> {
+  return request<readonly ActiveProjectMember[]>(
+    {
+      method: 'GET',
+      path: `/api/projects/${encodeURIComponent(params.id)}/members`,
+      responseType: 'json',
+    },
+    options,
+  );
+}
 
 /** What {@link listOwnMemberships} throws for a response with an error status. */
 export type ListOwnMembershipsError = ApiError<ApiProblem>;

@@ -18,4 +18,6 @@ public interface PermissionCheck {
     boolean canSeeProjectDetails(Caller caller, UUID project);
 
     boolean canManageOrganization(Caller caller);
+
+    boolean canListActiveProjectMembers(String bearerToken);
 }

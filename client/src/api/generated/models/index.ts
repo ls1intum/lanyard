@@ -7,6 +7,7 @@
  * NOTE: This file is auto-generated. Do not edit manually.
  */
 
+export * from './active-project-member';
 export * from './api-problem';
 export * from './appointment';
 export * from './approval';

@@ -135,6 +135,25 @@ paths:
       responses:
         "200": { content: { application/json: { schema: { $ref: "#/components/schemas/GitHubResourceView" } } }, description: The resource }
 
+  /api/projects/{id}/members:
+    get:
+      operationId: listActiveProjectMembers
+      tags: [Memberships]
+      summary: List active project memberships for an external service (FR-030)
+      description: Returns one row per active, unexpired membership, ordered by TUM ID and then role. Every response sets Cache-Control to no-store.
+      security: [{ projectMembersBearer: [] }]
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: The project's current memberships, or an empty array
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/ActiveProjectMember" } } } }
+        "401":
+          description: Missing, invalid, or unconfigured secret with code `invalid_project_members_token`
+          headers:
+            WWW-Authenticate: { schema: { type: string, const: Bearer } }
+          content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+        "404": { $ref: "#/components/responses/Problem", description: "Unknown or malformed project UUID with code `not_found`" }
+
   /api/projects/{id}/accepts-requests:
     put:
       operationId: setAcceptsRequests
@@ -200,6 +219,9 @@ paths:
         "302": { description: "Redirect to /installed; grants nothing" }
 
 components:
+  securitySchemes:
+    projectMembersBearer: { type: http, scheme: bearer }
+
   parameters:
     Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     UserId: { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
@@ -214,6 +236,15 @@ components:
       type: object
       required: [type, title, status, code]
       properties: { type: { type: string }, title: { type: string }, status: { type: integer }, detail: { type: string }, code: { type: string } }
+
+    ActiveProjectMember:
+      type: object
+      required: [tumId, name, email, role]
+      properties:
+        tumId: { type: string }
+        name: { type: [string, "null"] }
+        email: { type: [string, "null"] }
+        role: { type: string, enum: [developer, maintainer] }
 
     LinkOrganization:
       type: object

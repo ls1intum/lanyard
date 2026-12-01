@@ -20,6 +20,7 @@ api/requests-hooks.ts
 api/session-api.ts
 api/session-hooks.ts
 index.ts
+models/active-project-member.ts
 models/api-problem.ts
 models/appointment.ts
 models/approval.ts

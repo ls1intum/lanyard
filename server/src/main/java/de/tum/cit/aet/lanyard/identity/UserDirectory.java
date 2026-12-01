@@ -21,11 +21,16 @@ public interface UserDirectory {
 
     List<Contact> contacts(Collection<UUID> ids);
 
+    List<MemberProfile> memberProfiles(Collection<UUID> ids);
+
     record Account(UUID id, String tumId, String name, String email, Instant lastSignInAt, Instant pictureConfirmedAt,
             LinkedGitHubAccount github) {
     }
 
     record Contact(UUID id, String name, String email) {
+    }
+
+    record MemberProfile(UUID id, String tumId, String name, String email) {
     }
 
     record LinkedGitHubAccount(String id, String login, URI avatarUrl, Instant linkedAt) {

@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import de.tum.cit.aet.lanyard.identity.UserDirectory.Account;
 import de.tum.cit.aet.lanyard.identity.UserDirectory.Contact;
 import de.tum.cit.aet.lanyard.identity.UserDirectory.LinkedGitHubAccount;
+import de.tum.cit.aet.lanyard.identity.UserDirectory.MemberProfile;
 
 /**
  * Reads return projections, not entities: a read after a lock then sees the latest committed row rather than an
@@ -49,6 +50,8 @@ interface UserAccountRepository extends JpaRepository<UserAccount, UUID> {
     List<Contact> findByLastPlatformAdminTrueAndEmailNotNullAndLastSignInAtAfter(Instant after);
 
     List<Contact> findByIdInAndEmailNotNull(Collection<UUID> ids);
+
+    List<MemberProfile> findByIdIn(Collection<UUID> ids);
 
     @Transactional
     @Modifying

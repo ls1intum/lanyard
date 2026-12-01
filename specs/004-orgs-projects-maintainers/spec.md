@@ -170,6 +170,10 @@ A maintainer of the project switches requests on or off. A project is open for r
 - **FR-023**: Outcomes MUST be applied idempotently; a catch-up job MUST apply outcomes that were not applied, at least every 5 minutes.
 - **FR-024**: Ending a membership MUST, in one transaction: set `ENDED`, `endedAt` and the end reason; cancel its pending or failed addition or queue `REMOVE_MEMBER` for the team of its role (which removes the team from a pending invitation, and cancels the invitation only if no other `PROVISIONING` or `ACTIVE` membership of the person in the same org remains, because that membership may wait for the same invitation; spec 003 FR-012); queue `REMOVE_FROM_ORG` if the person has no other `PROVISIONING` or `ACTIVE` membership of either role in a project of the same org (MEM-2; the cleanup mode is automatic in the MVP); and write an audit event.
 
+**Machine access to project memberships**
+
+- **FR-030**: `GET /api/projects/{id}/members` MUST require the shared bearer secret configured through `/run/secrets/project-members-api-secret`. A missing, invalid, or unconfigured secret MUST return `401` with code `invalid_project_members_token` and `WWW-Authenticate: Bearer`. For an authenticated request, an unknown project MUST return `404`. The response MUST be a JSON array with one row per `ACTIVE` membership whose end time is in the future, ordered by TUM ID and then role. Each row MUST include `tumId`, nullable `name` and `email`, and `role` (`developer` or `maintainer`). Responses MUST set `Cache-Control: no-store`. [GitHub issue #1](https://github.com/ls1intum/lanyard/issues/1)
+
 **Public lists and open state**
 
 - **FR-025**: `GET /api/organizations` and `GET /api/projects` MUST be public and list the orgs (login, state, project count) and the projects (name, description, org, maintainer names, open for requests) (ORG-1, PRJ-1).

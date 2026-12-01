@@ -26,6 +26,9 @@ class MembershipStore {
             Instant startsAt, Instant endsAt, Instant endedAt, EndReason endReason) {
     }
 
+    record ProjectMember(UUID user, Role role) {
+    }
+
     UUID create(UUID user, UUID org, UUID project, UUID grant, Role role, Instant endsAt) {
         return memberships.save(new Membership(user, org, project, grant, role, endsAt)).id();
     }
@@ -56,6 +59,10 @@ class MembershipStore {
     List<UUID> activeMaintainers(UUID project, Instant now) {
         return memberships.findByProjectAndRoleAndStatusAndEndsAtAfterOrderByUserAscIdAsc(project, Role.MAINTAINER,
                 MembershipStatus.ACTIVE, now).stream().map(Member::user).toList();
+    }
+
+    List<ProjectMember> activeProjectMembers(UUID project, Instant now) {
+        return memberships.findByProjectAndStatusAndEndsAtAfter(project, MembershipStatus.ACTIVE, now);
     }
 
     List<Member> waiting(UUID project, UUID user) {

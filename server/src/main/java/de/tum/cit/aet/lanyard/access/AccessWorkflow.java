@@ -46,6 +46,9 @@ public interface AccessWorkflow {
     record MaintainerRole(UUID projectId, String projectName, MembershipStatus status, Instant endsAt) {
     }
 
+    record ActiveMember(String tumId, String name, String email, Role role) {
+    }
+
     @JsonInclude(JsonInclude.Include.NON_NULL)
     record OpenState(boolean open, List<NotOpenBecause> notOpenBecause) {
     }
@@ -97,6 +100,8 @@ public interface AccessWorkflow {
     List<MaintainerRole> maintainerRoles(UUID user);
 
     List<UUID> activeMaintainers(UUID project);
+
+    List<ActiveMember> activeProjectMembers(UUID project);
 
     List<String> maintainerNames(UUID project);
 
