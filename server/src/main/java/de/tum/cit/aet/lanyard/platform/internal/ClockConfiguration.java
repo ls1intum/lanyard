@@ -5,12 +5,14 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.concurrent.atomic.AtomicReference;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 
 @Configuration
 class ClockConfiguration {
+
     @Bean
     @Profile("!e2e")
     Clock systemClock() {
@@ -24,8 +26,11 @@ class ClockConfiguration {
     }
 
     static class MutableClock extends Clock {
+
         private final Clock system = Clock.systemUTC();
+
         private final AtomicReference<Instant> time;
+
         private final ZoneId zone;
 
         MutableClock(AtomicReference<Instant> time, ZoneId zone) {

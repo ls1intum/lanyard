@@ -1,39 +1,66 @@
 package de.tum.cit.aet.lanyard.access.internal;
 
-import de.tum.cit.aet.lanyard.access.*;
-import de.tum.cit.aet.lanyard.identity.Authentication.Caller;
-import de.tum.cit.aet.lanyard.identity.UserDirectory;
-import de.tum.cit.aet.lanyard.organization.OrganizationCatalog;
-import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.Role;
-import de.tum.cit.aet.lanyard.platform.*;
-import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands;
-import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.*;
 import java.net.URI;
-import java.time.*;
-import java.util.*;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.Period;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import de.tum.cit.aet.lanyard.access.AccessWorkflow;
+import de.tum.cit.aet.lanyard.access.PermissionCheck;
+import de.tum.cit.aet.lanyard.identity.Authentication.Caller;
+import de.tum.cit.aet.lanyard.identity.UserDirectory;
+import de.tum.cit.aet.lanyard.organization.OrganizationCatalog;
+import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.Role;
+import de.tum.cit.aet.lanyard.platform.AuditLog;
+import de.tum.cit.aet.lanyard.platform.DomainProblem;
+import de.tum.cit.aet.lanyard.platform.Settings;
+import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands;
+import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Outcome;
+import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Status;
+import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Task;
+import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Type;
+
 @Service
 class AccessService implements AccessWorkflow {
+
     private final MembershipStore members;
+
     private final GrantStore grants;
+
     private final UserDirectory users;
+
     private final OrganizationCatalog catalog;
+
     private final PermissionCheck permissions;
+
     private final MembershipLifecycle lifecycle;
+
     private final ProvisioningCommands provisioning;
+
     private final ConductService conduct;
+
     private final Settings settings;
+
     private final Clock clock;
+
     private final AuditLog audit;
+
     private final URI githubWeb;
 
     AccessService(MembershipStore members, GrantStore grants, UserDirectory users, OrganizationCatalog catalog,
-                  PermissionCheck permissions, MembershipLifecycle lifecycle, ProvisioningCommands provisioning,
-                  ConductService conduct, Settings settings, Clock clock, AuditLog audit,
-                  @Value("${lanyard.github.web-url:https://github.com}") URI githubWeb) {
+            PermissionCheck permissions, MembershipLifecycle lifecycle, ProvisioningCommands provisioning,
+            ConductService conduct, Settings settings, Clock clock, AuditLog audit,
+            @Value("${lanyard.github.web-url:https://github.com}") URI githubWeb) {
         this.members = members;
         this.grants = grants;
         this.users = users;
@@ -48,7 +75,8 @@ class AccessService implements AccessWorkflow {
         this.githubWeb = githubWeb;
     }
 
-    @Override @Transactional
+    @Override
+    @Transactional
     public Maintainer appoint(UUID id, String tumId, LocalDate day, Caller caller) {
         permissions.requirePlatformAdmin(caller);
         Instant end = appointmentEnd(day);
@@ -70,7 +98,8 @@ class AccessService implements AccessWorkflow {
         return maintainer(member);
     }
 
-    @Override @Transactional
+    @Override
+    @Transactional
     public Maintainer renew(UUID project, UUID user, LocalDate day, Caller caller) {
         permissions.requirePlatformAdmin(caller);
         if (caller.userId().equals(user)) {
@@ -91,7 +120,8 @@ class AccessService implements AccessWorkflow {
         return maintainer(updated);
     }
 
-    @Override @Transactional
+    @Override
+    @Transactional
     public void remove(UUID project, UUID user, Caller caller) {
         permissions.requirePlatformAdmin(caller);
         catalog.lockProject(project);
@@ -121,8 +151,9 @@ class AccessService implements AccessWorkflow {
         if (member.status() == MembershipStatus.PROVISIONING) {
             waiting = account.github() == null ? WaitingFor.SIGN_IN_AND_GITHUB_LINK
                     : catalog.target(member.project(), member.role()).isEmpty() ? WaitingFor.TEAM_SETUP
-                    : addition(member.id()).filter(task -> task.result() != null && task.result().outcome() == Outcome.INVITED)
-                    .map(task -> WaitingFor.INVITATION_ACCEPTANCE).orElse(null);
+                            : addition(member.id())
+                                    .filter(task -> task.result() != null && task.result().outcome() == Outcome.INVITED)
+                                    .map(task -> WaitingFor.INVITATION_ACCEPTANCE).orElse(null);
         }
         return new Maintainer(member.user(), account.tumId(), account.name(),
                 account.github() == null ? null : account.github().login(), member.status(),
@@ -131,22 +162,29 @@ class AccessService implements AccessWorkflow {
 
     @Override
     public List<MaintainerRole> maintainerRoles(UUID user) {
-        return members.forUser(user).stream().filter(member -> member.role() == Role.MAINTAINER
-                && member.status() != MembershipStatus.ENDED && member.endsAt().isAfter(clock.instant()))
+        return members.forUser(user).stream()
+                .filter(member -> member.role() == Role.MAINTAINER && member.status() != MembershipStatus.ENDED
+                        && member.endsAt().isAfter(clock.instant()))
                 .map(member -> new MaintainerRole(member.project(), catalog.project(member.project()).name(),
-                        member.status(), member.endsAt())).toList();
+                        member.status(), member.endsAt()))
+                .toList();
     }
 
     @Override
-    public List<UUID> activeMaintainers(UUID project) { return members.activeMaintainers(project, clock.instant()); }
+    public List<UUID> activeMaintainers(UUID project) {
+        return members.activeMaintainers(project, clock.instant());
+    }
 
     @Override
     public List<String> maintainerNames(UUID project) {
-        return activeMaintainers(project).stream().map(users::get)
-                .map(UserDirectory.Account::name).filter(Objects::nonNull).filter(name -> !name.isBlank()).sorted().toList();
+        return activeMaintainers(project).stream().map(users::get).map(UserDirectory.Account::name)
+                .filter(Objects::nonNull).filter(name -> !name.isBlank()).sorted().toList();
     }
 
-    @Override public int memberCount(UUID project) { return members.count(project); }
+    @Override
+    public int memberCount(UUID project) {
+        return members.count(project);
+    }
 
     @Override
     public OpenState openState(UUID id, boolean showReasons) {
@@ -167,11 +205,23 @@ class AccessService implements AccessWorkflow {
         return new OpenState(reasons.isEmpty(), showReasons ? List.copyOf(reasons) : null);
     }
 
-    @Override public Conduct conduct() { return new Conduct(conduct.current(), null); }
-    @Override public ConductHealth conductHealth() { return conduct.health(); }
-    @Override public AccessPeriods accessPeriods() { return new AccessPeriods(List.of(), settings.access().maxDuration().toString()); }
+    @Override
+    public Conduct conduct() {
+        return new Conduct(conduct.current(), null);
+    }
 
-    @Override @Transactional
+    @Override
+    public ConductHealth conductHealth() {
+        return conduct.health();
+    }
+
+    @Override
+    public AccessPeriods accessPeriods() {
+        return new AccessPeriods(List.of(), settings.access().maxDuration().toString());
+    }
+
+    @Override
+    @Transactional
     public OwnRequest request(UUID id, String digest, Caller caller) {
         catalog.lockProject(id);
         var project = catalog.project(id);
@@ -225,7 +275,8 @@ class AccessService implements AccessWorkflow {
         return grants.review(project, status).stream().map(this::review).toList();
     }
 
-    @Override @Transactional
+    @Override
+    @Transactional
     public ReviewItem approve(UUID id, boolean confirmed, Caller caller) {
         var grant = decision(id, caller);
         if (!confirmed) {
@@ -242,14 +293,16 @@ class AccessService implements AccessWorkflow {
         return review(grants.get(id));
     }
 
-    @Override @Transactional
+    @Override
+    @Transactional
     public ReviewItem reject(UUID id, String comment, Caller caller) {
         var grant = decision(id, caller);
         if (comment == null || comment.isBlank() || comment.strip().length() > 500) {
             throw DomainProblem.invalid("comment_required");
         }
         grants.decide(id, caller.userId(), RequestStatus.REJECTED, comment.strip());
-        append(caller, grant.user(), "REQUEST_REJECTED", catalog.project(grant.project()), id, "PENDING", "REJECTED", comment.strip());
+        append(caller, grant.user(), "REQUEST_REJECTED", catalog.project(grant.project()), id, "PENDING", "REJECTED",
+                comment.strip());
         return review(grants.get(id));
     }
 
@@ -267,8 +320,8 @@ class AccessService implements AccessWorkflow {
     }
 
     private OwnRequest own(GrantStore.Grant grant) {
-        return new OwnRequest(grant.id(), grant.project(), catalog.project(grant.project()).name(),
-                grant.status(), grant.requestedAt(), grant.decidedAt(), grant.rejectionComment(), period(grant.duration()));
+        return new OwnRequest(grant.id(), grant.project(), catalog.project(grant.project()).name(), grant.status(),
+                grant.requestedAt(), grant.decidedAt(), grant.rejectionComment(), period(grant.duration()));
     }
 
     private ReviewItem review(GrantStore.Grant grant) {
@@ -303,17 +356,22 @@ class AccessService implements AccessWorkflow {
         var task = addition(member.id());
         GitHubState state = switch (member.status()) {
             case ACTIVE -> GitHubState.IN_TEAM;
-            case ENDED -> member.endReason() == EndReason.INVITATION_EXPIRED || member.endReason() == EndReason.PROVISIONING_FAILED
-                    ? GitHubState.FAILED : removalState(member.id());
+            case ENDED -> member.endReason() == EndReason.INVITATION_EXPIRED
+                    || member.endReason() == EndReason.PROVISIONING_FAILED ? GitHubState.FAILED
+                            : removalState(member.id());
             case PROVISIONING -> task.map(value -> value.status() == Status.FAILED ? GitHubState.FAILED
-                    : value.result() != null && value.result().outcome() == Outcome.INVITED ? GitHubState.INVITATION_SENT
-                    : GitHubState.QUEUED).orElse(GitHubState.QUEUED);
+                    : value.result() != null && value.result().outcome() == Outcome.INVITED
+                            ? GitHubState.INVITATION_SENT
+                            : GitHubState.QUEUED)
+                    .orElse(GitHubState.QUEUED);
         };
         String org = project.organizationLogin();
         String slug = catalog.target(member.project(), member.role()).map(target -> target.team().slug()).orElse("");
-        URI invitation = state == GitHubState.INVITATION_SENT ? githubWeb.resolve("/orgs/" + org + "/invitation") : null;
+        URI invitation = state == GitHubState.INVITATION_SENT ? githubWeb.resolve("/orgs/" + org + "/invitation")
+                : null;
         return new OwnMembership(member.id(), project.id(), project.name(), member.role(), member.status(),
-                member.startsAt(), member.endsAt(), member.endedAt(), member.endReason(), new GitHubMembership(state, org, slug, invitation));
+                member.startsAt(), member.endsAt(), member.endedAt(), member.endReason(),
+                new GitHubMembership(state, org, slug, invitation));
     }
 
     private GitHubState removalState(UUID membership) {
@@ -331,7 +389,7 @@ class AccessService implements AccessWorkflow {
     }
 
     private void append(Caller caller, UUID user, String action, OrganizationCatalog.Project project, UUID subject,
-                        String oldValue, String newValue, String details) {
+            String oldValue, String newValue, String details) {
         audit.append(new AuditLog.Event(caller.userId(), user, action, project.organizationId(), project.id(),
                 subject.toString(), oldValue, newValue, details));
     }

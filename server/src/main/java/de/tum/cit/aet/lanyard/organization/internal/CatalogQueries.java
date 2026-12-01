@@ -1,16 +1,28 @@
 package de.tum.cit.aet.lanyard.organization.internal;
 
-import de.tum.cit.aet.lanyard.platform.DomainProblem;
-import de.tum.cit.aet.lanyard.platform.SqlTime;
-import java.sql.*;
+import static de.tum.cit.aet.lanyard.organization.OrganizationCatalog.InstallationProblem;
+import static de.tum.cit.aet.lanyard.organization.OrganizationCatalog.OrganizationState;
+import static de.tum.cit.aet.lanyard.organization.OrganizationCatalog.Project;
+import static de.tum.cit.aet.lanyard.organization.OrganizationCatalog.Role;
+import static de.tum.cit.aet.lanyard.organization.OrganizationCatalog.SetupState;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.Instant;
-import java.util.*;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
-import static de.tum.cit.aet.lanyard.organization.OrganizationCatalog.*;
+
+import de.tum.cit.aet.lanyard.platform.DomainProblem;
+import de.tum.cit.aet.lanyard.platform.SqlTime;
 
 @Component
 class CatalogQueries {
+
     private final JdbcClient sql;
 
     CatalogQueries(JdbcClient sql) {
@@ -18,14 +30,20 @@ class CatalogQueries {
     }
 
     record Organization(UUID id, long githubId, String login, Long installationId, OrganizationState state,
-                        Instant checkedAt, InstallationProblem problem, int projectCount) {}
-    record TeamRow(Role role, String name, String slug, Long githubTeamId) {}
-    record RepositoryRow(long id, String fullName, boolean developersRoleSet, boolean maintainersRoleSet) {}
+            Instant checkedAt, InstallationProblem problem, int projectCount) {
+    }
+
+    record TeamRow(Role role, String name, String slug, Long githubTeamId) {
+    }
+
+    record RepositoryRow(long id, String fullName, boolean developersRoleSet, boolean maintainersRoleSet) {
+    }
 
     private static final String ORGS = """
             SELECT o.*, (SELECT count(*) FROM project p WHERE p.organization_id = o.id) AS project_count
             FROM github_org o
             """;
+
     private static final String PROJECTS = """
             SELECT p.*, o.login, o.state = 'READY' AS installation_verified,
                 ((SELECT count(*) FROM github_team t WHERE t.project_id = p.id AND t.github_team_id IS NOT NULL) = 2
@@ -48,8 +66,8 @@ class CatalogQueries {
     }
 
     void lockOrg(UUID id) {
-        sql.sql("SELECT id FROM github_org WHERE id = ? FOR UPDATE").param(id).query(UUID.class)
-                .optional().orElseThrow(DomainProblem::notFound);
+        sql.sql("SELECT id FROM github_org WHERE id = ? FOR UPDATE").param(id).query(UUID.class).optional()
+                .orElseThrow(DomainProblem::notFound);
     }
 
     List<Project> projects(UUID org) {
@@ -63,8 +81,8 @@ class CatalogQueries {
     }
 
     void lockProject(UUID id) {
-        sql.sql("SELECT id FROM project WHERE id = ? FOR UPDATE").param(id).query(UUID.class)
-                .optional().orElseThrow(DomainProblem::notFound);
+        sql.sql("SELECT id FROM project WHERE id = ? FOR UPDATE").param(id).query(UUID.class).optional()
+                .orElseThrow(DomainProblem::notFound);
     }
 
     List<TeamRow> teams(UUID project) {

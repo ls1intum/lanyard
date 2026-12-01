@@ -3,7 +3,9 @@ package de.tum.cit.aet.lanyard.provisioning.internal;
 import org.springframework.context.ApplicationContext;
 
 public final class ProvisioningTestDriver {
-    private ProvisioningTestDriver() {}
+
+    private ProvisioningTestDriver() {
+    }
 
     public static void resetTokens(ApplicationContext context) {
         context.getBean(de.tum.cit.aet.lanyard.provisioning.internal.github.GitHubGateway.class).invalidate(5000);

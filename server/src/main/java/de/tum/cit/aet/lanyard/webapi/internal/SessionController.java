@@ -1,23 +1,37 @@
 package de.tum.cit.aet.lanyard.webapi.internal;
 
+import java.io.IOException;
+import java.net.URI;
+import java.time.Duration;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.util.HtmlUtils;
+
 import de.tum.cit.aet.lanyard.identity.Authentication;
 import de.tum.cit.aet.lanyard.platform.DomainProblem;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.servlet.http.*;
-import java.io.IOException;
-import java.net.URI;
-import java.time.Duration;
-import org.springframework.http.*;
-import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.util.HtmlUtils;
 
 @Controller
 @Tag(name = "Session")
 class SessionController {
+
     private static final System.Logger LOG = System.getLogger(SessionController.class.getName());
+
     private final Authentication identity;
+
     private final SessionCookies sessions;
 
     SessionController(Authentication identity, SessionCookies sessions) {
@@ -34,15 +48,15 @@ class SessionController {
 
     @GetMapping("/login/callback")
     ResponseEntity<Void> finishSignIn(@RequestParam(required = false) String code,
-                                      @RequestParam(required = false) String state,
-                                      HttpServletRequest request, HttpServletResponse response) {
+            @RequestParam(required = false) String state, HttpServletRequest request, HttpServletResponse response) {
         String cookie = SessionCookies.read(request, SessionCookies.LOGIN);
         state(response, SessionCookies.LOGIN, "", Duration.ZERO);
         try {
             var signIn = identity.finishSignIn(cookie, code, state);
             sessions.set(response, signIn.session());
             return redirect(URI.create(signIn.returnTo()));
-        } catch (DomainProblem error) {
+        }
+        catch (DomainProblem error) {
             LOG.log(System.Logger.Level.WARNING, "Sign-in rejected: {0}, remote={1}, route=/login/callback",
                     error.code(), request.getRemoteAddr());
             return redirect(URI.create("/?signin=error&code=" + error.code()));
@@ -55,7 +69,8 @@ class SessionController {
     void refreshSession(HttpServletRequest request, HttpServletResponse response) {
         try {
             sessions.set(response, identity.refresh(SessionCookies.read(request, SessionCookies.REFRESH)));
-        } catch (DomainProblem error) {
+        }
+        catch (DomainProblem error) {
             if (error.status() == HttpStatus.UNAUTHORIZED.value()) {
                 LOG.log(System.Logger.Level.WARNING, "Session refresh rejected, remote={0}, route=/api/session/refresh",
                         request.getRemoteAddr());
@@ -70,15 +85,16 @@ class SessionController {
     SignOut signOut(HttpServletRequest request, HttpServletResponse response) {
         try {
             return new SignOut(identity.endSession(SessionCookies.read(request, SessionCookies.REFRESH)));
-        } finally {
+        }
+        finally {
             sessions.clear(response);
         }
     }
 
     @GetMapping("/github/callback")
     void githubCallback(@RequestParam(required = false) String code, @RequestParam(required = false) String state,
-                        @RequestParam(required = false) String error, @RequestParam(defaultValue = "false") boolean resume,
-                        HttpServletRequest request, HttpServletResponse response) throws IOException {
+            @RequestParam(required = false) String error, @RequestParam(defaultValue = "false") boolean resume,
+            HttpServletRequest request, HttpServletResponse response) throws IOException {
         response.setHeader("Cache-Control", "no-store");
         String cookie = SessionCookies.read(request, SessionCookies.LINK);
         String access = SessionCookies.read(request, SessionCookies.ACCESS);
@@ -104,10 +120,12 @@ class SessionController {
      * through the web client's refresh logic, so refresh here. Returns {@code null} without a usable session; the
      * link service then rejects the callback.
      */
-    private Authentication.Caller linkingCaller(String access, HttpServletRequest request, HttpServletResponse response) {
+    private Authentication.Caller linkingCaller(String access, HttpServletRequest request,
+            HttpServletResponse response) {
         try {
             return identity.authenticate(access);
-        } catch (DomainProblem error) {
+        }
+        catch (DomainProblem error) {
             if (!"token_expired".equals(error.code())) {
                 return null;
             }
@@ -116,7 +134,8 @@ class SessionController {
             var session = identity.refresh(SessionCookies.read(request, SessionCookies.REFRESH));
             sessions.set(response, session);
             return identity.authenticate(session.accessToken());
-        } catch (DomainProblem error) {
+        }
+        catch (DomainProblem error) {
             return null;
         }
     }
@@ -129,5 +148,6 @@ class SessionController {
         return ResponseEntity.status(HttpStatus.FOUND).location(target).header("Cache-Control", "no-store").build();
     }
 
-    record SignOut(URI endSessionUrl) {}
+    record SignOut(URI endSessionUrl) {
+    }
 }

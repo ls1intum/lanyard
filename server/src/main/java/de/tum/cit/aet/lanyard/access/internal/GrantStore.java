@@ -1,17 +1,28 @@
 package de.tum.cit.aet.lanyard.access.internal;
 
-import de.tum.cit.aet.lanyard.platform.DomainProblem;
-import de.tum.cit.aet.lanyard.platform.SqlTime;
-import java.sql.*;
-import java.time.*;
-import java.util.*;
+import static de.tum.cit.aet.lanyard.access.AccessWorkflow.ConductText;
+import static de.tum.cit.aet.lanyard.access.AccessWorkflow.RequestStatus;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.Period;
+import java.util.List;
+import java.util.UUID;
+
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
-import static de.tum.cit.aet.lanyard.access.AccessWorkflow.*;
+
+import de.tum.cit.aet.lanyard.platform.DomainProblem;
+import de.tum.cit.aet.lanyard.platform.SqlTime;
 
 @Component
 class GrantStore {
+
     private final JdbcClient sql;
+
     private final Clock clock;
 
     GrantStore(JdbcClient sql, Clock clock) {
@@ -20,7 +31,8 @@ class GrantStore {
     }
 
     record Grant(UUID id, UUID user, UUID project, RequestStatus status, Instant requestedAt, Instant decidedAt,
-                 String rejectionComment, Period duration) {}
+            String rejectionComment, Period duration) {
+    }
 
     UUID assign(UUID user, UUID project, UUID actor, Instant end, boolean renewal) {
         UUID id = UUID.randomUUID();
@@ -28,7 +40,8 @@ class GrantStore {
         sql.sql("""
                 INSERT INTO access_grant (id,user_id,project_id,origin,kind,status,requested_at,decided_at,decided_by,ends_at)
                 VALUES (?,?,?,'ASSIGNED',?,'APPROVED',?,?,?,?)
-                """).params(id, user, project, renewal ? "RENEW" : "NEW", now, now, actor, SqlTime.utc(end)).update();
+                """)
+                .params(id, user, project, renewal ? "RENEW" : "NEW", now, now, actor, SqlTime.utc(end)).update();
         return id;
     }
 
@@ -61,7 +74,8 @@ class GrantStore {
     }
 
     List<Grant> own(UUID user) {
-        return sql.sql("SELECT * FROM access_grant WHERE user_id = ? AND origin = 'REQUESTED' ORDER BY requested_at DESC, id")
+        return sql.sql(
+                "SELECT * FROM access_grant WHERE user_id = ? AND origin = 'REQUESTED' ORDER BY requested_at DESC, id")
                 .param(user).query(GrantStore::map).list();
     }
 
@@ -75,8 +89,8 @@ class GrantStore {
     }
 
     Instant acceptedAt(UUID id) {
-        return sql.sql("SELECT accepted_at FROM conduct_acceptance WHERE grant_id = ?")
-                .param(id).query(OffsetDateTime.class).single().toInstant();
+        return sql.sql("SELECT accepted_at FROM conduct_acceptance WHERE grant_id = ?").param(id)
+                .query(OffsetDateTime.class).single().toInstant();
     }
 
     void decide(UUID id, UUID actor, RequestStatus status, String comment) {
@@ -88,7 +102,7 @@ class GrantStore {
         String duration = row.getString("duration");
         return new Grant(row.getObject("id", UUID.class), row.getObject("user_id", UUID.class),
                 row.getObject("project_id", UUID.class), RequestStatus.valueOf(row.getString("status")),
-                SqlTime.instant(row, "requested_at"), SqlTime.instant(row, "decided_at"), row.getString("rejection_comment"),
-                duration == null ? null : Period.parse(duration));
+                SqlTime.instant(row, "requested_at"), SqlTime.instant(row, "decided_at"),
+                row.getString("rejection_comment"), duration == null ? null : Period.parse(duration));
     }
 }

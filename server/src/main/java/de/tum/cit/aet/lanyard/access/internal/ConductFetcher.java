@@ -2,22 +2,31 @@ package de.tum.cit.aet.lanyard.access.internal;
 
 import java.io.IOException;
 import java.net.URI;
-import java.net.http.*;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.time.Duration;
-import java.util.concurrent.*;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+
 import org.jsoup.Jsoup;
 import org.jsoup.safety.Safelist;
 import org.springframework.stereotype.Component;
 
 @Component
 class ConductFetcher {
+
     private static final long MAX_BYTES = 1_048_576;
+
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
+
     private static final Safelist TAGS = Safelist.none()
-            .addTags("p", "h2", "h3", "h4", "ul", "ol", "li", "a", "strong", "em", "b", "i", "code", "pre",
-                    "hr", "br", "blockquote", "table", "caption", "thead", "tbody", "tr", "th", "td")
+            .addTags("p", "h2", "h3", "h4", "ul", "ol", "li", "a", "strong", "em", "b", "i", "code", "pre", "hr", "br",
+                    "blockquote", "table", "caption", "thead", "tbody", "tr", "th", "td")
             .addAttributes("a", "href", "title").addProtocols("a", "href", "https", "http", "mailto")
             .addEnforcedAttribute("a", "rel", "noopener noreferrer");
+
     private final HttpClient http;
 
     ConductFetcher() {
@@ -32,21 +41,26 @@ class ConductFetcher {
         URI target = source;
         requireHttps(source);
         for (int i = 0; i < 5; i++) {
-            var request = HttpRequest.newBuilder(target).timeout(TIMEOUT).header("Accept", "text/html, text/markdown").build();
-            var future = http.sendAsync(request, HttpResponse.BodyHandlers.limiting(HttpResponse.BodyHandlers.ofString(), MAX_BYTES));
+            var request = HttpRequest.newBuilder(target).timeout(TIMEOUT).header("Accept", "text/html, text/markdown")
+                    .build();
+            var future = http.sendAsync(request,
+                    HttpResponse.BodyHandlers.limiting(HttpResponse.BodyHandlers.ofString(), MAX_BYTES));
             HttpResponse<String> response;
             try {
                 response = future.get(TIMEOUT.toSeconds(), TimeUnit.SECONDS);
-            } catch (InterruptedException error) {
+            }
+            catch (InterruptedException error) {
                 future.cancel(true);
                 Thread.currentThread().interrupt();
                 throw new IOException("Conduct fetch interrupted");
-            } catch (ExecutionException | TimeoutException error) {
+            }
+            catch (ExecutionException | TimeoutException error) {
                 future.cancel(true);
                 throw new IOException("Conduct source was unreachable or exceeded the time or size limit");
             }
             if (response.statusCode() >= 300 && response.statusCode() < 400) {
-                String location = response.headers().firstValue("location").orElseThrow(() -> new IOException("Redirect has no location"));
+                String location = response.headers().firstValue("location")
+                        .orElseThrow(() -> new IOException("Redirect has no location"));
                 target = redirect(source, target, location);
                 continue;
             }
@@ -73,7 +87,8 @@ class ConductFetcher {
         URI target;
         try {
             target = current.resolve(location);
-        } catch (IllegalArgumentException error) {
+        }
+        catch (IllegalArgumentException error) {
             throw new IOException("Invalid conduct redirect", error);
         }
         requireHttps(target);
@@ -90,7 +105,8 @@ class ConductFetcher {
     static String sanitize(String content, URI source, String mediaType) {
         if (mediaType.startsWith("text/markdown")) {
             var parser = org.commonmark.parser.Parser.builder().build();
-            content = org.commonmark.renderer.html.HtmlRenderer.builder().escapeHtml(true).build().render(parser.parse(content));
+            content = org.commonmark.renderer.html.HtmlRenderer.builder().escapeHtml(true).build()
+                    .render(parser.parse(content));
         }
         var doc = Jsoup.parse(content, source.toString());
         doc.select("script,style,iframe,nav,footer,header,form,svg").remove();

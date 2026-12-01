@@ -1,11 +1,13 @@
 package de.tum.cit.aet.lanyard.webapi.internal;
 
-import de.tum.cit.aet.lanyard.identity.Authentication;
-import de.tum.cit.aet.lanyard.platform.DomainProblem;
-import jakarta.servlet.*;
-import jakarta.servlet.http.*;
 import java.io.IOException;
 import java.util.Set;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -17,50 +19,66 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
+
 import tools.jackson.databind.json.JsonMapper;
+
+import de.tum.cit.aet.lanyard.identity.Authentication;
+import de.tum.cit.aet.lanyard.platform.DomainProblem;
 
 @Configuration
 class ApiSecurity {
+
     @Bean
     SecurityFilterChain security(HttpSecurity http) throws Exception {
-        return http.csrf(csrf -> csrf.disable()).requestCache(cache -> cache.disable())
-                .headers(head -> head
-                        .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; script-src 'self'; "
-                                + "style-src 'self'; img-src 'self' https://avatars.githubusercontent.com; "
-                                + "object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"))
-                        .referrerPolicy(policy -> policy.policy(
-                                org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER)))
+        return http.csrf(csrf -> csrf.disable()).requestCache(cache -> cache.disable()).headers(head -> head
+                .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; script-src 'self'; "
+                        + "style-src 'self'; img-src 'self' https://avatars.githubusercontent.com; "
+                        + "object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"))
+                .referrerPolicy(policy -> policy.policy(
+                        org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER)))
                 .authorizeHttpRequests(auth -> auth.anyRequest().permitAll()).build();
     }
 
     @Bean
     @Order(0)
     OncePerRequestFilter sessionFilter(Authentication authentication, SessionCookies sessions, JsonMapper json,
-                                       Environment environment) {
+            Environment environment) {
         return new ApiSessionFilter(authentication, sessions, json, environment.acceptsProfiles(Profiles.of("e2e")));
     }
 
     private static class ApiSessionFilter extends OncePerRequestFilter {
+
         private static final System.Logger LOG = System.getLogger(ApiSessionFilter.class.getName());
+
         private static final Set<String> SAFE = Set.of("GET", "HEAD", "OPTIONS");
+
         /** Everything else is the web client's static build, which needs neither a session nor CSRF checks. */
-        private static final RequestMatcher SERVER_ROUTES = paths(WebClientResources.SERVER_ROUTES.stream()
-                .map(route -> "/" + route + "/**").toArray(String[]::new));
-        private static final RequestMatcher PUBLIC_GET = paths(
-                "/login", "/login/callback", "/github/callback", "/github/installed",
-                "/actuator/health/**", "/v3/api-docs");
-        private static final RequestMatcher PUBLIC_READS = paths(
-                "/api/organizations", "/api/organizations/{id:[0-9a-fA-F-]+}",
-                "/api/organizations/{id:[0-9a-fA-F-]+}/projects", "/api/projects", "/api/projects/{id:[0-9a-fA-F-]+}");
+        private static final RequestMatcher SERVER_ROUTES = paths(
+                WebClientResources.SERVER_ROUTES.stream().map(route -> "/" + route + "/**").toArray(String[]::new));
+
+        private static final RequestMatcher PUBLIC_GET = paths("/login", "/login/callback", "/github/callback",
+                "/github/installed", "/actuator/health/**", "/v3/api-docs");
+
+        private static final RequestMatcher PUBLIC_READS = paths("/api/organizations",
+                "/api/organizations/{id:[0-9a-fA-F-]+}", "/api/organizations/{id:[0-9a-fA-F-]+}/projects",
+                "/api/projects", "/api/projects/{id:[0-9a-fA-F-]+}");
+
         private static final PathPatternRequestMatcher.Builder MATCHER = PathPatternRequestMatcher.withDefaults();
+
         private static final RequestMatcher WEBHOOK = MATCHER.matcher(HttpMethod.POST, "/webhooks/github");
+
         private static final RequestMatcher TEST_CLOCK = MATCHER.matcher(HttpMethod.POST, "/test/clock");
+
         private static final RequestMatcher REFRESH = MATCHER.matcher(HttpMethod.POST, "/api/session/refresh");
+
         private static final RequestMatcher LOGOUT = MATCHER.matcher(HttpMethod.DELETE, "/api/session");
 
         private final Authentication authentication;
+
         private final SessionCookies sessions;
+
         private final JsonMapper json;
+
         private final boolean endToEnd;
 
         ApiSessionFilter(Authentication authentication, SessionCookies sessions, JsonMapper json, boolean endToEnd) {
@@ -103,7 +121,8 @@ class ApiSecurity {
                     if (safe && !sessions.validCsrf(access, csrf)) {
                         sessions.setCsrf(response, access);
                     }
-                } catch (DomainProblem error) {
+                }
+                catch (DomainProblem error) {
                     boolean expired = "token_expired".equals(error.code());
                     if (access != null && !expired) {
                         warn(request, "invalid_session");
@@ -122,9 +141,10 @@ class ApiSecurity {
 
         private static void warn(HttpServletRequest request, String reason) {
             // Log only the route pattern. Paths and query strings may contain personal data or OAuth codes.
-            Object route = request.getAttribute(org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
-            LOG.log(System.Logger.Level.WARNING, "Request rejected: {0}, remote={1}, route={2}",
-                    reason, request.getRemoteAddr(), route == null ? "protected endpoint" : route);
+            Object route = request
+                    .getAttribute(org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+            LOG.log(System.Logger.Level.WARNING, "Request rejected: {0}, remote={1}, route={2}", reason,
+                    request.getRemoteAddr(), route == null ? "protected endpoint" : route);
         }
     }
 }

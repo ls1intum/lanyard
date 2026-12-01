@@ -2,16 +2,24 @@ package de.tum.cit.aet.lanyard.platform;
 
 import java.net.URI;
 import java.util.Set;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Component;
 
+/**
+ * Lanyard's public URL, and the check that configured addresses are HTTPS URLs (loopback HTTP only in test profiles).
+ */
 @Component
 public final class PublicAddress {
+
     private static final Set<String> LOCAL = Set.of("localhost", "127.0.0.1", "[::1]");
+
     private final URI url;
+
     private final boolean development;
+
     private final boolean endToEnd;
 
     public PublicAddress(@Value("${lanyard.public-url}") URI url, Environment environment) {
@@ -24,8 +32,8 @@ public final class PublicAddress {
     }
 
     public URI require(String name, URI address) {
-        if (address == null || address.getHost() == null || address.getUserInfo() != null
-                || address.getQuery() != null || address.getFragment() != null) {
+        if (address == null || address.getHost() == null || address.getUserInfo() != null || address.getQuery() != null
+                || address.getFragment() != null) {
             throw invalid(name);
         }
         String host = address.getHost();
@@ -41,5 +49,7 @@ public final class PublicAddress {
         return new IllegalArgumentException(name + " must be an HTTPS URL");
     }
 
-    public URI path(String path) { return url.resolve(path); }
+    public URI path(String path) {
+        return url.resolve(path);
+    }
 }

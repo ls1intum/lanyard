@@ -1,21 +1,34 @@
 package de.tum.cit.aet.lanyard;
 
-import de.tum.cit.aet.lanyard.access.AccessWorkflow.*;
-import de.tum.cit.aet.lanyard.provisioning.internal.ProvisioningTestDriver;
-import java.time.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Executors;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import de.tum.cit.aet.lanyard.access.AccessWorkflow.EndReason;
+import de.tum.cit.aet.lanyard.access.AccessWorkflow.MembershipStatus;
+import de.tum.cit.aet.lanyard.provisioning.internal.ProvisioningTestDriver;
 
 class RequestsIntegrationTest extends ServerIntegration {
+
     private Person admin;
+
     private Person maintainer;
+
     private Person student;
+
     private UUID project;
 
     @BeforeEach
@@ -40,8 +53,9 @@ class RequestsIntegrationTest extends ServerIntegration {
                 .andExpect(jsonPath("$.code").value("conduct_unavailable"));
         conduct();
         assertThat(refusal(student, "b".repeat(64))).isEqualTo("conduct_changed");
-        mvc.perform(signed(body(post("/api/projects/{id}/requests", project),
-                        Map.of("conductSha256", HASH, "period", "P1M")), student)).andExpect(status().isUnprocessableContent());
+        mvc.perform(signed(
+                body(post("/api/projects/{id}/requests", project), Map.of("conductSha256", HASH, "period", "P1M")),
+                student)).andExpect(status().isUnprocessableContent());
         var request = create();
         assertThat(refusal(student, HASH)).isEqualTo("request_open");
         mvc.perform(signed(get("/api/requests/{id}", request), maintainer)).andExpect(status().isNotFound());
@@ -52,10 +66,11 @@ class RequestsIntegrationTest extends ServerIntegration {
                 .andExpect(jsonPath("$.items[0].requester.githubId").value("8"));
         mvc.perform(signed(body(post("/api/requests/{id}/approve", request), Map.of("pictureConfirmed", true)), admin))
                 .andExpect(status().isForbidden());
-        mvc.perform(signed(body(post("/api/requests/{id}/approve", request), Map.of("pictureConfirmed", true)), student))
+        mvc.perform(
+                signed(body(post("/api/requests/{id}/approve", request), Map.of("pictureConfirmed", true)), student))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("own_request"));
-        mvc.perform(signed(body(post("/api/requests/{id}/approve", request), Map.of("pictureConfirmed", false)), maintainer))
-                .andExpect(status().isUnprocessableContent());
+        mvc.perform(signed(body(post("/api/requests/{id}/approve", request), Map.of("pictureConfirmed", false)),
+                maintainer)).andExpect(status().isUnprocessableContent());
     }
 
     @Test
@@ -76,7 +91,8 @@ class RequestsIntegrationTest extends ServerIntegration {
         mvc.perform(signed(get("/api/me/memberships"), student)).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].github.state").value("INVITATION_SENT"))
                 .andExpect(jsonPath("$[0].endsAt").doesNotExist());
-        // SC-004: joining on 2027-01-15 10:00 (Europe/Berlin) ends access on 2028-01-15 10:00, not at the end of that day.
+        // SC-004: joining on 2027-01-15 10:00 (Europe/Berlin) ends access on 2028-01-15 10:00, not at the end of that
+        // day.
         Instant join = Instant.parse("2027-01-15T09:00:00Z");
         time(join);
         UPSTREAM.activeUsers.add("github-8");
@@ -96,8 +112,9 @@ class RequestsIntegrationTest extends ServerIntegration {
         UUID first = create();
         mvc.perform(signed(body(post("/api/requests/{id}/reject", first), Map.of("comment", " ")), maintainer))
                 .andExpect(status().isUnprocessableContent());
-        mvc.perform(signed(body(post("/api/requests/{id}/reject", first), Map.of("comment", "Discuss this with your supervisor.")), maintainer))
-                .andExpect(status().isOk());
+        mvc.perform(signed(
+                body(post("/api/requests/{id}/reject", first), Map.of("comment", "Discuss this with your supervisor.")),
+                maintainer)).andExpect(status().isOk());
         mvc.perform(signed(get("/api/requests/{id}", first), student)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.rejectionComment").value("Discuss this with your supervisor."))
                 .andExpect(jsonPath("$.decidedBy").doesNotExist());
@@ -108,21 +125,26 @@ class RequestsIntegrationTest extends ServerIntegration {
         UPSTREAM.invitations.clear();
         ProvisioningTestDriver.watch(context);
         applyOutcomes();
-        assertThat(access.ownMemberships(student.caller()).getFirst().endReason()).isEqualTo(EndReason.INVITATION_EXPIRED);
+        assertThat(access.ownMemberships(student.caller()).getFirst().endReason())
+                .isEqualTo(EndReason.INVITATION_EXPIRED);
         assertThat(create()).isNotEqualTo(second);
     }
 
     private String refusal(Person requester, String hash) throws Exception {
-        return response(signed(body(post("/api/projects/{id}/requests", project), Map.of("conductSha256", hash)), requester), 409)
-                .path("code").asString();
+        return response(
+                signed(body(post("/api/projects/{id}/requests", project), Map.of("conductSha256", hash)), requester),
+                409).path("code").asString();
     }
 
     private UUID create() throws Exception {
-        return uuid(response(signed(body(post("/api/projects/{id}/requests", project), Map.of("conductSha256", HASH)), student), 201), "id");
+        return uuid(response(
+                signed(body(post("/api/projects/{id}/requests", project), Map.of("conductSha256", HASH)), student),
+                201), "id");
     }
 
     private int approveStatus(UUID id) throws Exception {
-        return mvc.perform(signed(body(post("/api/requests/{id}/approve", id), Map.of("pictureConfirmed", true)), maintainer))
+        return mvc.perform(
+                signed(body(post("/api/requests/{id}/approve", id), Map.of("pictureConfirmed", true)), maintainer))
                 .andReturn().getResponse().getStatus();
     }
 }

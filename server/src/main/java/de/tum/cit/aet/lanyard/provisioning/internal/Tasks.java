@@ -1,21 +1,40 @@
 package de.tum.cit.aet.lanyard.provisioning.internal;
 
-import de.tum.cit.aet.lanyard.platform.SqlTime;
-import de.tum.cit.aet.lanyard.provisioning.ProvisioningEvents;
-import java.sql.*;
-import java.time.*;
-import java.util.*;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Failure;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Outcome;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Payload;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Result;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Status;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Task;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.TaskRequest;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Type;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
+
 import tools.jackson.databind.json.JsonMapper;
-import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.*;
+
+import de.tum.cit.aet.lanyard.platform.SqlTime;
+import de.tum.cit.aet.lanyard.provisioning.ProvisioningEvents;
 
 @Component
 class Tasks {
+
     private final JdbcClient sql;
+
     private final JsonMapper json;
+
     private final Clock clock;
+
     private final ApplicationEventPublisher events;
 
     Tasks(JdbcClient sql, JsonMapper json, Clock clock, ApplicationEventPublisher events) {
@@ -27,29 +46,36 @@ class Tasks {
 
     UUID queue(TaskRequest request) {
         if (request.type() == Type.ADD_MEMBER) {
-            var previous = sql.sql("""
-                    SELECT id, status FROM provisioning_task WHERE dedupe_key = ? ORDER BY position DESC LIMIT 1 FOR UPDATE
-                    """).param(request.dedupeKey()).query((row, index) -> new Existing(row.getObject(1, UUID.class),
-                            Status.valueOf(row.getString(2)))).optional();
+            var previous = sql
+                    .sql("""
+                            SELECT id, status FROM provisioning_task WHERE dedupe_key = ? ORDER BY position DESC LIMIT 1 FOR UPDATE
+                            """)
+                    .param(request.dedupeKey())
+                    .query((row, index) -> new Existing(row.getObject(1, UUID.class), Status.valueOf(row.getString(2))))
+                    .optional();
             if (previous.isPresent() && previous.get().status() == Status.DONE) {
                 return previous.get().id();
             }
         }
-        return sql.sql("""
-                INSERT INTO provisioning_task (id, type, dedupe_key, lane, membership_id, project_id, payload, status, next_attempt_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?::jsonb, 'PENDING', ?)
-                ON CONFLICT (dedupe_key) WHERE status IN ('PENDING','FAILED') DO UPDATE SET
-                    status = 'PENDING', attempts = CASE WHEN provisioning_task.status = 'FAILED' THEN 0 ELSE provisioning_task.attempts END,
-                    next_attempt_at = CASE WHEN provisioning_task.status = 'FAILED' THEN excluded.next_attempt_at ELSE provisioning_task.next_attempt_at END,
-                    failure_kind = NULL, last_error = CASE WHEN provisioning_task.status = 'FAILED' THEN NULL ELSE provisioning_task.last_error END,
-                    outcome_at = NULL, outcome_applied_at = NULL
-                RETURNING id
-                """).params(UUID.randomUUID(), request.type().name(), request.dedupeKey(), request.lane(),
-                request.membershipId(), request.projectId(), json.writeValueAsString(request.payload()),
-                SqlTime.utc(clock.instant())).query(UUID.class).single();
+        return sql
+                .sql("""
+                        INSERT INTO provisioning_task (id, type, dedupe_key, lane, membership_id, project_id, payload, status, next_attempt_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?::jsonb, 'PENDING', ?)
+                        ON CONFLICT (dedupe_key) WHERE status IN ('PENDING','FAILED') DO UPDATE SET
+                            status = 'PENDING', attempts = CASE WHEN provisioning_task.status = 'FAILED' THEN 0 ELSE provisioning_task.attempts END,
+                            next_attempt_at = CASE WHEN provisioning_task.status = 'FAILED' THEN excluded.next_attempt_at ELSE provisioning_task.next_attempt_at END,
+                            failure_kind = NULL, last_error = CASE WHEN provisioning_task.status = 'FAILED' THEN NULL ELSE provisioning_task.last_error END,
+                            outcome_at = NULL, outcome_applied_at = NULL
+                        RETURNING id
+                        """)
+                .params(UUID.randomUUID(), request.type().name(), request.dedupeKey(), request.lane(),
+                        request.membershipId(), request.projectId(), json.writeValueAsString(request.payload()),
+                        SqlTime.utc(clock.instant()))
+                .query(UUID.class).single();
     }
 
-    record Existing(UUID id, Status status) {}
+    record Existing(UUID id, Status status) {
+    }
 
     boolean cancel(String key) {
         var ids = sql.sql("""
@@ -80,12 +106,13 @@ class Tasks {
     }
 
     boolean lockLane(String lane) {
-        return sql.sql("SELECT pg_try_advisory_xact_lock(hashtextextended(?, 0))")
-                .param(lane).query(Boolean.class).single();
+        return sql.sql("SELECT pg_try_advisory_xact_lock(hashtextextended(?, 0))").param(lane).query(Boolean.class)
+                .single();
     }
 
     boolean removalIssued(UUID membership) {
-        return sql.sql("SELECT EXISTS(SELECT 1 FROM provisioning_task WHERE membership_id = ? AND type = 'REMOVE_MEMBER')")
+        return sql.sql(
+                "SELECT EXISTS(SELECT 1 FROM provisioning_task WHERE membership_id = ? AND type = 'REMOVE_MEMBER')")
                 .param(membership).query(Boolean.class).single();
     }
 
@@ -124,13 +151,14 @@ class Tasks {
                 UPDATE provisioning_task SET status = 'FAILED', attempts = ?, failure_kind = ?, last_error = ?,
                     outcome = NULL, outcome_details = NULL, outcome_at = ?, outcome_applied_at = NULL, last_reported_at = NULL
                 WHERE id = ?
-                """).params(attempts, kind.name(), message, SqlTime.utc(clock.instant()), task.id()).update();
+                """)
+                .params(attempts, kind.name(), message, SqlTime.utc(clock.instant()), task.id()).update();
         changed(task.id());
     }
 
     List<Task> forMembership(UUID id) {
-        return sql.sql("SELECT * FROM provisioning_task WHERE membership_id = ? ORDER BY position")
-                .param(id).query(this::map).list();
+        return sql.sql("SELECT * FROM provisioning_task WHERE membership_id = ? ORDER BY position").param(id)
+                .query(this::map).list();
     }
 
     List<Task> unapplied(int limit) {
@@ -141,7 +169,8 @@ class Tasks {
     }
 
     Optional<Task> outcome(UUID id) {
-        return sql.sql("SELECT * FROM provisioning_task WHERE id = ? AND outcome_at IS NOT NULL AND outcome_applied_at IS NULL")
+        return sql.sql(
+                "SELECT * FROM provisioning_task WHERE id = ? AND outcome_at IS NOT NULL AND outcome_applied_at IS NULL")
                 .param(id).query(this::map).optional();
     }
 
@@ -158,13 +187,15 @@ class Tasks {
     }
 
     int requeue(Instant now) {
-        return sql.sql("""
-                UPDATE provisioning_task SET status = 'PENDING', attempts = 0, next_attempt_at = ?, last_requeued_at = ?,
-                    failure_kind = NULL, outcome_at = NULL, outcome_applied_at = NULL
-                WHERE status = 'FAILED' AND failure_kind <> 'USER_GONE'
-                    AND (last_requeued_at IS NULL OR (last_requeued_at AT TIME ZONE 'Europe/Berlin')::date
-                        < (?::timestamptz AT TIME ZONE 'Europe/Berlin')::date)
-                """).params(SqlTime.utc(now), SqlTime.utc(now), SqlTime.utc(now)).update();
+        return sql
+                .sql("""
+                        UPDATE provisioning_task SET status = 'PENDING', attempts = 0, next_attempt_at = ?, last_requeued_at = ?,
+                            failure_kind = NULL, outcome_at = NULL, outcome_applied_at = NULL
+                        WHERE status = 'FAILED' AND failure_kind <> 'USER_GONE'
+                            AND (last_requeued_at IS NULL OR (last_requeued_at AT TIME ZONE 'Europe/Berlin')::date
+                                < (?::timestamptz AT TIME ZONE 'Europe/Berlin')::date)
+                        """)
+                .params(SqlTime.utc(now), SqlTime.utc(now), SqlTime.utc(now)).update();
     }
 
     List<Task> unreported(int limit) {
@@ -186,15 +217,16 @@ class Tasks {
 
     private Task map(ResultSet row, int index) throws SQLException {
         var request = new TaskRequest(Type.valueOf(row.getString("type")), row.getString("dedupe_key"),
-                row.getString("lane"), row.getObject("membership_id", UUID.class), row.getObject("project_id", UUID.class),
-                json.readValue(row.getString("payload"), Payload.class));
+                row.getString("lane"), row.getObject("membership_id", UUID.class),
+                row.getObject("project_id", UUID.class), json.readValue(row.getString("payload"), Payload.class));
         String outcome = row.getString("outcome");
         String data = row.getString("outcome_details");
-        Result result = outcome == null ? null : data == null ? Result.of(Outcome.valueOf(outcome))
-                : json.readValue(data, Result.class);
+        Result result = outcome == null ? null
+                : data == null ? Result.of(Outcome.valueOf(outcome)) : json.readValue(data, Result.class);
         String failure = row.getString("failure_kind");
         return new Task(row.getObject("id", UUID.class), request, Status.valueOf(row.getString("status")),
                 row.getInt("attempts"), result, failure == null ? null : Failure.valueOf(failure),
-                row.getString("last_error"), SqlTime.instant(row, "outcome_at"), SqlTime.instant(row, "outcome_applied_at"));
+                row.getString("last_error"), SqlTime.instant(row, "outcome_at"),
+                SqlTime.instant(row, "outcome_applied_at"));
     }
 }

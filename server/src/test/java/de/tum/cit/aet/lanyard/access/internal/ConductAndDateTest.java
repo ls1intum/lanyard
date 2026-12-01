@@ -1,11 +1,19 @@
 package de.tum.cit.aet.lanyard.access.internal;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import java.net.URI;
-import java.time.*;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.Period;
+import java.time.ZoneOffset;
+
 import org.junit.jupiter.api.Test;
-import static org.assertj.core.api.Assertions.*;
 
 class ConductAndDateTest {
+
     @Test
     void sanitizesUntrustedHtmlAndResolvesRelativeLinks() {
         String html = ConductFetcher.sanitize("""
@@ -15,9 +23,10 @@ class ConductAndDateTest {
                 """, URI.create("https://example.test/conduct"), "text/html");
         assertThat(html).contains("<h2>Conduct</h2>", "<p>Be kind.</p>", "https://example.test/more")
                 .doesNotContain("javascript:", "iframe", "script", "onclick", "style=", "svg", "Hidden");
-        assertThat(ConductFetcher.sanitize("## Conduct\n\n- Be kind.", URI.create("https://example.test"), "text/markdown"))
-                .contains("<h2>Conduct</h2>", "<li>Be kind.</li>");
-        assertThat(ConductService.sha256("abc")).isEqualTo("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+        assertThat(ConductFetcher.sanitize("## Conduct\n\n- Be kind.", URI.create("https://example.test"),
+                "text/markdown")).contains("<h2>Conduct</h2>", "<li>Be kind.</li>");
+        assertThat(ConductService.sha256("abc"))
+                .isEqualTo("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
         assertThatThrownBy(() -> new ConductFetcher().fetch(URI.create("http://localhost/conduct")))
                 .hasMessageContaining("HTTPS");
     }

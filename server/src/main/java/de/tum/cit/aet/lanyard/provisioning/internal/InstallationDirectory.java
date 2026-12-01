@@ -1,12 +1,16 @@
 package de.tum.cit.aet.lanyard.provisioning.internal;
 
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Org;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Repo;
+
 import java.util.Optional;
+
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
-import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.*;
 
 @Component
 class InstallationDirectory {
+
     private final JdbcClient sql;
 
     InstallationDirectory(JdbcClient sql) {
@@ -34,12 +38,14 @@ class InstallationDirectory {
     }
 
     Optional<Org> active(long org) {
-        return sql.sql("SELECT github_org_id, login, id FROM github_installation WHERE github_org_id = ? AND NOT paused")
+        return sql
+                .sql("SELECT github_org_id, login, id FROM github_installation WHERE github_org_id = ? AND NOT paused")
                 .param(org).query((row, index) -> new Org(row.getLong(1), row.getString(2), row.getLong(3))).optional();
     }
 
     boolean isRegistered(long installation, long org) {
-        return sql.sql("SELECT EXISTS (SELECT 1 FROM github_installation WHERE id = ? AND github_org_id = ? AND NOT paused)")
+        return sql.sql(
+                "SELECT EXISTS (SELECT 1 FROM github_installation WHERE id = ? AND github_org_id = ? AND NOT paused)")
                 .params(installation, org).query(Boolean.class).single();
     }
 
@@ -47,7 +53,8 @@ class InstallationDirectory {
         sql.sql("""
                 INSERT INTO github_repository_name(github_repo_id, github_org_id, full_name) VALUES (?, ?, ?)
                 ON CONFLICT (github_repo_id) DO UPDATE SET github_org_id = excluded.github_org_id, full_name = excluded.full_name
-                """).params(repo, org, fullName).update();
+                """)
+                .params(repo, org, fullName).update();
     }
 
     Repo currentRepo(Org org, Repo repo) {
@@ -55,7 +62,8 @@ class InstallationDirectory {
             return null;
         }
         return sql.sql("SELECT full_name FROM github_repository_name WHERE github_org_id = ? AND github_repo_id = ?")
-                .params(org.id(), repo.id()).query(String.class).optional().map(name -> new Repo(repo.id(), name)).orElse(repo);
+                .params(org.id(), repo.id()).query(String.class).optional().map(name -> new Repo(repo.id(), name))
+                .orElse(repo);
     }
 
     void rename(long org, String login) {

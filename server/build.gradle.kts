@@ -1,7 +1,9 @@
 plugins {
     java
     jacoco
+    checkstyle
     alias(libs.plugins.spring.boot)
+    alias(libs.plugins.spotless)
 }
 
 java {
@@ -124,7 +126,36 @@ tasks.bootJar {
     archiveFileName.set("lanyard.jar")
 }
 
-configurations.matching { it.name in setOf("runtimeClasspath", "testRuntimeClasspath", "apiGenerator") }.configureEach {
+// Formatting and style rules follow ls1intum/Artemis: Spotless with the Eclipse formatter fixes what it can
+// (./gradlew spotlessApply), Checkstyle reports the rest. Both run in ./gradlew build.
+spotless {
+    java {
+        target("src/main/java/**/*.java", "src/test/java/**/*.java")
+        eclipse().configFile("config/spotless/lanyard-style.xml")
+        importOrderFile("config/spotless/lanyard.importorder")
+        removeUnusedImports()
+        forbidWildcardImports()
+        replaceRegex("Remove commented-out imports", "\\n// import .*?;.*", "")
+        replaceRegex("Remove Javadoc tags without a description", "(?m)^ *\\* *@(?:param|throws|return) *\\w* *\\n", "")
+        replaceRegex("Remove empty Javadoc and block comments", "/\\*+\\s*\\n(\\s*\\*\\s*\\n)*\\s*\\*+/\\s*\\n", "")
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+}
+
+checkstyle {
+    toolVersion = libs.versions.checkstyle.get()
+    configFile = file("config/checkstyle/checkstyle.xml")
+    maxErrors = 0
+    maxWarnings = 0
+}
+
+// Test code needs no Javadoc, so it gets only the rules that apply to it.
+tasks.checkstyleTest {
+    configFile = file("config/checkstyle/checkstyle-test.xml")
+}
+
+configurations.matching { it.name in setOf("runtimeClasspath", "testRuntimeClasspath", "apiGenerator", "checkstyle") }.configureEach {
     resolutionStrategy.activateDependencyLocking()
 }
 

@@ -1,14 +1,19 @@
 package de.tum.cit.aet.lanyard.organization.internal;
 
-import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Task;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Type;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.*;
+
+import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands;
 
 @Service
 class OrganizationOutcomes {
+
     private final CatalogService catalog;
+
     private final ProvisioningCommands provisioning;
 
     OrganizationOutcomes(CatalogService catalog, ProvisioningCommands provisioning) {

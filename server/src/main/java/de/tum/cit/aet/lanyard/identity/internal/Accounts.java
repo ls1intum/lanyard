@@ -1,7 +1,5 @@
 package de.tum.cit.aet.lanyard.identity.internal;
 
-import de.tum.cit.aet.lanyard.identity.*;
-import de.tum.cit.aet.lanyard.platform.*;
 import java.net.URI;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -12,17 +10,29 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
+
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import de.tum.cit.aet.lanyard.identity.IdentityEvents;
+import de.tum.cit.aet.lanyard.identity.UserDirectory;
+import de.tum.cit.aet.lanyard.platform.AuditLog;
+import de.tum.cit.aet.lanyard.platform.DomainProblem;
+import de.tum.cit.aet.lanyard.platform.SqlTime;
+
 @Service
 class Accounts implements UserDirectory {
+
     private static final Duration ADMIN_CONTACT_AGE = Duration.ofHours(24);
+
     private final JdbcClient sql;
+
     private final Clock clock;
+
     private final AuditLog audit;
+
     private final ApplicationEventPublisher events;
 
     Accounts(JdbcClient sql, Clock clock, AuditLog audit, ApplicationEventPublisher events) {
@@ -61,8 +71,8 @@ class Accounts implements UserDirectory {
 
     @Override
     public void lock(UUID id) {
-        sql.sql("SELECT id FROM user_account WHERE id = ? FOR UPDATE").param(id).query(UUID.class)
-                .optional().orElseThrow(DomainProblem::notFound);
+        sql.sql("SELECT id FROM user_account WHERE id = ? FOR UPDATE").param(id).query(UUID.class).optional()
+                .orElseThrow(DomainProblem::notFound);
     }
 
     @Override
@@ -93,22 +103,23 @@ class Accounts implements UserDirectory {
                     last_sign_in_at = ?, last_platform_admin = ? WHERE id = ?
                 """).params(issuer, subject, name, email, SqlTime.utc(clock.instant()), admin, binding.id()).update();
         if (placeholder) {
-            audit.append(new AuditLog.Event(binding.id(), binding.id(), "PLACEHOLDER_CLAIMED",
-                    null, null, null, null, null, null));
+            audit.append(new AuditLog.Event(binding.id(), binding.id(), "PLACEHOLDER_CLAIMED", null, null, null, null,
+                    null, null));
         }
         audit.append(new AuditLog.Event(binding.id(), binding.id(), "SIGNED_IN", null, null, null, null, null, null));
         return get(binding.id());
     }
 
-    record Binding(UUID id, String issuer, String subject, boolean neverSignedIn) {}
+    record Binding(UUID id, String issuer, String subject, boolean neverSignedIn) {
+    }
 
     static DomainProblem identityMismatch() {
         return new DomainProblem(403, "identity_mismatch");
     }
 
     void clearAdminContact(UUID id) {
-        sql.sql("UPDATE user_account SET last_platform_admin = false WHERE id = ? AND last_platform_admin")
-                .param(id).update();
+        sql.sql("UPDATE user_account SET last_platform_admin = false WHERE id = ? AND last_platform_admin").param(id)
+                .update();
     }
 
     @Transactional
@@ -124,8 +135,8 @@ class Accounts implements UserDirectory {
         if (inserted == 0) {
             return "account_taken";
         }
-        audit.append(new AuditLog.Event(userId, userId, "GITHUB_LINKED", null, null, Long.toString(githubId),
-                null, login, null));
+        audit.append(new AuditLog.Event(userId, userId, "GITHUB_LINKED", null, null, Long.toString(githubId), null,
+                login, null));
         events.publishEvent(new IdentityEvents.GitHubLinked(userId));
         return "linked";
     }
@@ -161,9 +172,10 @@ class Accounts implements UserDirectory {
 
     private static Account map(ResultSet row, int index) throws SQLException {
         long githubId = row.getLong("github_id");
-        var github = githubId == 0 ? null : new LinkedGitHubAccount(Long.toString(githubId),
-                row.getString("login"), URI.create("https://avatars.githubusercontent.com/u/" + githubId),
-                SqlTime.instant(row, "linked_at"));
+        var github = githubId == 0 ? null
+                : new LinkedGitHubAccount(Long.toString(githubId), row.getString("login"),
+                        URI.create("https://avatars.githubusercontent.com/u/" + githubId),
+                        SqlTime.instant(row, "linked_at"));
         return new Account(row.getObject("id", UUID.class), row.getString("tum_id"), row.getString("name"),
                 row.getString("email"), SqlTime.instant(row, "last_sign_in_at"),
                 SqlTime.instant(row, "picture_confirmed_at"), github);

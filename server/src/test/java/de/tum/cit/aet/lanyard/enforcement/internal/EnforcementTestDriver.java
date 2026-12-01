@@ -1,10 +1,13 @@
 package de.tum.cit.aet.lanyard.enforcement.internal;
 
-import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands;
 import org.springframework.context.ApplicationContext;
 
+import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands;
+
 public final class EnforcementTestDriver {
-    private EnforcementTestDriver() {}
+
+    private EnforcementTestDriver() {
+    }
 
     public static void apply(ApplicationContext context, ProvisioningCommands.Task task) {
         context.getBean(AdminAlerts.class).task(task);

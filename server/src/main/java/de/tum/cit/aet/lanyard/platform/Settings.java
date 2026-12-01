@@ -4,12 +4,14 @@ import java.net.URI;
 import java.time.Period;
 import java.util.List;
 
+/** The validated configuration values read at start (DESIGN.md DD-38). */
 public interface Settings {
+
     Access access();
 
-    record Access(List<Period> durationPresets, Period maxDuration, Period maxAppointment,
-                  List<Period> reminderOffsets, Period invitationTimeout, Period acceptanceTimeout,
-                  URI conductSourceUrl, URI guidelinesSourceUrl) {
+    record Access(List<Period> durationPresets, Period maxDuration, Period maxAppointment, List<Period> reminderOffsets,
+            Period invitationTimeout, Period acceptanceTimeout, URI conductSourceUrl, URI guidelinesSourceUrl) {
+
         public Access {
             durationPresets = List.copyOf(durationPresets == null ? List.of() : durationPresets);
             reminderOffsets = List.copyOf(reminderOffsets == null ? List.of() : reminderOffsets);

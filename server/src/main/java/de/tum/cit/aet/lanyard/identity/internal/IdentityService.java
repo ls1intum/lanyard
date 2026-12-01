@@ -1,23 +1,29 @@
 package de.tum.cit.aet.lanyard.identity.internal;
 
-import de.tum.cit.aet.lanyard.identity.Authentication;
-import de.tum.cit.aet.lanyard.identity.UserDirectory;
-import de.tum.cit.aet.lanyard.identity.internal.github.GitHubOAuth;
-import de.tum.cit.aet.lanyard.platform.DomainProblem;
 import java.net.URI;
+
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 
+import de.tum.cit.aet.lanyard.identity.Authentication;
+import de.tum.cit.aet.lanyard.identity.UserDirectory;
+import de.tum.cit.aet.lanyard.identity.internal.github.GitHubOAuth;
+import de.tum.cit.aet.lanyard.platform.DomainProblem;
+
 @Service
-class IdentityService
-        implements Authentication {
+class IdentityService implements Authentication {
+
     private static final System.Logger LOG = System.getLogger(IdentityService.class.getName());
+
     private final FlowCookie cookies;
+
     private final Accounts accounts;
+
     private final Keycloak keycloak;
+
     private final GitHubOAuth github;
 
     IdentityService(FlowCookie cookies, Accounts accounts, Keycloak keycloak, GitHubOAuth github) {
@@ -42,7 +48,8 @@ class IdentityService
         Keycloak.Tokens tokens;
         try {
             tokens = keycloak.exchange(code, flow);
-        } catch (RuntimeException error) {
+        }
+        catch (RuntimeException error) {
             throw DomainProblem.invalid("keycloak_error");
         }
         String tumId = keycloak.tumId(tokens.access());
@@ -52,8 +59,10 @@ class IdentityService
         UserDirectory.Account account;
         try {
             account = accounts.signIn(tokens.access().getClaimAsString("iss"), tokens.access().getSubject(), tumId,
-                    keycloak.name(tokens.identity()), keycloak.email(tokens.identity()), keycloak.admin(tokens.access()));
-        } catch (DuplicateKeyException error) {
+                    keycloak.name(tokens.identity()), keycloak.email(tokens.identity()),
+                    keycloak.admin(tokens.access()));
+        }
+        catch (DuplicateKeyException error) {
             throw Accounts.identityMismatch();
         }
         String returnTo = flow.returnTo();
@@ -71,20 +80,25 @@ class IdentityService
         Keycloak.Tokens tokens;
         try {
             tokens = keycloak.refresh(refreshToken);
-        } catch (HttpClientErrorException error) {
+        }
+        catch (HttpClientErrorException error) {
             // Keycloak rejected the refresh token (invalid_grant): the session has ended.
             throw sessionExpired();
-        } catch (RestClientException error) {
+        }
+        catch (RestClientException error) {
             // A timeout or a Keycloak server error says nothing about the session. Keep it for the next attempt.
-            LOG.log(System.Logger.Level.WARNING, "Keycloak token refresh failed: {0}", error.getClass().getSimpleName());
+            LOG.log(System.Logger.Level.WARNING, "Keycloak token refresh failed: {0}",
+                    error.getClass().getSimpleName());
             throw new DomainProblem(503, "keycloak_unavailable");
-        } catch (RuntimeException error) {
+        }
+        catch (RuntimeException error) {
             // Keycloak answered with tokens that do not validate.
             throw sessionExpired();
         }
         try {
             caller(tokens.access());
-        } catch (DomainProblem error) {
+        }
+        catch (DomainProblem error) {
             throw sessionExpired();
         }
         return tokens.session();
@@ -116,7 +130,8 @@ class IdentityService
             try {
                 keycloak.logout(refreshToken);
                 return URI.create("/");
-            } catch (RestClientException error) {
+            }
+            catch (RestClientException error) {
                 LOG.log(System.Logger.Level.WARNING, "Keycloak session revocation failed");
             }
         }
@@ -129,7 +144,8 @@ class IdentityService
             throw DomainProblem.conflict("github_already_linked");
         }
         var flow = cookies.create("github", caller.userId().toString(), null);
-        return new Redirect(github.authorize(flow.state(), FlowCookie.challenge(flow.verifier())), cookies.encode(flow));
+        return new Redirect(github.authorize(flow.state(), FlowCookie.challenge(flow.verifier())),
+                cookies.encode(flow));
     }
 
     @Override
@@ -150,7 +166,8 @@ class IdentityService
         GitHubOAuth.Profile profile;
         try {
             profile = github.verify(code, flow.verifier());
-        } catch (RuntimeException exception) {
+        }
+        catch (RuntimeException exception) {
             return "error";
         }
         return accounts.link(caller.userId(), profile.id(), profile.login());

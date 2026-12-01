@@ -1,25 +1,44 @@
 package de.tum.cit.aet.lanyard;
 
-import com.nimbusds.jose.crypto.RSASSAVerifier;
-import com.nimbusds.jwt.SignedJWT;
-import de.tum.cit.aet.lanyard.platform.SqlTime;
-import de.tum.cit.aet.lanyard.provisioning.TaskRequests;
-import de.tum.cit.aet.lanyard.provisioning.internal.ProvisioningTestDriver;
-import java.nio.charset.StandardCharsets;
-import de.tum.cit.aet.lanyard.organization.OrganizationCatalog;
-import java.time.Duration;
-import java.time.Instant;
-import java.util.*;
-import java.util.concurrent.*;
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
-import org.junit.jupiter.api.Test;
-import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.*;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Failure;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Org;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Outcome;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Status;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Task;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Team;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Type;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.User;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
+import org.junit.jupiter.api.Test;
+
+import com.nimbusds.jose.crypto.RSASSAVerifier;
+import com.nimbusds.jwt.SignedJWT;
+
+import de.tum.cit.aet.lanyard.organization.OrganizationCatalog;
+import de.tum.cit.aet.lanyard.platform.SqlTime;
+import de.tum.cit.aet.lanyard.provisioning.TaskRequests;
+import de.tum.cit.aet.lanyard.provisioning.internal.ProvisioningTestDriver;
+
 class ProvisioningIntegrationTest extends ServerIntegration {
+
     @Test
     void verifiesRawWebhookDeduplicatesAndRenamesRegisteredOrganization() throws Exception {
         var admin = person("admin", 0, true, false);
@@ -55,8 +74,8 @@ class ProvisioningIntegrationTest extends ServerIntegration {
         deliver(installation, "install-1", "installation");
         assertThat(ProvisioningTestDriver.deliver(context)).isTrue();
         assertThat(catalog.organization(org, false).state().name()).isEqualTo("READY");
-        assertThat(sql.sql("SELECT count(*) FROM audit_event WHERE action = 'INSTALLATION_VERIFIED'")
-                .query(Long.class).single()).isEqualTo(1);
+        assertThat(sql.sql("SELECT count(*) FROM audit_event WHERE action = 'INSTALLATION_VERIFIED'").query(Long.class)
+                .single()).isEqualTo(1);
         UPSTREAM.suspended = true;
         deliver(installation.replace("suspend", "suspended"), "install-2", "installation");
         assertThat(ProvisioningTestDriver.deliver(context)).isTrue();
@@ -70,7 +89,8 @@ class ProvisioningIntegrationTest extends ServerIntegration {
         UPSTREAM.outage = true;
         deliver("""
                 {"action":"created","installation":{"id":5000,"account":{"id":1000,"type":"Organization","login":"sandbox"}}}
-                """, "broken", "installation");
+                """,
+                "broken", "installation");
         assertThat(ProvisioningTestDriver.deliver(context)).isTrue();
         deliver("""
                 {"action":"renamed","installation":{"id":5000},"organization":{"id":1000,"login":"updated"}}
@@ -124,9 +144,10 @@ class ProvisioningIntegrationTest extends ServerIntegration {
         assertThat(tasks.cancelPending(add.dedupeKey())).isTrue();
         assertThat(tasks.cancelPending(add.dedupeKey())).isFalse();
         assertThat(ProvisioningTestDriver.work(context)).isTrue();
-        assertThat(sql.sql("SELECT last_error FROM provisioning_task WHERE id = ?").param(leaving).query(String.class).single())
-                .isEqualTo("GitHub installation is paused");
-        assertThat(tasks.tasksOf(member)).singleElement().extracting(task -> task.result().outcome()).isEqualTo(Outcome.CANCELLED);
+        assertThat(sql.sql("SELECT last_error FROM provisioning_task WHERE id = ?").param(leaving).query(String.class)
+                .single()).isEqualTo("GitHub installation is paused");
+        assertThat(tasks.tasksOf(member)).singleElement().extracting(task -> task.result().outcome())
+                .isEqualTo(Outcome.CANCELLED);
         assertThat(tasks.unappliedOutcomes(10)).hasSize(1);
     }
 
@@ -137,7 +158,8 @@ class ProvisioningIntegrationTest extends ServerIntegration {
         Org org = catalog.githubOrg(orgId);
         var member = UUID.randomUUID();
         var missingUser = new User(99, "github-99");
-        tasks.queue(TaskRequests.member(Type.ADD_MEMBER, null, member, org, new Team(5L, "alpha", "DEVELOPER"), missingUser, null));
+        tasks.queue(TaskRequests.member(Type.ADD_MEMBER, null, member, org, new Team(5L, "alpha", "DEVELOPER"),
+                missingUser, null));
         assertThat(ProvisioningTestDriver.work(context)).isTrue();
         assertThat(tasks.tasksOf(member)).singleElement().satisfies(task -> {
             assertThat(task.status()).isEqualTo(Status.FAILED);
@@ -148,7 +170,8 @@ class ProvisioningIntegrationTest extends ServerIntegration {
         UPSTREAM.outage = true;
         assertThat(ProvisioningTestDriver.work(context)).isTrue();
         assertThat(ProvisioningTestDriver.work(context)).isFalse();
-        assertThat(sql.sql("SELECT attempts FROM provisioning_task WHERE id = ?").param(retry).query(Integer.class).single()).isEqualTo(1);
+        assertThat(sql.sql("SELECT attempts FROM provisioning_task WHERE id = ?").param(retry).query(Integer.class)
+                .single()).isEqualTo(1);
         long total = 0;
         for (int step = 0; step < 6; step++) {
             total += 60L << step;
@@ -166,9 +189,11 @@ class ProvisioningIntegrationTest extends ServerIntegration {
         var admin = person("admin", 0, true, false);
         Org org = catalog.githubOrg(linkAndVerify(admin));
         UPSTREAM.activeUsers.addAll(List.of("github-8", "github-9"));
-        UPSTREAM.scripted.put("DELETE /orgs/sandbox/memberships/github-8", new GitHubAndKeycloakStub.Scripted(403,
-                Map.of("x-ratelimit-remaining", "4999", "x-ratelimit-reset", Long.toString(NOW.plusSeconds(3600).getEpochSecond())),
-                Map.of("message", "Resource not accessible by integration")));
+        UPSTREAM.scripted.put("DELETE /orgs/sandbox/memberships/github-8",
+                new GitHubAndKeycloakStub.Scripted(403,
+                        Map.of("x-ratelimit-remaining", "4999", "x-ratelimit-reset",
+                                Long.toString(NOW.plusSeconds(3600).getEpochSecond())),
+                        Map.of("message", "Resource not accessible by integration")));
         UUID forbidden = tasks.queue(TaskRequests.removeOrg(null, org, new User(8, "github-8")));
         assertThat(ProvisioningTestDriver.work(context)).isTrue();
         assertThat(tasks.outcome(forbidden)).get().satisfies(task -> {
@@ -199,16 +224,18 @@ class ProvisioningIntegrationTest extends ServerIntegration {
 
         Instant second = start.plusSeconds(121);
         time(second);
-        UPSTREAM.scripted.put(delete, new GitHubAndKeycloakStub.Scripted(403, Map.of("retry-after", "30",
-                "x-ratelimit-remaining", "4999"), Map.of("message", "You have exceeded a secondary rate limit")));
+        UPSTREAM.scripted.put(delete,
+                new GitHubAndKeycloakStub.Scripted(403, Map.of("retry-after", "30", "x-ratelimit-remaining", "4999"),
+                        Map.of("message", "You have exceeded a secondary rate limit")));
         assertThat(ProvisioningTestDriver.work(context)).isTrue();
         assertWaiting(id, second.plusSeconds(30));
 
         Instant third = second.plusSeconds(31);
         time(third);
         Instant reset = third.plusSeconds(600);
-        UPSTREAM.scripted.put(delete, new GitHubAndKeycloakStub.Scripted(403, Map.of("x-ratelimit-remaining", "0",
-                "x-ratelimit-reset", Long.toString(reset.getEpochSecond())), Map.of("message", "API rate limit exceeded")));
+        UPSTREAM.scripted.put(delete, new GitHubAndKeycloakStub.Scripted(403,
+                Map.of("x-ratelimit-remaining", "0", "x-ratelimit-reset", Long.toString(reset.getEpochSecond())),
+                Map.of("message", "API rate limit exceeded")));
         assertThat(ProvisioningTestDriver.work(context)).isTrue();
         assertWaiting(id, reset);
 
@@ -264,8 +291,8 @@ class ProvisioningIntegrationTest extends ServerIntegration {
         UUID id = tasks.queue(TaskRequests.removeOrg(null, org, new User(8, "github-8")));
         assertThat(ProvisioningTestDriver.work(context)).isTrue();
         assertThat(tasks.outcome(id)).get().extracting(task -> task.result().outcome()).isEqualTo(Outcome.REMOVED);
-        assertThat(UPSTREAM.calls).anyMatch(call -> call.method().equals("DELETE")
-                && call.uri().equals("/orgs/sandbox/memberships/github-8"));
+        assertThat(UPSTREAM.calls).anyMatch(
+                call -> call.method().equals("DELETE") && call.uri().equals("/orgs/sandbox/memberships/github-8"));
         assertThat(UPSTREAM.calls).noneMatch(call -> call.uri().startsWith("/orgs/sandbox/members/"));
         assertThat(UPSTREAM.invitations).isEmpty();
     }
@@ -273,13 +300,14 @@ class ProvisioningIntegrationTest extends ServerIntegration {
     private void assertWaiting(UUID id, Instant until) {
         var row = sql.sql("SELECT status, attempts, next_attempt_at FROM provisioning_task WHERE id = ?").param(id)
                 .query((result, index) -> List.<Object>of(result.getString(1), result.getInt(2),
-                        result.getTimestamp(3).toInstant())).single();
+                        result.getTimestamp(3).toInstant()))
+                .single();
         assertThat(row).containsExactly("PENDING", 0, until);
     }
 
     private static GitHubAndKeycloakStub.Scripted refusal(String field, String code, String message) {
-        return new GitHubAndKeycloakStub.Scripted(422, Map.of(), Map.of("message", "Validation Failed",
-                "errors", List.of(Map.of("resource", "OrganizationInvitation", "field", field, "code", code, "message", message))));
+        return new GitHubAndKeycloakStub.Scripted(422, Map.of(), Map.of("message", "Validation Failed", "errors", List
+                .of(Map.of("resource", "OrganizationInvitation", "field", field, "code", code, "message", message))));
     }
 
     @Test
@@ -293,27 +321,34 @@ class ProvisioningIntegrationTest extends ServerIntegration {
                     if (!finish.await(5, TimeUnit.SECONDS)) {
                         throw new IllegalStateException("Test did not release job");
                     }
-                } catch (InterruptedException error) {
+                }
+                catch (InterruptedException error) {
                     Thread.currentThread().interrupt();
                     throw new IllegalStateException(error);
                 }
             }));
             try {
                 assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
-                assertThat(jobs.run("job", () -> { throw new AssertionError(); })).isFalse();
-            } finally {
+                assertThat(jobs.run("job", () -> {
+                    throw new AssertionError();
+                })).isFalse();
+            }
+            finally {
                 finish.countDown();
             }
             assertThat(run.get()).isTrue();
         }
-        assertThat(sql.sql("SELECT succeeded FROM job_run WHERE name = 'job'").query(Boolean.class).list()).containsExactly(true);
+        assertThat(sql.sql("SELECT succeeded FROM job_run WHERE name = 'job'").query(Boolean.class).list())
+                .containsExactly(true);
     }
 
     void deliver(String body, String delivery, String event) throws Exception {
         var mac = Mac.getInstance("HmacSHA256");
-        mac.init(new SecretKeySpec(TestConfigurationValues.WEBHOOK_SECRET.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        mac.init(new SecretKeySpec(TestConfigurationValues.WEBHOOK_SECRET.getBytes(StandardCharsets.UTF_8),
+                "HmacSHA256"));
         String signature = "sha256=" + HexFormat.of().formatHex(mac.doFinal(body.getBytes(StandardCharsets.UTF_8)));
         mvc.perform(post("/webhooks/github").content(body).header("X-Hub-Signature-256", signature)
-                .header("X-GitHub-Delivery", delivery).header("X-GitHub-Event", event)).andExpect(status().isAccepted());
+                .header("X-GitHub-Delivery", delivery).header("X-GitHub-Event", event))
+                .andExpect(status().isAccepted());
     }
 }

@@ -1,21 +1,36 @@
 package de.tum.cit.aet.lanyard.webapi.internal;
 
+import static de.tum.cit.aet.lanyard.access.AccessWorkflow.OwnRequest;
+import static de.tum.cit.aet.lanyard.access.AccessWorkflow.RequestStatus;
+import static de.tum.cit.aet.lanyard.access.AccessWorkflow.ReviewItem;
+
+import java.util.List;
+import java.util.UUID;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
 import de.tum.cit.aet.lanyard.access.AccessWorkflow;
 import de.tum.cit.aet.lanyard.identity.Authentication.Caller;
 import de.tum.cit.aet.lanyard.platform.DomainProblem;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
-import java.util.*;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.*;
-import static de.tum.cit.aet.lanyard.access.AccessWorkflow.*;
 
 @RestController
 @Tag(name = "Requests")
 class RequestController {
+
     private final AccessWorkflow access;
 
     RequestController(AccessWorkflow access) {
@@ -63,8 +78,15 @@ class RequestController {
         return access.reject(id, body.comment(), caller);
     }
 
-    record NewRequest(@NotNull @Pattern(regexp = "[0-9a-f]{64}") String conductSha256) {}
-    record Approval(boolean pictureConfirmed) {}
-    record Rejection(String comment) {}
-    record ReviewPage(List<ReviewItem> items, int total) {}
+    record NewRequest(@NotNull @Pattern(regexp = "[0-9a-f]{64}") String conductSha256) {
+    }
+
+    record Approval(boolean pictureConfirmed) {
+    }
+
+    record Rejection(String comment) {
+    }
+
+    record ReviewPage(List<ReviewItem> items, int total) {
+    }
 }

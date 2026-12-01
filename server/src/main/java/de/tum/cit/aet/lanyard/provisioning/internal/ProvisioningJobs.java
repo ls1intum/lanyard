@@ -1,21 +1,28 @@
 package de.tum.cit.aet.lanyard.provisioning.internal;
 
-import de.tum.cit.aet.lanyard.platform.JobRunner;
-import de.tum.cit.aet.lanyard.provisioning.ProvisioningEvents;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
+import de.tum.cit.aet.lanyard.platform.JobRunner;
+import de.tum.cit.aet.lanyard.provisioning.ProvisioningEvents;
+
 @Component
 @ConditionalOnProperty(name = "lanyard.jobs.enabled", matchIfMissing = true)
 class ProvisioningJobs {
+
     private final ProvisioningWorker worker;
+
     private final Tasks tasks;
+
     private final WebhookInbox inbox;
+
     private final JobRunner jobs;
+
     private final Set<Long> invitationWakeups = ConcurrentHashMap.newKeySet();
 
     ProvisioningJobs(ProvisioningWorker worker, Tasks tasks, WebhookInbox inbox, JobRunner jobs) {

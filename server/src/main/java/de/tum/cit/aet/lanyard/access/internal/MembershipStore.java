@@ -1,16 +1,24 @@
 package de.tum.cit.aet.lanyard.access.internal;
 
-import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.Role;
-import de.tum.cit.aet.lanyard.platform.SqlTime;
-import java.sql.*;
-import java.time.*;
-import java.util.*;
+import static de.tum.cit.aet.lanyard.access.AccessWorkflow.EndReason;
+import static de.tum.cit.aet.lanyard.access.AccessWorkflow.MembershipStatus;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
-import static de.tum.cit.aet.lanyard.access.AccessWorkflow.*;
+
+import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.Role;
+import de.tum.cit.aet.lanyard.platform.SqlTime;
 
 @Component
 class MembershipStore {
+
     private final JdbcClient sql;
 
     MembershipStore(JdbcClient sql) {
@@ -18,7 +26,8 @@ class MembershipStore {
     }
 
     record Member(UUID id, UUID user, UUID org, UUID project, Role role, MembershipStatus status, UUID grant,
-                  Instant startsAt, Instant endsAt, Instant endedAt, EndReason endReason) {}
+            Instant startsAt, Instant endsAt, Instant endedAt, EndReason endReason) {
+    }
 
     UUID create(UUID user, UUID org, UUID project, UUID grant, Role role, Instant endsAt) {
         UUID id = UUID.randomUUID();
@@ -30,7 +39,8 @@ class MembershipStore {
     }
 
     Optional<Member> open(UUID project, UUID user, Role role) {
-        return sql.sql("SELECT * FROM membership WHERE project_id = ? AND user_id = ? AND role = ? AND status <> 'ENDED'")
+        return sql
+                .sql("SELECT * FROM membership WHERE project_id = ? AND user_id = ? AND role = ? AND status <> 'ENDED'")
                 .params(project, user, role.name()).query(MembershipStore::map).optional();
     }
 
@@ -39,12 +49,13 @@ class MembershipStore {
     }
 
     List<Member> forUser(UUID user) {
-        return sql.sql("SELECT * FROM membership WHERE user_id = ? ORDER BY starts_at DESC NULLS FIRST, id")
-                .param(user).query(MembershipStore::map).list();
+        return sql.sql("SELECT * FROM membership WHERE user_id = ? ORDER BY starts_at DESC NULLS FIRST, id").param(user)
+                .query(MembershipStore::map).list();
     }
 
     List<Member> maintainers(UUID project) {
-        return sql.sql("SELECT * FROM membership WHERE project_id = ? AND role = 'MAINTAINER' AND status <> 'ENDED' ORDER BY id")
+        return sql.sql(
+                "SELECT * FROM membership WHERE project_id = ? AND role = 'MAINTAINER' AND status <> 'ENDED' ORDER BY id")
                 .param(project).query(MembershipStore::map).list();
     }
 
@@ -71,7 +82,8 @@ class MembershipStore {
     }
 
     boolean remaining(UUID org, UUID user) {
-        return sql.sql("SELECT EXISTS(SELECT 1 FROM membership WHERE organization_id = ? AND user_id = ? AND status <> 'ENDED')")
+        return sql.sql(
+                "SELECT EXISTS(SELECT 1 FROM membership WHERE organization_id = ? AND user_id = ? AND status <> 'ENDED')")
                 .params(org, user).query(Boolean.class).single();
     }
 
@@ -81,8 +93,8 @@ class MembershipStore {
     }
 
     void renew(UUID id, UUID grant, Instant end) {
-        sql.sql("UPDATE membership SET grant_id = ?, ends_at = ? WHERE id = ?")
-                .params(grant, SqlTime.utc(end), id).update();
+        sql.sql("UPDATE membership SET grant_id = ?, ends_at = ? WHERE id = ?").params(grant, SqlTime.utc(end), id)
+                .update();
     }
 
     void activate(UUID id, Instant started, Instant ends) {
@@ -106,7 +118,8 @@ class MembershipStore {
         return new Member(row.getObject("id", UUID.class), row.getObject("user_id", UUID.class),
                 row.getObject("organization_id", UUID.class), row.getObject("project_id", UUID.class),
                 Role.valueOf(row.getString("role")), MembershipStatus.valueOf(row.getString("status")),
-                row.getObject("grant_id", UUID.class), SqlTime.instant(row, "starts_at"), SqlTime.instant(row, "ends_at"),
-                SqlTime.instant(row, "ended_at"), reason == null ? null : EndReason.valueOf(reason));
+                row.getObject("grant_id", UUID.class), SqlTime.instant(row, "starts_at"),
+                SqlTime.instant(row, "ends_at"), SqlTime.instant(row, "ended_at"),
+                reason == null ? null : EndReason.valueOf(reason));
     }
 }

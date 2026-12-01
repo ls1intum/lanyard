@@ -1,7 +1,14 @@
 package de.tum.cit.aet.lanyard;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -9,19 +16,20 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
-import tools.jackson.databind.json.JsonMapper;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:openapi", "spring.flyway.enabled=false",
-        "lanyard.server-start.record=false"})
+import tools.jackson.databind.json.JsonMapper;
+
+@SpringBootTest(properties = { "spring.datasource.url=jdbc:h2:mem:openapi", "spring.flyway.enabled=false",
+        "lanyard.server-start.record=false" })
 @AutoConfigureMockMvc
 @org.springframework.test.context.ActiveProfiles("test")
 class OpenApiDocumentTest {
-    @Autowired MockMvc mvc;
-    @Autowired JsonMapper mapper;
+
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    JsonMapper mapper;
 
     @DynamicPropertySource
     static void settings(DynamicPropertyRegistry properties) {
@@ -30,8 +38,8 @@ class OpenApiDocumentTest {
 
     @Test
     void matchesTheServerContract() throws Exception {
-        String response = mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
+        String response = mvc.perform(get("/v3/api-docs")).andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsString();
         var doc = mapper.readTree(response);
         assertThat(doc.path("paths").has("/api/me")).isTrue();
         assertThat(doc.path("paths").has("/api/requests/{id}/approve")).isTrue();
@@ -42,15 +50,19 @@ class OpenApiDocumentTest {
         if (Boolean.getBoolean("lanyard.openapi.update")) {
             Files.createDirectories(target.toAbsolutePath().getParent());
             Files.writeString(target, output);
-        } else {
-            assertThat(Files.readString(target)).as("Run ./gradlew updateApi after changing the HTTP contract").isEqualTo(output);
+        }
+        else {
+            assertThat(Files.readString(target)).as("Run ./gradlew updateApi after changing the HTTP contract")
+                    .isEqualTo(output);
         }
     }
 
     @Test
     void exposesHealthButKeepsClockPrivate() throws Exception {
-        mvc.perform(get("/actuator/health/liveness")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));
-        mvc.perform(get("/actuator/health/readiness")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));
+        mvc.perform(get("/actuator/health/liveness")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
+        mvc.perform(get("/actuator/health/readiness")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
         mvc.perform(post("/test/clock")).andExpect(status().isForbidden());
     }
 }

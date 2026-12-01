@@ -1,20 +1,32 @@
 package de.tum.cit.aet.lanyard;
 
-import de.tum.cit.aet.lanyard.access.AccessWorkflow.*;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Type;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.User;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+
+import de.tum.cit.aet.lanyard.access.AccessWorkflow.MembershipStatus;
+import de.tum.cit.aet.lanyard.access.AccessWorkflow.NotOpenBecause;
 import de.tum.cit.aet.lanyard.access.internal.AccessTestDriver;
 import de.tum.cit.aet.lanyard.enforcement.internal.EnforcementTestDriver;
 import de.tum.cit.aet.lanyard.platform.Notifier;
 import de.tum.cit.aet.lanyard.platform.SqlTime;
 import de.tum.cit.aet.lanyard.provisioning.TaskRequests;
-import java.time.*;
-import java.util.*;
-import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.*;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.*;
 
 class ExpiryIntegrationTest extends ServerIntegration {
+
     @Test
     void expiresBothRolesAndWaitsForLastMembershipBeforeLeavingOrganization() throws Exception {
         var admin = person("admin", 0, true, false);
@@ -46,16 +58,19 @@ class ExpiryIntegrationTest extends ServerIntegration {
         assertThat(UPSTREAM.activeUsers).contains("github-8");
         Instant afterExpiry = developer.endsAt().plusSeconds(1);
         time(afterExpiry);
-        sql.sql("UPDATE user_account SET last_sign_in_at = ? WHERE id = ?")
-                .params(SqlTime.utc(afterExpiry), admin.id()).update();
+        sql.sql("UPDATE user_account SET last_sign_in_at = ? WHERE id = ?").params(SqlTime.utc(afterExpiry), admin.id())
+                .update();
         AccessTestDriver.expire(context, developer.id());
         assertThat(countExit()).isEqualTo(1);
         UPSTREAM.owners.add("github-8");
         processWork();
-        assertThat(UPSTREAM.calls.stream().filter(call -> call.method().equals("DELETE")
-                && call.uri().equals("/orgs/sandbox/memberships/github-8"))).isEmpty();
-        assertThat(sql.sql("SELECT details FROM audit_event WHERE action = 'MEMBERSHIP_ENDED' AND actor_type = 'SYSTEM'")
-                .query(String.class).list()).containsExactly("EXPIRED", "EXPIRED", "EXPIRED");
+        assertThat(UPSTREAM.calls.stream().filter(
+                call -> call.method().equals("DELETE") && call.uri().equals("/orgs/sandbox/memberships/github-8")))
+                .isEmpty();
+        assertThat(
+                sql.sql("SELECT details FROM audit_event WHERE action = 'MEMBERSHIP_ENDED' AND actor_type = 'SYSTEM'")
+                        .query(String.class).list())
+                .containsExactly("EXPIRED", "EXPIRED", "EXPIRED");
         EnforcementTestDriver.alerts(context);
         EnforcementTestDriver.alerts(context);
         var message = ArgumentCaptor.forClass(Notifier.Message.class);
@@ -91,8 +106,8 @@ class ExpiryIntegrationTest extends ServerIntegration {
         time(Instant.parse("2026-12-02T12:00:00Z"));
         AccessTestDriver.expire(context, ending.id());
         processWork();
-        assertThat(UPSTREAM.calls).noneMatch(call -> call.method().equals("DELETE")
-                && call.uri().equals("/orgs/sandbox/invitations/" + invitation));
+        assertThat(UPSTREAM.calls).noneMatch(
+                call -> call.method().equals("DELETE") && call.uri().equals("/orgs/sandbox/invitations/" + invitation));
         assertThat(UPSTREAM.invitations).containsKey(invitation);
         assertThat(UPSTREAM.invitations.get(invitation).path("team_ids").isEmpty()).isTrue();
         assertThat(countExit()).isZero();
@@ -122,10 +137,11 @@ class ExpiryIntegrationTest extends ServerIntegration {
         EnforcementTestDriver.failures(context);
         var message = ArgumentCaptor.forClass(Notifier.Message.class);
         verify(mail, times(2)).send(message.capture());
-        assertThat(message.getAllValues().stream().flatMap(item -> item.recipients().stream()).map(Notifier.Recipient::email))
+        assertThat(message.getAllValues().stream().flatMap(item -> item.recipients().stream())
+                .map(Notifier.Recipient::email))
                 .containsExactlyInAnyOrder("admin@example.test", "maintainer@example.test");
-        assertThat(message.getAllValues()).allSatisfy(item ->
-                assertThat(item.body()).contains("Alpha", "sandbox", "github-8", "GitHub answered HTTP 503")
+        assertThat(message.getAllValues()).allSatisfy(
+                item -> assertThat(item.body()).contains("Alpha", "sandbox", "github-8", "GitHub answered HTTP 503")
                         .doesNotContain("installation-token", "private-key"));
         Instant nextDay = NOW.plus(Duration.ofDays(1));
         time(nextDay);
@@ -165,8 +181,9 @@ class ExpiryIntegrationTest extends ServerIntegration {
         assertThat(sql.sql("SELECT count(*) FROM provisioning_task WHERE type = 'ADD_MEMBER' AND outcome = 'CANCELLED'")
                 .query(Long.class).single()).isEqualTo(101);
         assertThat(countExit()).isEqualTo(101);
-        assertThat(sql.sql("SELECT count(*) FROM job_run WHERE name = 'expiry' AND succeeded")
-                .query(Long.class).single()).isEqualTo(2);
+        assertThat(
+                sql.sql("SELECT count(*) FROM job_run WHERE name = 'expiry' AND succeeded").query(Long.class).single())
+                .isEqualTo(2);
         processWork();
         assertThat(sql.sql("SELECT count(*) FROM provisioning_task WHERE type = 'REMOVE_FROM_ORG' AND attempts = 1")
                 .query(Long.class).single()).isPositive();
@@ -187,6 +204,7 @@ class ExpiryIntegrationTest extends ServerIntegration {
     }
 
     private long countExit() {
-        return sql.sql("SELECT count(*) FROM provisioning_task WHERE type = 'REMOVE_FROM_ORG'").query(Long.class).single();
+        return sql.sql("SELECT count(*) FROM provisioning_task WHERE type = 'REMOVE_FROM_ORG'").query(Long.class)
+                .single();
     }
 }

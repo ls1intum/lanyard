@@ -1,23 +1,43 @@
 package de.tum.cit.aet.lanyard.provisioning;
 
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Org;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Payload;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Repo;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.TaskRequest;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Team;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Type;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.User;
+
 import java.util.UUID;
-import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.*;
 
+/** Builds provisioning task requests with their deduplication keys and lanes. */
 public final class TaskRequests {
-    private TaskRequests() {}
 
-    public static String addition(UUID membershipId) { return "add:" + membershipId; }
+    private TaskRequests() {
+    }
 
-    public static String removal(UUID membershipId) { return "remove:" + membershipId; }
+    public static String addition(UUID membershipId) {
+        return "add:" + membershipId;
+    }
 
-    public static String exit(Org org, User user) { return "exit:" + personLane(org, user); }
+    public static String removal(UUID membershipId) {
+        return "remove:" + membershipId;
+    }
 
-    private static String personLane(Org org, User user) { return "person:" + org.id() + ":" + user.id(); }
+    public static String exit(Org org, User user) {
+        return "exit:" + personLane(org, user);
+    }
 
-    private static String teamLane(Org org, Team team) { return "team:" + org.id() + ":" + team.slug(); }
+    private static String personLane(Org org, User user) {
+        return "person:" + org.id() + ":" + user.id();
+    }
 
-    public static TaskRequest member(Type type, UUID project, UUID membership, Org org, Team team,
-                                     User user, Long invitationId) {
+    private static String teamLane(Org org, Team team) {
+        return "team:" + org.id() + ":" + team.slug();
+    }
+
+    public static TaskRequest member(Type type, UUID project, UUID membership, Org org, Team team, User user,
+            Long invitationId) {
         return new TaskRequest(type, type == Type.ADD_MEMBER ? addition(membership) : removal(membership),
                 personLane(org, user), membership, project,
                 new Payload(org, team, null, user, null, null, null, null, invitationId));

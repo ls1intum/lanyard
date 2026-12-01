@@ -1,29 +1,52 @@
 package de.tum.cit.aet.lanyard.access.internal;
 
-import de.tum.cit.aet.lanyard.identity.*;
-import de.tum.cit.aet.lanyard.organization.*;
-import de.tum.cit.aet.lanyard.platform.*;
-import de.tum.cit.aet.lanyard.provisioning.*;
-import java.time.*;
-import java.util.*;
+import static de.tum.cit.aet.lanyard.access.AccessWorkflow.EndReason;
+import static de.tum.cit.aet.lanyard.access.AccessWorkflow.MembershipStatus;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Failure;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Org;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Outcome;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Task;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Type;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.User;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import static de.tum.cit.aet.lanyard.access.AccessWorkflow.*;
-import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.*;
+
+import de.tum.cit.aet.lanyard.identity.IdentityEvents;
+import de.tum.cit.aet.lanyard.identity.UserDirectory;
+import de.tum.cit.aet.lanyard.organization.OrganizationCatalog;
+import de.tum.cit.aet.lanyard.organization.OrganizationEvents;
+import de.tum.cit.aet.lanyard.platform.AuditLog;
+import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands;
+import de.tum.cit.aet.lanyard.provisioning.TaskRequests;
 
 @Service
 class MembershipLifecycle {
+
     private final MembershipStore members;
+
     private final GrantStore grants;
+
     private final UserDirectory users;
+
     private final OrganizationCatalog catalog;
+
     private final ProvisioningCommands provisioning;
+
     private final AuditLog audit;
+
     private final Clock clock;
 
-    MembershipLifecycle(MembershipStore members, GrantStore grants, UserDirectory users, OrganizationCatalog catalog, ProvisioningCommands provisioning, AuditLog audit, Clock clock) {
+    MembershipLifecycle(MembershipStore members, GrantStore grants, UserDirectory users, OrganizationCatalog catalog,
+            ProvisioningCommands provisioning, AuditLog audit, Clock clock) {
         this.members = members;
         this.grants = grants;
         this.users = users;
@@ -48,8 +71,8 @@ class MembershipLifecycle {
                     .filter(previous -> previous.status() == MembershipStatus.ENDED && previous.role() == member.role()
                             && previous.project().equals(member.project()))
                     .forEach(previous -> provisioning.cancelPending(TaskRequests.removal(previous.id())));
-            provisioning.queue(TaskRequests.member(Type.ADD_MEMBER, member.project(), member.id(),
-                    target.org(), target.team(), user, null));
+            provisioning.queue(TaskRequests.member(Type.ADD_MEMBER, member.project(), member.id(), target.org(),
+                    target.team(), user, null));
         });
     }
 
@@ -94,7 +117,8 @@ class MembershipLifecycle {
         switch (task.result().outcome()) {
             case ADDED, JOINED -> activate(member, task.outcomeAt());
             case INVITATION_FAILED -> end(member, EndReason.INVITATION_EXPIRED, null);
-            default -> { }
+            default -> {
+            }
         }
     }
 
@@ -120,7 +144,8 @@ class MembershipLifecycle {
         boolean cancelled = reason != EndReason.PROVISIONING_FAILED
                 && provisioning.cancelPending(TaskRequests.addition(member.id()));
         var account = users.get(member.user());
-        if (account.github() != null && reason != EndReason.PROVISIONING_FAILED && reason != EndReason.INVITATION_EXPIRED) {
+        if (account.github() != null && reason != EndReason.PROVISIONING_FAILED
+                && reason != EndReason.INVITATION_EXPIRED) {
             User user = githubUser(account);
             Org org = catalog.githubOrg(member.org());
             Optional<Task> addition = provisioning.tasksOf(member.id()).stream()
@@ -132,9 +157,9 @@ class MembershipLifecycle {
                     // Another pending or active membership in the org may rely on the same org invitation
                     // (spec 004 FR-024): keep it then and only remove the team; the org exit cancels it at the end.
                     Long invitation = remaining ? null : result.invitationId();
-                    catalog.target(member.project(), member.role()).ifPresent(target ->
-                            provisioning.queue(TaskRequests.member(Type.REMOVE_MEMBER, member.project(), member.id(),
-                                    target.org(), target.team(), user, invitation)));
+                    catalog.target(member.project(), member.role())
+                            .ifPresent(target -> provisioning.queue(TaskRequests.member(Type.REMOVE_MEMBER,
+                                    member.project(), member.id(), target.org(), target.team(), user, invitation)));
                 }
             }
             if (!remaining && (addition.isPresent() || member.startsAt() != null)) {

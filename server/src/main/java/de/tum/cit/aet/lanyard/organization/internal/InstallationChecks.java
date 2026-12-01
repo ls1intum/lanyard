@@ -1,10 +1,13 @@
 package de.tum.cit.aet.lanyard.organization.internal;
 
-import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Installation;
 import static de.tum.cit.aet.lanyard.organization.OrganizationCatalog.InstallationProblem;
 
+import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Installation;
+
 final class InstallationChecks {
-    private InstallationChecks() {}
+
+    private InstallationChecks() {
+    }
 
     static InstallationProblem check(long orgId, Installation installation) {
         if (installation == null) {

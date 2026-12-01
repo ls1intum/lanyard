@@ -1,57 +1,92 @@
 package de.tum.cit.aet.lanyard.provisioning.internal.github;
 
-import de.tum.cit.aet.lanyard.platform.PublicAddress;
-import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Failure;
 import java.net.URI;
-import java.time.*;
-import java.util.*;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.locks.ReentrantLock;
+
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.*;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.util.UriComponentsBuilder;
+
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import de.tum.cit.aet.lanyard.platform.PublicAddress;
+import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Failure;
+
 @Component
 public class GitHubGateway {
-    public enum Scope { MEMBERS_READ, MEMBERS_WRITE, TEAM_SETUP, REPO_WRITE, REPOS_READ }
-    record TokenKey(long installation, Scope scope, Long repository) {}
-    record Token(String value, Instant expires) {}
-    record Reply(JsonNode body, HttpHeaders headers) {}
+
+    public enum Scope {
+        MEMBERS_READ, MEMBERS_WRITE, TEAM_SETUP, REPO_WRITE, REPOS_READ
+    }
+
+    record TokenKey(long installation, Scope scope, Long repository) {
+    }
+
+    record Token(String value, Instant expires) {
+    }
+
+    record Reply(JsonNode body, HttpHeaders headers) {
+    }
 
     private static final class Limit {
+
         final Semaphore calls = new Semaphore(4);
+
         final ReentrantLock writes = new ReentrantLock();
+
         volatile Instant pausedUntil = Instant.MIN;
+
         Instant nextWrite = Instant.MIN;
     }
 
     private final URI base;
+
     private final RestClient http;
+
     private final JsonMapper json;
+
     private final AppToken app;
+
     private final Clock clock;
+
     private final Duration writePause;
+
     private final int reserve;
+
     private final Map<TokenKey, Token> tokens = new ConcurrentHashMap<>();
+
     private final Map<Long, Limit> limits = new ConcurrentHashMap<>();
+
     private final Limit appLimit = new Limit();
 
     GitHubGateway(@Value("${lanyard.github.api-url:https://api.github.com}") URI address,
-                  @Value("${lanyard.github.write-pause:PT1S}") Duration pause,
-                  @Value("${lanyard.github.rate-reserve:50}") int reserve, JsonMapper json, AppToken app, Clock clock, PublicAddress publicAddress) {
+            @Value("${lanyard.github.write-pause:PT1S}") Duration pause,
+            @Value("${lanyard.github.rate-reserve:50}") int reserve, JsonMapper json, AppToken app, Clock clock,
+            PublicAddress publicAddress) {
         base = publicAddress.require("lanyard.github.api-url", address);
-        var factory = new JdkClientHttpRequestFactory(java.net.http.HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(5)).build());
+        var factory = new JdkClientHttpRequestFactory(
+                java.net.http.HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build());
         factory.setReadTimeout(Duration.ofSeconds(10));
-        http = RestClient.builder().requestFactory(factory)
-                .defaultHeader("Accept", "application/vnd.github+json")
+        http = RestClient.builder().requestFactory(factory).defaultHeader("Accept", "application/vnd.github+json")
                 .defaultHeader("X-GitHub-Api-Version", "2022-11-28").build();
         this.json = json;
         this.app = app;
@@ -73,12 +108,14 @@ public class GitHubGateway {
                 throw GitHubFailure.waiting(appLimit.pausedUntil, "GitHub App rate limit");
             }
             return exchange(HttpMethod.GET, uri(path, params), app.signed(), null, appLimit).body();
-        } finally {
+        }
+        finally {
             appLimit.calls.release();
         }
     }
 
-    public JsonNode call(long id, Scope scope, Long repo, HttpMethod method, Object body, String path, Object... params) {
+    public JsonNode call(long id, Scope scope, Long repo, HttpMethod method, Object body, String path,
+            Object... params) {
         return installed(new TokenKey(id, scope, repo), method, uri(path, params), body).body();
     }
 
@@ -123,22 +160,27 @@ public class GitHubGateway {
                     throw GitHubFailure.waiting(clock.instant().plus(writePause).plusMillis(1), "GitHub write pacing");
                 }
             }
-            Token token = tokens.compute(key, (ignored, cached) -> cached != null
-                    && clock.instant().plusSeconds(60).isBefore(cached.expires()) ? cached : mint(key, limit));
+            Token token = tokens.compute(key,
+                    (ignored, cached) -> cached != null && clock.instant().plusSeconds(60).isBefore(cached.expires())
+                            ? cached
+                            : mint(key, limit));
             if (write) {
                 try {
                     return exchange(method, uri, token.value(), body, limit);
-                } finally {
+                }
+                finally {
                     limit.nextWrite = clock.instant().plus(writePause);
                 }
             }
             return exchange(method, uri, token.value(), body, limit);
-        } catch (GitHubFailure error) {
+        }
+        catch (GitHubFailure error) {
             if (error.status() == 401) {
                 tokens.remove(key);
             }
             throw error;
-        } finally {
+        }
+        finally {
             if (acquiredWrite) {
                 limit.writes.unlock();
             }
@@ -181,16 +223,16 @@ public class GitHubGateway {
                     long retry = number(headers, "retry-after", -1);
                     long reset = number(headers, "x-ratelimit-reset", -1);
                     Instant now = clock.instant();
-                    Instant resume = retry >= 0 ? now.plusSeconds(retry) : reset >= 0
-                            ? Instant.ofEpochSecond(reset) : now.plusSeconds(60);
+                    Instant resume = retry >= 0 ? now.plusSeconds(retry)
+                            : reset >= 0 ? Instant.ofEpochSecond(reset) : now.plusSeconds(60);
                     limit.pausedUntil = resume.isAfter(now) ? resume : now.plusSeconds(60);
                     if (limited) {
                         throw new GitHubFailure(status, limit.pausedUntil, null, "GitHub rate limit (" + status + ")");
                     }
                 }
                 if (!response.getStatusCode().is2xxSuccessful()) {
-                    Failure kind = status >= 400 && status < 500 && status != 404 && status != 422
-                            ? Failure.PERMANENT : null;
+                    Failure kind = status >= 400 && status < 500 && status != 404 && status != 422 ? Failure.PERMANENT
+                            : null;
                     throw new GitHubFailure(status, null, kind, "GitHub answered HTTP " + status, detail);
                 }
                 var input = response.getBody();
@@ -200,7 +242,8 @@ public class GitHubGateway {
                 JsonNode parsed = json.readTree(input);
                 return new Reply(parsed == null ? json.nullNode() : parsed, headers);
             });
-        } catch (RestClientException | tools.jackson.core.JacksonException error) {
+        }
+        catch (RestClientException | tools.jackson.core.JacksonException error) {
             throw new GitHubFailure(0, null, null, "GitHub could not be reached or returned an invalid response");
         }
     }
@@ -217,15 +260,16 @@ public class GitHubGateway {
     /**
      * GitHub sends the {@code x-ratelimit-*} headers on every response, so a {@code 403} is a rate limit only when
      * GitHub says so: with {@code retry-after}, with {@code x-ratelimit-remaining: 0}, or with a message about a
-     * (secondary) rate limit. Any other {@code 403} is a missing permission and fails like other errors (spec 003 FR-022).
+     * (secondary) rate limit. Any other {@code 403} is a missing permission and fails like other errors (spec 003
+     * FR-022).
      */
     static boolean rateLimited(int status, HttpHeaders headers, String detail) {
         if (status == 429) {
             return true;
         }
-        return status == 403 && (headers.getFirst("retry-after") != null
-                || number(headers, "x-ratelimit-remaining", -1) == 0
-                || detail.toLowerCase(Locale.ROOT).contains("rate limit"));
+        return status == 403
+                && (headers.getFirst("retry-after") != null || number(headers, "x-ratelimit-remaining", -1) == 0
+                        || detail.toLowerCase(Locale.ROOT).contains("rate limit"));
     }
 
     private String detail(java.io.InputStream input) {
@@ -244,12 +288,14 @@ public class GitHubGateway {
                     parts.add(error.path("field").asString(""));
                     parts.add(error.path("code").asString(""));
                     parts.add(error.path("message").asString(""));
-                } else {
+                }
+                else {
                     parts.add(error.asString(""));
                 }
             });
             return String.join(" ", parts.stream().filter(part -> !part.isBlank()).toList());
-        } catch (java.io.IOException | tools.jackson.core.JacksonException error) {
+        }
+        catch (java.io.IOException | tools.jackson.core.JacksonException error) {
             return "";
         }
     }
@@ -257,7 +303,8 @@ public class GitHubGateway {
     private static long number(HttpHeaders headers, String name, long fallback) {
         try {
             return Long.parseLong(headers.getFirst(name));
-        } catch (NumberFormatException error) {
+        }
+        catch (NumberFormatException error) {
             return fallback;
         }
     }

@@ -1,17 +1,23 @@
 package de.tum.cit.aet.lanyard.platform.internal;
 
-import de.tum.cit.aet.lanyard.platform.JobRunner;
-import de.tum.cit.aet.lanyard.platform.SqlTime;
 import java.sql.SQLException;
 import java.time.Clock;
+
 import javax.sql.DataSource;
+
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import de.tum.cit.aet.lanyard.platform.JobRunner;
+import de.tum.cit.aet.lanyard.platform.SqlTime;
+
 @Component
 class PostgresJobRunner implements JobRunner {
+
     private final DataSource source;
+
     private final JdbcClient sql;
+
     private final Clock clock;
 
     PostgresJobRunner(DataSource source, JdbcClient sql, Clock clock) {
@@ -45,12 +51,14 @@ class PostgresJobRunner implements JobRunner {
                 work.run();
                 success = true;
                 return true;
-            } finally {
+            }
+            finally {
                 sql.sql("UPDATE job_run SET finished_at = ?, succeeded = ? WHERE id = ?")
                         .params(SqlTime.utc(clock.instant()), success, run).update();
                 lock.rollback();
             }
-        } catch (SQLException error) {
+        }
+        catch (SQLException error) {
             throw new IllegalStateException("Could not run job " + name, error);
         }
     }

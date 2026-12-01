@@ -1,0 +1,8 @@
+# Import groups, taken from ls1intum/Artemis (config/spotless/artemis-spotless.importorder).
+0=java
+1=jakarta
+2=javax
+3=org
+4=com
+5=tools
+6=

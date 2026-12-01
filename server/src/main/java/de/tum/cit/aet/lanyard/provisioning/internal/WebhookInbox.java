@@ -1,32 +1,43 @@
 package de.tum.cit.aet.lanyard.provisioning.internal;
 
-import de.tum.cit.aet.lanyard.platform.SqlTime;
-import de.tum.cit.aet.lanyard.provisioning.ProvisioningEvents;
-import de.tum.cit.aet.lanyard.provisioning.internal.github.GitHubFailure;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
+
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import de.tum.cit.aet.lanyard.platform.SqlTime;
+import de.tum.cit.aet.lanyard.provisioning.ProvisioningEvents;
+import de.tum.cit.aet.lanyard.provisioning.internal.github.GitHubFailure;
+
 @Service
 class WebhookInbox {
+
     private static final System.Logger LOG = System.getLogger(WebhookInbox.class.getName());
+
     private static final int MAX_ATTEMPTS = 5;
+
     private final JdbcClient sql;
+
     private final JsonMapper json;
+
     private final Clock clock;
+
     private final InstallationDirectory installations;
+
     private final ApplicationEventPublisher events;
+
     private final TransactionTemplate transactions;
 
     WebhookInbox(JdbcClient sql, JsonMapper json, Clock clock, InstallationDirectory installations,
-                 ApplicationEventPublisher events, PlatformTransactionManager transactionManager) {
+            ApplicationEventPublisher events, PlatformTransactionManager transactionManager) {
         this.sql = sql;
         this.json = json;
         this.clock = clock;
@@ -42,10 +53,13 @@ class WebhookInbox {
                 """).params(id, SqlTime.utc(clock.instant()), event, json.writeValueAsString(body), digest).update();
     }
 
-    record Delivery(String id, String event, JsonNode body, int attempts) {}
+    record Delivery(String id, String event, JsonNode body, int attempts) {
+    }
 
     private static final class DispatchFailure extends RuntimeException {
+
         private static final long serialVersionUID = 1L;
+
         private final transient Delivery delivery;
 
         DispatchFailure(Delivery delivery, RuntimeException cause) {
@@ -57,7 +71,8 @@ class WebhookInbox {
     public boolean dispatchNext() {
         try {
             return Boolean.TRUE.equals(transactions.execute(status -> dispatch()));
-        } catch (DispatchFailure failure) {
+        }
+        catch (DispatchFailure failure) {
             recordFailure(failure.delivery, failure.getCause());
             return true;
         }
@@ -68,16 +83,16 @@ class WebhookInbox {
                 SELECT id, event, body, attempts FROM github_delivery
                 WHERE processed_at IS NULL AND failed_at IS NULL AND (retry_at IS NULL OR retry_at <= ?)
                 ORDER BY received_at, id LIMIT 1 FOR UPDATE SKIP LOCKED
-                """).param(SqlTime.utc(clock.instant())).query((row, index) -> new Delivery(
-                        row.getString(1), row.getString(2), json.readTree(row.getString(3)), row.getInt(4)))
-                .optional();
+                """).param(SqlTime.utc(clock.instant())).query((row, index) -> new Delivery(row.getString(1),
+                row.getString(2), json.readTree(row.getString(3)), row.getInt(4))).optional();
         if (item.isEmpty()) {
             return false;
         }
         Delivery delivery = item.get();
         try {
             publish(delivery.event(), delivery.body());
-        } catch (RuntimeException error) {
+        }
+        catch (RuntimeException error) {
             throw new DispatchFailure(delivery, error);
         }
         sql.sql("UPDATE github_delivery SET processed_at = ? WHERE id = ?")
@@ -89,14 +104,15 @@ class WebhookInbox {
         int attempts = delivery.attempts() + 1;
         var now = clock.instant();
         var retry = now.plus(Duration.ofMinutes(attempts));
-        if (cause.getCause() instanceof GitHubFailure github && github.retryAt() != null && github.retryAt().isAfter(retry)) {
+        if (cause.getCause() instanceof GitHubFailure github && github.retryAt() != null
+                && github.retryAt().isAfter(retry)) {
             retry = github.retryAt();
         }
         sql.sql("""
                 UPDATE github_delivery SET attempts = ?, retry_at = ?, failed_at = ?
                 WHERE id = ? AND attempts = ? AND processed_at IS NULL AND failed_at IS NULL
                 """).params(attempts, SqlTime.utc(retry), attempts < MAX_ATTEMPTS ? null : SqlTime.utc(now),
-                        delivery.id(), delivery.attempts()).update();
+                delivery.id(), delivery.attempts()).update();
         LOG.log(System.Logger.Level.WARNING, "GitHub delivery processing failed: delivery={0}, attempts={1}, error={2}",
                 delivery.id(), attempts, cause.getClass().getSimpleName());
     }
@@ -115,7 +131,8 @@ class WebhookInbox {
             long org = account.path("id").asLong();
             if (org > 0 && installationId > 0 && "Organization".equals(account.path("type").asString())) {
                 events.publishEvent(new ProvisioningEvents.InstallationChanged(installationId, org,
-                        account.path("login").asString(), event.equals("installation_repositories") ? "repositories_changed" : action));
+                        account.path("login").asString(),
+                        event.equals("installation_repositories") ? "repositories_changed" : action));
             }
             return;
         }

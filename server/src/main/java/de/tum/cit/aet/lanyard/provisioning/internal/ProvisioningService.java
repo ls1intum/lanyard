@@ -1,20 +1,31 @@
 package de.tum.cit.aet.lanyard.provisioning.internal;
 
-import de.tum.cit.aet.lanyard.platform.DomainProblem;
-import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands;
-import de.tum.cit.aet.lanyard.provisioning.internal.github.*;
+import static de.tum.cit.aet.lanyard.provisioning.internal.github.GitHubGateway.Scope.MEMBERS_READ;
+import static de.tum.cit.aet.lanyard.provisioning.internal.github.GitHubGateway.Scope.REPOS_READ;
+
 import java.time.Instant;
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import static de.tum.cit.aet.lanyard.provisioning.internal.github.GitHubGateway.Scope.*;
+
+import de.tum.cit.aet.lanyard.platform.DomainProblem;
+import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands;
+import de.tum.cit.aet.lanyard.provisioning.internal.github.GitHubFailure;
+import de.tum.cit.aet.lanyard.provisioning.internal.github.GitHubGateway;
 
 @Service
-class ProvisioningService
-        implements ProvisioningCommands {
+class ProvisioningService implements ProvisioningCommands {
+
     private final Tasks tasks;
+
     private final InstallationDirectory installations;
+
     private final GitHubGateway github;
 
     ProvisioningService(Tasks tasks, InstallationDirectory installations, GitHubGateway github) {
@@ -23,33 +34,50 @@ class ProvisioningService
         this.github = github;
     }
 
-    @Override @Transactional
-    public UUID queue(TaskRequest request) { return tasks.queue(request); }
-
-    @Override @Transactional
-    public boolean cancelPending(String key) { return tasks.cancel(key); }
+    @Override
+    @Transactional
+    public UUID queue(TaskRequest request) {
+        return tasks.queue(request);
+    }
 
     @Override
-    public List<Task> tasksOf(UUID membershipId) { return tasks.forMembership(membershipId); }
+    @Transactional
+    public boolean cancelPending(String key) {
+        return tasks.cancel(key);
+    }
 
     @Override
-    public List<Task> unappliedOutcomes(int limit) { return tasks.unapplied(limit); }
+    public List<Task> tasksOf(UUID membershipId) {
+        return tasks.forMembership(membershipId);
+    }
 
     @Override
-    public Optional<Task> outcome(UUID taskId) { return tasks.outcome(taskId); }
+    public List<Task> unappliedOutcomes(int limit) {
+        return tasks.unapplied(limit);
+    }
 
     @Override
-    public Optional<Task> lockUnapplied(UUID taskId) { return tasks.lockUnapplied(taskId); }
+    public Optional<Task> outcome(UUID taskId) {
+        return tasks.outcome(taskId);
+    }
 
     @Override
-    public void markApplied(UUID taskId) { tasks.markApplied(taskId); }
+    public Optional<Task> lockUnapplied(UUID taskId) {
+        return tasks.lockUnapplied(taskId);
+    }
+
+    @Override
+    public void markApplied(UUID taskId) {
+        tasks.markApplied(taskId);
+    }
 
     @Override
     public GitHubOrg resolveOrg(String login) {
         try {
             var org = github.publicGet("/orgs/{org}", login);
             return new GitHubOrg(org.required("id").asLong(), org.required("login").asString());
-        } catch (GitHubFailure error) {
+        }
+        catch (GitHubFailure error) {
             if (error.status() == 404) {
                 throw DomainProblem.invalid("github_org_not_found");
             }
@@ -63,11 +91,14 @@ class ProvisioningService
             var data = github.appGet("/orgs/{org}/installation", login);
             var account = data.required("account");
             Map<String, String> permissions = new HashMap<>();
-            data.path("permissions").properties().forEach(field -> permissions.put(field.getKey(), field.getValue().asString()));
+            data.path("permissions").properties()
+                    .forEach(field -> permissions.put(field.getKey(), field.getValue().asString()));
             return Optional.of(new Installation(data.required("id").asLong(), account.required("id").asLong(),
                     account.path("type").asString(), data.path("repository_selection").asString(),
-                    !data.path("suspended_at").isNull() && !data.path("suspended_at").isMissingNode(), Map.copyOf(permissions)));
-        } catch (GitHubFailure error) {
+                    !data.path("suspended_at").isNull() && !data.path("suspended_at").isMissingNode(),
+                    Map.copyOf(permissions)));
+        }
+        catch (GitHubFailure error) {
             if (error.status() == 404) {
                 return Optional.empty();
             }
@@ -79,8 +110,10 @@ class ProvisioningService
     public List<Repo> listRepositories(long installationId) {
         try {
             return github.list(installationId, REPOS_READ, "repositories", "/installation/repositories").stream()
-                    .map(repo -> new Repo(repo.required("id").asLong(), repo.required("full_name").asString())).toList();
-        } catch (GitHubFailure error) {
+                    .map(repo -> new Repo(repo.required("id").asLong(), repo.required("full_name").asString()))
+                    .toList();
+        }
+        catch (GitHubFailure error) {
             throw unavailable(error);
         }
     }
@@ -88,10 +121,11 @@ class ProvisioningService
     @Override
     public Optional<Team> findTeam(long installationId, String org, String slug) {
         try {
-            var team = github.call(installationId, MEMBERS_READ, null, HttpMethod.GET, null,
-                    "/orgs/{org}/teams/{slug}", org, slug);
+            var team = github.call(installationId, MEMBERS_READ, null, HttpMethod.GET, null, "/orgs/{org}/teams/{slug}",
+                    org, slug);
             return Optional.of(new Team(team.required("id").asLong(), team.required("slug").asString(), null));
-        } catch (GitHubFailure error) {
+        }
+        catch (GitHubFailure error) {
             if (error.status() == 404) {
                 return Optional.empty();
             }
@@ -99,23 +133,33 @@ class ProvisioningService
         }
     }
 
-    @Override @Transactional
-    public void registerInstallation(long id, long org, String login) { installations.register(id, org, login); }
+    @Override
+    @Transactional
+    public void registerInstallation(long id, long org, String login) {
+        installations.register(id, org, login);
+    }
 
-    @Override @Transactional
+    @Override
+    @Transactional
     public void pauseInstallation(long id, long org) {
         installations.pause(id, org);
         github.invalidate(id);
     }
 
     @Override
-    public int requeueFailed(Instant now) { return tasks.requeue(now); }
+    public int requeueFailed(Instant now) {
+        return tasks.requeue(now);
+    }
 
     @Override
-    public List<Task> unreportedFailures(int limit) { return tasks.unreported(limit); }
+    public List<Task> unreportedFailures(int limit) {
+        return tasks.unreported(limit);
+    }
 
     @Override
-    public void markReported(UUID id, Instant failureAt, Instant at) { tasks.markReported(id, failureAt, at); }
+    public void markReported(UUID id, Instant failureAt, Instant at) {
+        tasks.markReported(id, failureAt, at);
+    }
 
     private static DomainProblem unavailable(GitHubFailure error) {
         var problem = new DomainProblem(503, "github_unavailable", error.getMessage());

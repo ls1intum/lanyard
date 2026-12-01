@@ -1,23 +1,31 @@
 package de.tum.cit.aet.lanyard.webapi.internal;
 
-import de.tum.cit.aet.lanyard.identity.Authentication;
-import jakarta.servlet.http.*;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.HexFormat;
+
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
 
+import de.tum.cit.aet.lanyard.identity.Authentication;
+
 @Component
 class SessionCookies {
+
     private final Clock clock;
+
     private final SecretKeySpec signingKey;
 
     SessionCookies(Clock clock, @Value("${cookie-signing-key:}") String secret) {
@@ -26,9 +34,13 @@ class SessionCookies {
     }
 
     static final String ACCESS = "__Host-lanyard_at";
+
     static final String REFRESH = "__Host-lanyard_rt";
+
     static final String CSRF = "__Host-lanyard_csrf";
+
     static final String LOGIN = "__Host-lanyard_login";
+
     static final String LINK = "__Host-lanyard_gh_link";
 
     void set(HttpServletResponse response, Authentication.Session session) {
@@ -63,13 +75,14 @@ class SessionCookies {
             mac.init(signingKey);
             mac.update("lanyard/csrf:".getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(mac.doFinal(access.getBytes(StandardCharsets.UTF_8)));
-        } catch (GeneralSecurityException error) {
+        }
+        catch (GeneralSecurityException error) {
             throw new IllegalStateException(error);
         }
     }
 
-    static void set(HttpServletResponse response, String name, String value, boolean httpOnly,
-                    String sameSite, Duration lifetime) {
+    static void set(HttpServletResponse response, String name, String value, boolean httpOnly, String sameSite,
+            Duration lifetime) {
         response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from(name, value).path("/").secure(true)
                 .httpOnly(httpOnly).sameSite(sameSite).maxAge(lifetime).build().toString());
     }

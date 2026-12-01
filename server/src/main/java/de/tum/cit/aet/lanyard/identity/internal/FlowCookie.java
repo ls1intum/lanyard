@@ -8,21 +8,30 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
+
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+
 import tools.jackson.databind.json.JsonMapper;
 
 @Component
 class FlowCookie {
+
     static final Duration LIFE = Duration.ofMinutes(10);
+
     private static final Base64.Encoder ENCODE = Base64.getUrlEncoder().withoutPadding();
+
     private static final Base64.Decoder DECODE = Base64.getUrlDecoder();
+
     private static final SecureRandom RANDOM = new SecureRandom();
+
     private final JsonMapper json;
+
     private final Clock clock;
+
     private final byte[] key;
 
     FlowCookie(JsonMapper json, Clock clock, @Value("${cookie-signing-key:}") String key) {
@@ -34,7 +43,8 @@ class FlowCookie {
         }
     }
 
-    record Flow(String purpose, String state, String verifier, String binding, String returnTo, Instant expires) {}
+    record Flow(String purpose, String state, String verifier, String binding, String returnTo, Instant expires) {
+    }
 
     Flow create(String purpose, String binding, String returnTo) {
         return new Flow(purpose, random(), random(), binding, safePath(returnTo), clock.instant().plus(LIFE));
@@ -57,7 +67,8 @@ class FlowCookie {
             Flow flow = json.readValue(DECODE.decode(pieces[0]), Flow.class);
             return purpose.equals(flow.purpose()) && state.equals(flow.state())
                     && clock.instant().isBefore(flow.expires()) ? flow : null;
-        } catch (RuntimeException error) {
+        }
+        catch (RuntimeException error) {
             return null;
         }
     }
@@ -67,16 +78,18 @@ class FlowCookie {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(key, "HmacSHA256"));
             return mac.doFinal(text.getBytes(StandardCharsets.US_ASCII));
-        } catch (GeneralSecurityException error) {
+        }
+        catch (GeneralSecurityException error) {
             throw new IllegalStateException(error);
         }
     }
 
     static String challenge(String verifier) {
         try {
-            return ENCODE.encodeToString(MessageDigest.getInstance("SHA-256")
-                    .digest(verifier.getBytes(StandardCharsets.US_ASCII)));
-        } catch (GeneralSecurityException error) {
+            return ENCODE.encodeToString(
+                    MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII)));
+        }
+        catch (GeneralSecurityException error) {
             throw new IllegalStateException(error);
         }
     }
@@ -100,7 +113,8 @@ class FlowCookie {
                 return "/";
             }
             return uri.toASCIIString();
-        } catch (IllegalArgumentException error) {
+        }
+        catch (IllegalArgumentException error) {
             return "/";
         }
     }

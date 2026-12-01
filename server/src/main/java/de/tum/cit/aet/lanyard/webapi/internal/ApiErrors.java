@@ -1,21 +1,28 @@
 package de.tum.cit.aet.lanyard.webapi.internal;
 
-import de.tum.cit.aet.lanyard.platform.DomainProblem;
-import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+
+import jakarta.servlet.http.HttpServletResponse;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
-import org.springframework.http.converter.HttpMessageNotReadableException;
+
 import tools.jackson.databind.json.JsonMapper;
+
+import de.tum.cit.aet.lanyard.platform.DomainProblem;
 
 @RestControllerAdvice
 @org.springframework.core.annotation.Order(org.springframework.core.Ordered.HIGHEST_PRECEDENCE)
 class ApiErrors {
+
     private static final System.Logger LOG = System.getLogger(ApiErrors.class.getName());
 
     @ExceptionHandler(DomainProblem.class)
@@ -23,8 +30,8 @@ class ApiErrors {
         return problem(error.status(), error.code(), error.getMessage());
     }
 
-    @ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class,
-            MissingServletRequestParameterException.class})
+    @ExceptionHandler({ MethodArgumentNotValidException.class, HttpMessageNotReadableException.class,
+            MissingServletRequestParameterException.class })
     ProblemDetail invalidRequest() {
         return problem(422, "invalid_input", null);
     }
@@ -32,8 +39,8 @@ class ApiErrors {
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     ProblemDetail typeMismatch(MethodArgumentTypeMismatchException error) {
         // A malformed ID in the path names nothing that can exist; a malformed query value is invalid input.
-        return error.getParameter().hasParameterAnnotation(PathVariable.class)
-                ? problem(404, "not_found", null) : problem(422, "invalid_input", null);
+        return error.getParameter().hasParameterAnnotation(PathVariable.class) ? problem(404, "not_found", null)
+                : problem(422, "invalid_input", null);
     }
 
     /**

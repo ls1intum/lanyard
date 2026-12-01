@@ -1,24 +1,34 @@
 package de.tum.cit.aet.lanyard.enforcement.internal;
 
-import de.tum.cit.aet.lanyard.enforcement.ReconciliationTrigger;
-import de.tum.cit.aet.lanyard.platform.*;
-import de.tum.cit.aet.lanyard.provisioning.*;
 import java.time.Clock;
+
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import de.tum.cit.aet.lanyard.enforcement.ReconciliationTrigger;
+import de.tum.cit.aet.lanyard.platform.AuditLog;
+import de.tum.cit.aet.lanyard.platform.JobRunner;
+import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands;
+
 @Component
 @ConditionalOnProperty(name = "lanyard.jobs.enabled", matchIfMissing = true)
 class EnforcementJobs implements ReconciliationTrigger {
+
     private final JobRunner jobs;
+
     private final ProvisioningCommands provisioning;
+
     private final AuditLog audit;
+
     private final FailureReports reports;
+
     private final AdminAlerts alerts;
+
     private final Clock clock;
 
-    EnforcementJobs(JobRunner jobs, ProvisioningCommands provisioning, AuditLog audit, FailureReports reports, AdminAlerts alerts, Clock clock) {
+    EnforcementJobs(JobRunner jobs, ProvisioningCommands provisioning, AuditLog audit, FailureReports reports,
+            AdminAlerts alerts, Clock clock) {
         this.jobs = jobs;
         this.provisioning = provisioning;
         this.audit = audit;
@@ -36,8 +46,8 @@ class EnforcementJobs implements ReconciliationTrigger {
     public boolean requeueNow() {
         return jobs.run("failed-task-requeue", () -> {
             int count = provisioning.requeueFailed(clock.instant());
-            audit.append(new AuditLog.Event(null, null, "TASKS_REQUEUED", null, null,
-                    null, null, null, Integer.toString(count)));
+            audit.append(new AuditLog.Event(null, null, "TASKS_REQUEUED", null, null, null, null, null,
+                    Integer.toString(count)));
         });
     }
 

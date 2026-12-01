@@ -1,11 +1,15 @@
 package de.tum.cit.aet.lanyard.access.internal;
 
 import java.util.UUID;
+
 import org.springframework.context.ApplicationContext;
+
 import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands;
 
 public final class AccessTestDriver {
-    private AccessTestDriver() {}
+
+    private AccessTestDriver() {
+    }
 
     public static void apply(ApplicationContext context, ProvisioningCommands.Task task) {
         context.getBean(MembershipLifecycle.class).apply(task);

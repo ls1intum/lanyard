@@ -1,14 +1,17 @@
 package de.tum.cit.aet.lanyard.platform.internal;
 
-import de.tum.cit.aet.lanyard.platform.Notifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
 
+import de.tum.cit.aet.lanyard.platform.Notifier;
+
 @Component
 class MailChannel implements Notifier {
+
     private final JavaMailSender relay;
+
     private final String sender;
 
     MailChannel(JavaMailSender relay, @Value("${lanyard.mail.from}") String sender) {

@@ -1,38 +1,57 @@
 package de.tum.cit.aet.lanyard.identity.internal;
 
-import de.tum.cit.aet.lanyard.identity.Authentication.Session;
-import de.tum.cit.aet.lanyard.platform.DomainProblem;
-import de.tum.cit.aet.lanyard.platform.PublicAddress;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Collection;
 import java.util.Map;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
-import org.springframework.security.oauth2.core.*;
-import org.springframework.security.oauth2.jwt.*;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtException;
+import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
+import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
+import org.springframework.security.oauth2.jwt.JwtValidationException;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
+
 import tools.jackson.databind.JsonNode;
+
+import de.tum.cit.aet.lanyard.identity.Authentication.Session;
+import de.tum.cit.aet.lanyard.platform.DomainProblem;
+import de.tum.cit.aet.lanyard.platform.PublicAddress;
 
 @Component
 class Keycloak {
+
     private static final String OIDC = "/protocol/openid-connect";
+
     private final IdentityConfiguration config;
+
     private final PublicAddress address;
+
     private final Clock clock;
+
     private final URI internalIssuer;
+
     private final String secret;
+
     private final RestClient http;
+
     private final JwtDecoder decoder;
 
     Keycloak(IdentityConfiguration config, PublicAddress address, Clock clock,
-             @Value("${keycloak-client-secret:}") String secret,
-             @Value("${lanyard.keycloak.internal-uri:}") String internalIssuer) {
+            @Value("${keycloak-client-secret:}") String secret,
+            @Value("${lanyard.keycloak.internal-uri:}") String internalIssuer) {
         if (secret.isBlank()) {
             throw new IllegalArgumentException("keycloak-client-secret is required");
         }
@@ -43,8 +62,8 @@ class Keycloak {
         var issuer = address.require("lanyard.keycloak.issuer-uri", config.issuerUri());
         this.internalIssuer = internalIssuer.isBlank() ? issuer
                 : address.require("lanyard.keycloak.internal-uri", URI.create(internalIssuer));
-        var factory = new JdkClientHttpRequestFactory(java.net.http.HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(5)).build());
+        var factory = new JdkClientHttpRequestFactory(
+                java.net.http.HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build());
         factory.setReadTimeout(Duration.ofSeconds(10));
         http = RestClient.builder().baseUrl(config.issuerUri().toString()).requestFactory(factory).build();
         NimbusJwtDecoder signer = NimbusJwtDecoder.withJwkSetUri(this.internalIssuer + OIDC + "/certs")
@@ -69,7 +88,9 @@ class Keycloak {
         return new org.springframework.web.client.RestTemplate(factory);
     }
 
-    String randomNonce() { return FlowCookie.random(); }
+    String randomNonce() {
+        return FlowCookie.random();
+    }
 
     URI authorize(FlowCookie.Flow flow) {
         return UriComponentsBuilder.fromUri(config.issuerUri()).path(OIDC + "/auth")
@@ -94,7 +115,8 @@ class Keycloak {
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED).body(form).retrieve().toBodilessEntity();
     }
 
-    record Tokens(Session session, Jwt access, Jwt identity) {}
+    record Tokens(Session session, Jwt access, Jwt identity) {
+    }
 
     Tokens exchange(String code, FlowCookie.Flow flow) {
         return tokens(Map.of("grant_type", "authorization_code", "code", code, "code_verifier", flow.verifier(),
@@ -116,8 +138,8 @@ class Keycloak {
         }
         Jwt access = accessToken(response.path("access_token").asString(""));
         Jwt identity = nonce == null ? null : decoder.decode(response.path("id_token").asString(""));
-        if (identity != null && (!nonce.equals(identity.getClaimAsString("nonce"))
-                || identity.getSubject() == null || !identity.getSubject().equals(access.getSubject()))) {
+        if (identity != null && (!nonce.equals(identity.getClaimAsString("nonce")) || identity.getSubject() == null
+                || !identity.getSubject().equals(access.getSubject()))) {
             throw new JwtException("Invalid identity token");
         }
         String refresh = response.path("refresh_token").asString("");
@@ -136,22 +158,33 @@ class Keycloak {
             if (!clock.instant().isBefore(jwt.getExpiresAt())) {
                 throw new DomainProblem(401, "token_expired");
             }
-            if (!"Bearer".equals(jwt.getClaimAsString("typ")) || jwt.getSubject() == null || jwt.getSubject().isBlank()) {
+            if (!"Bearer".equals(jwt.getClaimAsString("typ")) || jwt.getSubject() == null
+                    || jwt.getSubject().isBlank()) {
                 throw new DomainProblem(401, "not_signed_in");
             }
             return jwt;
-        } catch (JwtValidationException error) {
-            boolean expired = error.getErrors().stream().anyMatch(item ->
-                    item.getDescription() != null && item.getDescription().startsWith("Jwt expired at "));
+        }
+        catch (JwtValidationException error) {
+            boolean expired = error.getErrors().stream().anyMatch(
+                    item -> item.getDescription() != null && item.getDescription().startsWith("Jwt expired at "));
             throw new DomainProblem(401, expired ? "token_expired" : "not_signed_in");
-        } catch (JwtException | IllegalArgumentException error) {
+        }
+        catch (JwtException | IllegalArgumentException error) {
             throw new DomainProblem(401, "not_signed_in");
         }
     }
 
-    String tumId(Jwt jwt) { return Accounts.normalize(jwt.getClaimAsString(config.claims().tumId())); }
-    String name(Jwt jwt) { return jwt.getClaimAsString(config.claims().name()); }
-    String email(Jwt jwt) { return jwt.getClaimAsString(config.claims().email()); }
+    String tumId(Jwt jwt) {
+        return Accounts.normalize(jwt.getClaimAsString(config.claims().tumId()));
+    }
+
+    String name(Jwt jwt) {
+        return jwt.getClaimAsString(config.claims().name());
+    }
+
+    String email(Jwt jwt) {
+        return jwt.getClaimAsString(config.claims().email());
+    }
 
     boolean admin(Jwt jwt) {
         Object value = jwt.getClaims().get(config.claims().roles());

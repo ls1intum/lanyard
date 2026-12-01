@@ -1,15 +1,19 @@
 package de.tum.cit.aet.lanyard.access.internal;
 
+import java.time.Clock;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+
 import de.tum.cit.aet.lanyard.access.PermissionCheck;
 import de.tum.cit.aet.lanyard.identity.Authentication.Caller;
 import de.tum.cit.aet.lanyard.platform.DomainProblem;
-import java.time.Clock;
-import java.util.UUID;
-import org.springframework.stereotype.Service;
 
 @Service
 class PermissionService implements PermissionCheck {
+
     private final MembershipStore memberships;
+
     private final Clock clock;
 
     PermissionService(MembershipStore memberships, Clock clock) {

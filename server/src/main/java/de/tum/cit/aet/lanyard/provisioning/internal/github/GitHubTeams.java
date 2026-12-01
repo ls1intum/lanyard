@@ -1,21 +1,46 @@
 package de.tum.cit.aet.lanyard.provisioning.internal.github;
 
-import de.tum.cit.aet.lanyard.provisioning.internal.ResourceConnector;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Failure;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Org;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Outcome;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Payload;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Result;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Task;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.TaskRequest;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Team;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Type;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.User;
+import static de.tum.cit.aet.lanyard.provisioning.internal.github.GitHubGateway.Scope.MEMBERS_READ;
+import static de.tum.cit.aet.lanyard.provisioning.internal.github.GitHubGateway.Scope.MEMBERS_WRITE;
+import static de.tum.cit.aet.lanyard.provisioning.internal.github.GitHubGateway.Scope.REPO_WRITE;
+import static de.tum.cit.aet.lanyard.provisioning.internal.github.GitHubGateway.Scope.TEAM_SETUP;
+import static org.springframework.http.HttpMethod.DELETE;
+import static org.springframework.http.HttpMethod.GET;
+import static org.springframework.http.HttpMethod.POST;
+import static org.springframework.http.HttpMethod.PUT;
+
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
+
 import tools.jackson.databind.JsonNode;
-import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.*;
-import static de.tum.cit.aet.lanyard.provisioning.internal.github.GitHubGateway.Scope.*;
-import static org.springframework.http.HttpMethod.*;
+
+import de.tum.cit.aet.lanyard.provisioning.internal.ResourceConnector;
 
 @Component
 public class GitHubTeams implements ResourceConnector {
+
     private final GitHubGateway github;
+
     private final Clock clock;
 
     GitHubTeams(GitHubGateway github, Clock clock) {
@@ -24,9 +49,13 @@ public class GitHubTeams implements ResourceConnector {
     }
 
     private static final String TEAM = "/orgs/{org}/teams/{team}";
+
     private static final String ORG_MEMBERSHIP = "/orgs/{org}/memberships/{user}";
+
     private static final String TEAM_MEMBERSHIP = TEAM + "/memberships/{user}";
+
     private static final String INVITATIONS = "/orgs/{org}/invitations";
+
     private static final ZoneId BERLIN = ZoneId.of("Europe/Berlin");
 
     public Result execute(TaskRequest request, Payload payload) {
@@ -49,18 +78,19 @@ public class GitHubTeams implements ResourceConnector {
             return Result.of(Outcome.ADDED);
         }
         if ("active".equals(optional(org, ORG_MEMBERSHIP, org.login(), user).path("state").asString())) {
-            JsonNode added = members(org, PUT, Map.of("role", "member"), TEAM_MEMBERSHIP,
-                    org.login(), payload.team().slug(), user);
+            JsonNode added = members(org, PUT, Map.of("role", "member"), TEAM_MEMBERSHIP, org.login(),
+                    payload.team().slug(), user);
             if ("active".equals(added.path("state").asString())) {
                 return Result.of(Outcome.ADDED);
             }
             return new Result(Outcome.INVITED, null, null, null);
         }
-        var pending = invitations(org).stream().filter(invite -> invite.path("login").asString("").equalsIgnoreCase(user))
-                .findFirst();
+        var pending = invitations(org).stream()
+                .filter(invite -> invite.path("login").asString("").equalsIgnoreCase(user)).findFirst();
         if (pending.isPresent()) {
             long id = pending.get().required("id").asLong();
-            var teams = github.list(org.installationId(), MEMBERS_READ, null, INVITATIONS + "/{id}/teams", org.login(), id);
+            var teams = github.list(org.installationId(), MEMBERS_READ, null, INVITATIONS + "/{id}/teams", org.login(),
+                    id);
             boolean contains = teams.stream().anyMatch(team -> team.path("id").asLong() == payload.team().id());
             if (contains) {
                 return new Result(Outcome.INVITED, null, null, id);
@@ -71,7 +101,8 @@ public class GitHubTeams implements ResourceConnector {
             JsonNode invited = members(org, POST, Map.of("invitee_id", payload.user().id(), "role", "direct_member",
                     "team_ids", List.of(payload.team().id())), INVITATIONS, org.login());
             return new Result(Outcome.INVITED, null, null, invited.required("id").asLong());
-        } catch (GitHubFailure error) {
+        }
+        catch (GitHubFailure error) {
             if (error.status() == 422) {
                 throw invitationRefused(error);
             }
@@ -109,18 +140,21 @@ public class GitHubTeams implements ResourceConnector {
             return Optional.of(Result.of(Outcome.JOINED));
         }
         Long inviteId = task.result().invitationId();
-        if (inviteId == null && "active".equals(optional(org, ORG_MEMBERSHIP, org.login(), user).path("state").asString())) {
-            JsonNode added = members(org, PUT, Map.of("role", "member"), TEAM_MEMBERSHIP,
-                    org.login(), payload.team().slug(), user);
-            return "active".equals(added.path("state").asString())
-                    ? Optional.of(Result.of(Outcome.JOINED)) : Optional.empty();
+        if (inviteId == null
+                && "active".equals(optional(org, ORG_MEMBERSHIP, org.login(), user).path("state").asString())) {
+            JsonNode added = members(org, PUT, Map.of("role", "member"), TEAM_MEMBERSHIP, org.login(),
+                    payload.team().slug(), user);
+            return "active".equals(added.path("state").asString()) ? Optional.of(Result.of(Outcome.JOINED))
+                    : Optional.empty();
         }
-        boolean failed = github.list(org.installationId(), MEMBERS_READ, null, "/orgs/{org}/failed_invitations", org.login())
-                .stream().anyMatch(invite -> inviteId == null
-                        ? user.equalsIgnoreCase(invite.path("login").asString("")) && !clock.instant().isBefore(task.outcomeAt().plusSeconds(7 * 86400L))
+        boolean failed = github
+                .list(org.installationId(), MEMBERS_READ, null, "/orgs/{org}/failed_invitations", org.login()).stream()
+                .anyMatch(invite -> inviteId == null
+                        ? user.equalsIgnoreCase(invite.path("login").asString(""))
+                                && !clock.instant().isBefore(task.outcomeAt().plusSeconds(7 * 86400L))
                         : invite.path("id").asLong() == inviteId);
-        if (failed || !clock.instant().isBefore(task.outcomeAt().plusSeconds(7 * 86400L))
-                && invitations(org).stream().noneMatch(invite -> user.equalsIgnoreCase(invite.path("login").asString("")))) {
+        if (failed || !clock.instant().isBefore(task.outcomeAt().plusSeconds(7 * 86400L)) && invitations(org).stream()
+                .noneMatch(invite -> user.equalsIgnoreCase(invite.path("login").asString("")))) {
             return Optional.of(Result.of(Outcome.INVITATION_FAILED));
         }
         return Optional.empty();
@@ -140,7 +174,8 @@ public class GitHubTeams implements ResourceConnector {
         String user;
         try {
             user = currentLogin(org, payload.user());
-        } catch (GitHubFailure error) {
+        }
+        catch (GitHubFailure error) {
             if (error.kind() == Failure.USER_GONE) {
                 return Result.of(Outcome.ALREADY_DONE);
             }
@@ -154,7 +189,8 @@ public class GitHubTeams implements ResourceConnector {
         String user;
         try {
             user = currentLogin(org, payload.user());
-        } catch (GitHubFailure error) {
+        }
+        catch (GitHubFailure error) {
             if (error.kind() == Failure.USER_GONE) {
                 return Result.of(Outcome.ALREADY_DONE);
             }
@@ -188,8 +224,8 @@ public class GitHubTeams implements ResourceConnector {
         if (payload.parentTeamId() != null) {
             fields.put("parent_team_id", payload.parentTeamId());
         }
-        return created(github.call(org.installationId(), TEAM_SETUP, null, POST, fields,
-                "/orgs/{org}/teams", org.login()));
+        return created(
+                github.call(org.installationId(), TEAM_SETUP, null, POST, fields, "/orgs/{org}/teams", org.login()));
     }
 
     private static Result created(JsonNode team) {
@@ -201,10 +237,11 @@ public class GitHubTeams implements ResourceConnector {
         String[] repo = payload.repo().fullName().split("/", 2);
         try {
             github.call(org.installationId(), REPO_WRITE, payload.repo().id(), add ? PUT : DELETE,
-                    add ? Map.of("permission", payload.permission()) : null,
-                    TEAM + "/repos/{owner}/{repo}", org.login(), payload.team().slug(), org.login(), repo[1]);
+                    add ? Map.of("permission", payload.permission()) : null, TEAM + "/repos/{owner}/{repo}",
+                    org.login(), payload.team().slug(), org.login(), repo[1]);
             return Result.of(add ? Outcome.ROLE_SET : Outcome.REMOVED);
-        } catch (GitHubFailure error) {
+        }
+        catch (GitHubFailure error) {
             if (!add && error.status() == 404) {
                 return Result.of(Outcome.ALREADY_DONE);
             }
@@ -244,7 +281,8 @@ public class GitHubTeams implements ResourceConnector {
     private JsonNode optional(Org org, String path, Object... parameters) {
         try {
             return github.call(org.installationId(), MEMBERS_READ, null, GET, null, path, parameters);
-        } catch (GitHubFailure error) {
+        }
+        catch (GitHubFailure error) {
             if (error.status() == 404) {
                 return tools.jackson.databind.node.NullNode.getInstance();
             }
@@ -260,7 +298,8 @@ public class GitHubTeams implements ResourceConnector {
         try {
             members(org, DELETE, null, path, parameters);
             return Result.of(Outcome.REMOVED);
-        } catch (GitHubFailure error) {
+        }
+        catch (GitHubFailure error) {
             if (error.status() == 404) {
                 return Result.of(Outcome.ALREADY_DONE);
             }
