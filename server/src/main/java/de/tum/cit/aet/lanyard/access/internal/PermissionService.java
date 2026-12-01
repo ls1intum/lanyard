@@ -1,8 +1,11 @@
 package de.tum.cit.aet.lanyard.access.internal;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.Clock;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import de.tum.cit.aet.lanyard.access.PermissionCheck;
@@ -16,9 +19,14 @@ class PermissionService implements PermissionCheck {
 
     private final Clock clock;
 
-    PermissionService(MembershipStore memberships, Clock clock) {
+    private final byte[] projectMembersSecret;
+
+    PermissionService(MembershipStore memberships, Clock clock,
+            @Value("${project-members-api-secret:}") String projectMembersSecret) {
         this.memberships = memberships;
         this.clock = clock;
+        this.projectMembersSecret = projectMembersSecret.isBlank() ? new byte[0]
+                : projectMembersSecret.getBytes(StandardCharsets.UTF_8);
     }
 
     @Override
@@ -58,6 +66,12 @@ class PermissionService implements PermissionCheck {
     @Override
     public boolean canManageOrganization(Caller caller) {
         return caller != null && caller.platformAdmin();
+    }
+
+    @Override
+    public boolean canListActiveProjectMembers(String bearerToken) {
+        return bearerToken != null && projectMembersSecret.length > 0
+                && MessageDigest.isEqual(projectMembersSecret, bearerToken.getBytes(StandardCharsets.UTF_8));
     }
 
     private boolean maintains(Caller caller, UUID project) {

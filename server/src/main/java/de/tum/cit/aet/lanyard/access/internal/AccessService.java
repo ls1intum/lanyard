@@ -6,10 +6,13 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Period;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -174,6 +177,21 @@ class AccessService implements AccessWorkflow {
     @Override
     public List<UUID> activeMaintainers(UUID project) {
         return members.activeMaintainers(project, clock.instant());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ActiveMember> activeProjectMembers(UUID project) {
+        catalog.project(project);
+        var active = members.activeProjectMembers(project, clock.instant());
+        var usersById = users
+                .memberProfiles(active.stream().map(MembershipStore.ProjectMember::user).collect(Collectors.toSet()))
+                .stream().collect(Collectors.toMap(UserDirectory.MemberProfile::id, Function.identity()));
+        return active.stream().flatMap(member -> {
+            var profile = usersById.get(member.user());
+            return profile == null ? Stream.empty()
+                    : Stream.of(new ActiveMember(profile.tumId(), profile.name(), profile.email(), member.role()));
+        }).sorted(Comparator.comparing(ActiveMember::tumId).thenComparing(ActiveMember::role)).toList();
     }
 
     @Override

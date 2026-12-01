@@ -150,4 +150,12 @@ class Accounts implements UserDirectory {
         }
         return users.findByIdInAndEmailNotNull(ids);
     }
+
+    @Override
+    public List<MemberProfile> memberProfiles(Collection<UUID> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return users.findByIdIn(ids);
+    }
 }

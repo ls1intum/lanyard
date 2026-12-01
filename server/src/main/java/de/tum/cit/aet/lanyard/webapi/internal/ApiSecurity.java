@@ -6,6 +6,7 @@ import static org.springframework.security.web.util.matcher.RequestMatchers.not;
 
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Set;
 
 import jakarta.servlet.FilterChain;
@@ -19,10 +20,13 @@ import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.authentication.preauth.PreAuthenticatedAuthenticationToken;
@@ -34,6 +38,7 @@ import org.springframework.web.servlet.HandlerMapping;
 
 import tools.jackson.databind.json.JsonMapper;
 
+import de.tum.cit.aet.lanyard.access.PermissionCheck;
 import de.tum.cit.aet.lanyard.identity.Authentication;
 import de.tum.cit.aet.lanyard.platform.DomainProblem;
 
@@ -50,9 +55,16 @@ class ApiSecurity {
 
     private static final RequestMatcher SAFE = request -> SAFE_METHODS.contains(request.getMethod());
 
-    private static final RequestMatcher PUBLIC_GET = allOf(
-            request -> "GET".equals(request.getMethod()) || "HEAD".equals(request.getMethod()), paths("/login",
-                    "/login/callback", "/github/callback", "/github/installed", "/actuator/health/**", "/v3/api-docs"));
+    private static final RequestMatcher GET_OR_HEAD = request -> "GET".equals(request.getMethod())
+            || "HEAD".equals(request.getMethod());
+
+    private static final RequestMatcher PUBLIC_GET = allOf(GET_OR_HEAD, paths("/login", "/login/callback",
+            "/github/callback", "/github/installed", "/actuator/health/**", "/v3/api-docs"));
+
+    private static final RequestMatcher PROJECT_MEMBERS = allOf(GET_OR_HEAD,
+            PATH.matcher(MembershipController.PROJECT_MEMBERS_PATH));
+
+    private static final DefaultBearerTokenResolver BEARER_TOKENS = new DefaultBearerTokenResolver();
 
     private static final RequestMatcher PUBLIC_READS = allOf(SAFE,
             paths("/api/organizations", "/api/organizations/{id:[0-9a-fA-F-]+}",
@@ -68,12 +80,13 @@ class ApiSecurity {
 
     @Bean
     SecurityFilterChain security(HttpSecurity http, Authentication authentication, SessionCookies sessions,
-            JsonMapper json, Environment environment) throws Exception {
+            PermissionCheck permissions, JsonMapper json, Environment environment) throws Exception {
         RequestMatcher publicRoutes = anyOf(PUBLIC_GET, WEBHOOK);
         if (environment.acceptsProfiles(Profiles.of("e2e"))) {
             publicRoutes = anyOf(publicRoutes, TEST_CLOCK);
         }
-        RequestMatcher sessionRequests = allOf(SERVER_ROUTES, not(publicRoutes));
+        RequestMatcher publicRequests = anyOf(not(SERVER_ROUTES), publicRoutes);
+        RequestMatcher sessionRequests = not(anyOf(publicRequests, PROJECT_MEMBERS));
         return http.csrf(csrf -> csrf.disable()).requestCache(cache -> cache.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .headers(head -> head
@@ -83,12 +96,33 @@ class ApiSecurity {
                         .referrerPolicy(policy -> policy.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER)))
                 .addFilterBefore(new ApiSessionFilter(authentication, sessions, json, sessionRequests),
                         AnonymousAuthenticationFilter.class)
-                .exceptionHandling(errors -> errors.authenticationEntryPoint(
-                        (request, response, error) -> ApiErrors.write(response, json, 401, "not_signed_in")))
-                .authorizeHttpRequests(
-                        auth -> auth.requestMatchers(not(sessionRequests), PUBLIC_READS, REFRESH_OR_SIGN_OUT)
-                                .permitAll().anyRequest().authenticated())
+                .exceptionHandling(errors -> errors.authenticationEntryPoint((request, response, error) -> {
+                    if (PROJECT_MEMBERS.matches(request)) {
+                        response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
+                        ApiErrors.write(response, json, 401, "invalid_project_members_token");
+                    }
+                    else {
+                        ApiErrors.write(response, json, 401, "not_signed_in");
+                    }
+                }))
+                .authorizeHttpRequests(auth -> auth.requestMatchers(PROJECT_MEMBERS)
+                        .access((authenticationResult, context) -> new AuthorizationDecision(
+                                permissions.canListActiveProjectMembers(projectMembersToken(context.getRequest()))))
+                        .requestMatchers(publicRequests, PUBLIC_READS, REFRESH_OR_SIGN_OUT).permitAll().anyRequest()
+                        .authenticated())
                 .build();
+    }
+
+    private static String projectMembersToken(HttpServletRequest request) {
+        if (Collections.list(request.getHeaders(HttpHeaders.AUTHORIZATION)).size() != 1) {
+            return null;
+        }
+        try {
+            return BEARER_TOKENS.resolve(request);
+        }
+        catch (OAuth2AuthenticationException error) {
+            return null;
+        }
     }
 
     private static RequestMatcher paths(String... patterns) {

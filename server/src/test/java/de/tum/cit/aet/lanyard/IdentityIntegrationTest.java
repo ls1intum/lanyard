@@ -53,7 +53,8 @@ class IdentityIntegrationTest extends ServerIntegration {
                     boolean publicRead = safeMethods.contains(method) && publicReads.contains(path);
                     boolean session = path.equals("/api/session/refresh") && method == RequestMethod.POST
                             || path.equals("/api/session") && method == RequestMethod.DELETE;
-                    if (publicRead || session) {
+                    boolean externalMembers = path.equals("/api/projects/{id}/members") && method == RequestMethod.GET;
+                    if (publicRead || session || externalMembers) {
                         continue;
                     }
                     assertThat(entry.getValue().getMethodParameters()).as("Caller required for %s", route)

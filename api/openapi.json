@@ -785,6 +785,50 @@
         "tags" : [ "Maintainers" ]
       }
     },
+    "/api/projects/{id}/members" : {
+      "get" : {
+        "operationId" : "listActiveProjectMembers",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ActiveProjectMember"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "security" : [ {
+          "projectMembersBearer" : [ ]
+        } ],
+        "summary" : "List active project members for external tooling",
+        "tags" : [ "Memberships" ]
+      }
+    },
     "/api/projects/{id}/repositories" : {
       "put" : {
         "operationId" : "replaceProjectRepositories",
@@ -1169,6 +1213,25 @@
   },
   "components" : {
     "schemas" : {
+      "ActiveProjectMember" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "developer", "maintainer" ]
+          },
+          "tumId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "name", "role", "tumId" ]
+      },
       "ApiProblem" : {
         "type" : "object",
         "properties" : {
@@ -2023,6 +2086,12 @@
           }
         },
         "required" : [ "name", "role", "slug", "url" ]
+      }
+    },
+    "securitySchemes" : {
+      "projectMembersBearer" : {
+        "scheme" : "bearer",
+        "type" : "http"
       }
     }
   }

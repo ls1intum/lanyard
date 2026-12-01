@@ -12,6 +12,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 import de.tum.cit.aet.lanyard.access.internal.MembershipStore.Member;
+import de.tum.cit.aet.lanyard.access.internal.MembershipStore.ProjectMember;
 import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.Role;
 
 /**
@@ -31,6 +32,8 @@ interface MembershipRepository extends JpaRepository<Membership, UUID> {
 
     List<Member> findByProjectAndRoleAndStatusAndEndsAtAfterOrderByUserAscIdAsc(UUID project, Role role,
             MembershipStatus status, Instant after);
+
+    List<ProjectMember> findByProjectAndStatusAndEndsAtAfter(UUID project, MembershipStatus status, Instant after);
 
     boolean existsByProjectAndUserAndRoleAndStatusAndEndsAtAfter(UUID project, UUID user, Role role,
             MembershipStatus status, Instant after);
