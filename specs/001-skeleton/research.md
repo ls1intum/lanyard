@@ -65,4 +65,6 @@ The technical context comes from PROJECT_LAYOUT.md and DESIGN.md section 2; noth
 
 **Decision**: `server/Dockerfile` builds the server image; `client/Dockerfile` builds an nginx image with the Vite build and the proxy configuration, which is the `proxy` container.
 
+**Superseded on 2026-11-30**: the root `Dockerfile` builds one `lanyard` image with the application server and the web client build; a stock nginx container only terminates TLS and rate-limits (DESIGN.md DD-27).
+
 **Rationale**: PROJECT_LAYOUT.md section 4. One container fewer than a separate static file server, and the proxy configuration ships with the client it serves.

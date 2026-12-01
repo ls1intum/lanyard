@@ -1,0 +1,27 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPathPattern": "/(orgs/sandbox/installation|app/installations/5000)"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "id": 5000,
+      "account": {
+        "id": 1000,
+        "login": "sandbox",
+        "type": "Organization"
+      },
+      "repository_selection": "all",
+      "permissions": {
+        "members": "write",
+        "administration": "write",
+        "metadata": "read"
+      },
+      "suspended_at": null
+    }
+  }
+}

@@ -3,7 +3,7 @@
 **Feature**: `specs/001-skeleton`
 **Date**: 2026-11-27
 
-This spec creates no tables. It defines the configuration model: the values `Settings` reads at start (DESIGN.md DD-38, the «configuration» classes `AccessSettings` and `RetentionSettings` in the class diagrams). They are global, the same for every org, and no endpoint changes them.
+This spec creates no tables. It defines the configuration model: the values `Settings` reads at start (DESIGN.md DD-38, the «configuration» class `AccessSettings` in the class diagrams). They are global, the same for every org, and no endpoint changes them.
 
 ---
 
@@ -19,13 +19,9 @@ This spec creates no tables. It defines the configuration model: the values `Set
 | `conduct-source-url` | HTTPS URL | none, required | spec 005 | The owner provides it (MVP.md, "Offen") |
 | `guidelines-source-url` | HTTPS URL | none, optional | phase 2 | ORG-5 |
 
-## `lanyard.retention` → `RetentionSettings`
+## Retention
 
-| Key | Type | Default | Used from |
-|---|---|---|---|
-| `audit-retention` | period | `P1Y` | phase 2 (the job), events are written from spec 002 |
-| `request-details-retention` | period | `P1Y` | after the MVP |
-| `idle-account-deletion` | period | `P2Y` | after the MVP |
+Audit event, request detail and account retention settings belong with the jobs that implement those policies after the MVP.
 
 ## Other values read at start
 

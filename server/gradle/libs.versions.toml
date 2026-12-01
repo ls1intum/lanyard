@@ -1,0 +1,26 @@
+[versions]
+spring-boot = "4.1.2"
+springdoc = "3.1.1"
+archunit = "1.5.1"
+jacoco = "0.8.16"
+flyway = "12.4.0"
+jsoup = "1.24.1"
+commonmark = "0.32.0"
+openapi = "7.21.0"
+jackson2 = "2.22.3"
+spotless = "8.11.0"
+checkstyle = "14.4.0"
+
+[libraries]
+springdoc = { module = "org.springdoc:springdoc-openapi-starter-webmvc-api", version.ref = "springdoc" }
+archunit = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }
+flyway-core = { module = "org.flywaydb:flyway-core", version.ref = "flyway" }
+flyway-postgres = { module = "org.flywaydb:flyway-database-postgresql", version.ref = "flyway" }
+jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
+commonmark = { module = "org.commonmark:commonmark", version.ref = "commonmark" }
+openapi-generator = { module = "org.openapitools:openapi-generator-cli", version.ref = "openapi" }
+jackson2-bom = { module = "com.fasterxml.jackson:jackson-bom", version.ref = "jackson2" }
+
+[plugins]
+spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }

@@ -1,0 +1,13 @@
+{
+  "request": {
+    "method": "POST",
+    "urlPath": "/orgs/sandbox/teams"
+  },
+  "response": {
+    "status": 201,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": "{\"id\": {{randomInt lower=6000 upper=8000}}, \"slug\": \"{{request.body.name}}\"}"
+  }
+}

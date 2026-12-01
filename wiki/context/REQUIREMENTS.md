@@ -398,7 +398,7 @@ Source: [ls1admin/request](https://github.com/ls1admin/request), read at the sta
 
 ### What v2 is
 
-v2 is a ticket front end for chair resources, not an access manager. Each form validates input, stores a row in PostgreSQL and opens a ticket in Redmine or Jira; a person then does the work by hand. v3 has a different core job: it must perform and revoke GitHub membership itself.
+v2 collects requests for chair resources through web forms. Each form validates input, stores a row in PostgreSQL, and opens a ticket in Redmine or Jira for someone to fulfill manually. v3 must grant and revoke GitHub membership directly.
 
 | Form | Auth | What v2 does with it |
 | --- | --- | --- |

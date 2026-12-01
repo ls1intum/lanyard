@@ -12,13 +12,13 @@
 
 ## Summary
 
-A person signs in with their TUM account through AET Keycloak. Lanyard finds or creates their user by TUM ID, reads the `lanyard-admin` role from the token, and then links exactly one GitHub account to the user through the GitHub App's own sign-in. The link is permanent. Last, the person confirms that their GitHub picture shows their face.
+A person signs in with their TUM account through AET Keycloak. Lanyard binds their user to the Keycloak issuer and subject, reads the `lanyard-admin` role from the token, and then links exactly one GitHub account to the user through the GitHub App's own sign-in. The link is permanent. Last, the person confirms that their GitHub picture shows their face.
 
 This is the mapping from TUM identity to GitHub identity that every later step relies on:
 
 | From | To | Key | Where it comes from |
 |---|---|---|---|
-| TUM account | `UserAccount` | TUM ID (unique) | The Keycloak access token, read by the server after sign-in |
+| TUM account | `UserAccount` | Keycloak issuer and subject (unique), with a unique TUM ID | The Keycloak access token, read by the server after sign-in |
 | `UserAccount` | `LinkedAccount` (GitHub) | numeric GitHub user ID (unique), plus the login | GitHub's `GET /user`, called by the server with a one-time user token that it revokes at once |
 | `LinkedAccount` | GitHub org and team membership | numeric GitHub user ID | Specs 003 to 006: every provisioning task carries the ID and the login |
 
@@ -34,7 +34,7 @@ Out of scope: maintainers and their memberships (spec 004), the code of conduct 
 
 ### User Story 1 — Sign in with the TUM account (Priority: P1)
 
-A person opens a page that needs a sign-in, is sent to AET Keycloak, signs in with their TUM account and comes back to the page they wanted. Lanyard knows them by their TUM ID from then on.
+A person opens a page that needs a sign-in, is sent to AET Keycloak, signs in with their TUM account and comes back to the page they wanted. Lanyard recognizes them by their Keycloak issuer and subject from then on.
 
 **Why this priority**: Nothing else in Lanyard works without a known person (ACC-1).
 
@@ -140,17 +140,17 @@ After the sign-in, the person sees what is still missing before they can request
 - **FR-001**: The only sign-in MUST be AET Keycloak with the OIDC authorization code flow, with PKCE and `state`, the server acting as a confidential client.
 - **FR-002**: The server MUST keep `state`, the PKCE verifier, the nonce and `returnTo` in a short-lived signed cookie with `SameSite=Lax` (DESIGN.md section 8.1), and accept the callback only when they match.
 - **FR-003**: After the code exchange, the server MUST validate the tokens and read the TUM ID, name, email and roles from the configured claims (OD-201).
-- **FR-004**: The server MUST find the user by TUM ID (trimmed, lower case), create one if none exists, claim a placeholder if it has no `lastSignInAt`, and update name, email, `lastSignInAt` and the role copy.
-- **FR-005**: The server MUST set the access token in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie for all paths, and the refresh token in the same kind of cookie limited to `/api/session` (DD-2).
-- **FR-006**: Every `/api` request MUST be authenticated by validating the access token from the cookie (signature, issuer, audience, expiry). An expired token MUST give `401` with the code `token_expired`; a missing token `401` with `not_signed_in`.
-- **FR-007**: `POST /api/session/refresh` MUST renew both cookies with the refresh token, or answer `401` with `session_expired`.
-- **FR-008**: Every state-changing call MUST carry the CSRF token; without it the server MUST answer `403` with `csrf`.
-- **FR-009**: `DELETE /api/session` MUST clear both cookies and return the Keycloak end-session address.
+- **FR-004**: The server MUST bind the user to the validated issuer and subject at first sign-in, claiming a matching never-signed-in placeholder by TUM ID (trimmed, lower case) if present. Later sign-ins MUST match the bound identity and TUM ID. The server MUST update name, email, `lastSignInAt` and the role copy.
+- **FR-005**: The server MUST set access and refresh tokens in `__Host-` cookies with `HttpOnly`, `Secure`, `Path=/` and `SameSite=Strict`. Session handlers are the only consumers of the refresh cookie.
+- **FR-006**: Protected `/api` requests MUST validate the access token (signature, issuer, audience, expiry) and its account binding. Public catalog reads and the refresh and sign-out handlers have their own session rules. An expired token MUST give `401` with the code `token_expired`; a missing token `401` with `not_signed_in`.
+- **FR-007**: `POST /api/session/refresh` MUST renew both cookies with the refresh token, or answer `401` with `session_expired` and clear the cookies when Keycloak rejects the token. When Keycloak cannot be reached or fails, it MUST answer `503` with `keycloak_unavailable` and keep the cookies. The GitHub link callback MUST refresh an access token that expired while the person was on GitHub.
+- **FR-008**: Every state-changing API call MUST carry a CSRF cookie and header that match the signed token for the current access cookie. Missing or invalid values MUST return `403` with `csrf`.
+- **FR-009**: `DELETE /api/session` MUST revoke the Keycloak session using the refresh token and clear the access, refresh and CSRF cookies. It MUST return the local home URL on successful revocation or the Keycloak logout URL if revocation could not complete.
 - **FR-010**: `returnTo` MUST be a path of Lanyard itself; anything else MUST be replaced by `/`.
 
 **TUM-to-GitHub mapping**
 
-- **FR-011**: The TUM ID MUST be unique across users and MUST be the only key by which Lanyard knows a person before a GitHub account is linked.
+- **FR-011**: The TUM ID MUST be unique across users and MUST support administrator lookup before a GitHub account is linked. A TUM ID alone MUST NOT authenticate an existing account.
 - **FR-012**: The GitHub link MUST use the user authorization flow of the Lanyard GitHub App (no OAuth App), with `state` bound to the signed-in user in a signed `SameSite=Lax` cookie, PKCE (S256), `allow_signup=false` and `prompt=select_account` (GITHUB_APP.md section 4).
 - **FR-013**: The server MUST read the numeric GitHub user ID and the login with `GET /user`, using the user token from the code exchange, then revoke that token with `DELETE /applications/{client_id}/token` and keep it nowhere.
 - **FR-014**: A user MUST have at most one GitHub account, and a GitHub account MUST belong to at most one user. Once stored, the link MUST NOT be changed or removed by any endpoint (ACC-3).
@@ -179,7 +179,7 @@ After the sign-in, the person sees what is still missing before they can request
 
 ### Key Entities
 
-- **UserAccount** *(new)*: A person, keyed by TUM ID. Name and email from the token, `pictureConfirmedAt`, `lastSignInAt`, `offboardedAt` (used from phase 2), and the copy of the platform admin role. A placeholder has only the TUM ID.
+- **UserAccount** *(new)*: A person bound to an OIDC issuer and subject, with a unique TUM ID. Name and email from the token, `pictureConfirmedAt`, `lastSignInAt`, `offboardedAt` (used from phase 2), and the copy of the platform admin role. A placeholder has only the TUM ID.
 - **LinkedAccount** *(new)*: One account per provider and user; for GitHub the numeric user ID (`externalId`), the login (`username`) and `linkedAt`. Never changed.
 - **AuditEvent** *(new)*: Append-only record of what happened, who did it and to whom.
 

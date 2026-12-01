@@ -1,0 +1,6 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", "docker:pinDigests"],
+  "enabledManagers": ["gradle", "gradle-wrapper", "npm", "dockerfile", "docker-compose", "github-actions"],
+  "ignorePaths": ["wiki/**", "docs/diagrams/**"]
+}

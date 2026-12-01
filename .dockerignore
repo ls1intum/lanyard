@@ -1,0 +1,11 @@
+*
+!client/
+!server/
+**/node_modules
+**/dist
+**/coverage
+**/playwright-report
+**/test-results
+**/.gradle
+**/build
+**/bin

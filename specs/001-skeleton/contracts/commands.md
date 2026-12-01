@@ -23,8 +23,8 @@ Later specs, the agent files and the skills rely on these names. Changing one is
 
 | Service | Image | Ports published | Notes |
 |---|---|---|---|
-| `proxy` | `ghcr.io/ls1intum/lanyard-proxy` | 80, 443 | nginx; serves the client with a fallback to `index.html`; forwards `/api`, `/login`, `/github`, `/webhooks`; `/actuator/prometheus` only to the monitoring host |
-| `server` | `ghcr.io/ls1intum/lanyard-server` | none | Health checks on liveness and readiness |
+| `proxy` | `nginx` (stock, configured from `deploy/proxy/`) | 80, 443 | Terminates TLS, applies HSTS and rate limits, forwards to `server`; does not forward `/actuator`, `/test` or `/v3` |
+| `server` | `ghcr.io/ls1intum/lanyard` | none | Application server and web client build (fallback to `index.html` for client routes); health checks on liveness and readiness |
 | `db` | `postgres:18` | none | Volume for the data |
 | `keycloak` (test only) | Keycloak | 8081 in tests | Imports the test realm |
 | `github-stub` (test only) | WireMock | none | Mappings in `deploy/test/github-stubs/` |

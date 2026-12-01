@@ -43,7 +43,7 @@ A developer clones the repository and starts the whole stack with the documented
 
 ### User Story 2 — Every change is checked and images are published (Priority: P1)
 
-Every pull request and every push to `main` builds, tests and lints both parts. After a green build on `main`, the server and proxy images are published to the GitHub Container Registry with an artifact attestation.
+Every pull request and every push to `main` builds, tests and lints both parts. After a green build on `main`, the `lanyard` image is published to the GitHub Container Registry with an artifact attestation.
 
 **Why this priority**: TEC-7 and NFR Maintainability. Coding agents work against these checks from the first commit.
 
@@ -53,7 +53,7 @@ Every pull request and every push to `main` builds, tests and lints both parts. 
 
 1. **Given** a pull request, **When** CI runs, **Then** it runs the server build (unit, architecture and integration tests, the OpenAPI check, the dependency check), the client checks (format, lint, stylelint, type check, tests, build, API client drift check) and the end-to-end smoke test.
 2. **Given** any warning in any of these steps, **When** CI runs, **Then** the build fails.
-3. **Given** a green build on `main`, **When** `publish.yml` runs, **Then** `lanyard-server` and `lanyard-proxy` are pushed, tagged with the commit SHA, each with an attestation, and nothing is deployed.
+3. **Given** a green build on `main`, **When** `publish.yml` runs, **Then** `lanyard` is pushed, tagged with the commit SHA, with an attestation, and nothing is deployed.
 4. **Given** a new advisory for a dependency, **When** the nightly workflow runs, **Then** it fails without a code change.
 
 ---
@@ -132,6 +132,7 @@ The server build writes `api/openapi.json`. `pnpm generate:api` runs Lanyard's o
 - **FR-006**: `Settings` in `platform` MUST read the configuration values of DESIGN.md DD-38 into validated `@ConfigurationProperties` records at start; a missing or invalid value MUST stop the start with a message that names it.
 - **FR-007**: Secrets MUST be read from files under `/run/secrets` through Spring's `configtree:` import, never from environment variables or the image.
 - **FR-008**: The server MUST expose `/actuator/health/liveness` and `/actuator/health/readiness`.
+- **FR-020**: The server build MUST record the Git commit it was built from in `META-INF/build-info.properties` (`build.commit`; the image build passes it as the `GIT_COMMIT` build argument, and `unknown` when none is given). Every start of the application server MUST append a row with the start time, the version (FR-023) and that commit to the table `server_start`. Added on 2026-12-01.
 - **FR-009**: An integration test MUST write the OpenAPI description to `api/openapi.json` (`./gradlew updateApi`), and the build MUST fail when the checked-in file differs.
 
 **Client**
@@ -143,7 +144,7 @@ The server build writes `api/openapi.json`. `pnpm generate:api` runs Lanyard's o
 
 **Deployment files and CI**
 
-- **FR-014**: `deploy/compose.yaml` MUST run `proxy` (nginx with the client build), `server` and `db` (PostgreSQL 18); only `proxy` publishes ports, and it forwards `/api`, `/login`, `/github` and `/webhooks` to the server.
+- **FR-014**: `deploy/compose.yaml` MUST run `proxy` (stock nginx for TLS and rate limits), `server` (the `lanyard` image with the application server and the web client build) and `db` (PostgreSQL 18); only `proxy` publishes ports, and it does not forward `/actuator`, `/test` or `/v3`.
 - **FR-015**: `deploy/compose.test.yaml` MUST add a Keycloak container with an imported test realm, GitHub API stubs and a controllable clock, which exists only in the end-to-end profile.
 - **FR-016**: `.github/workflows/` MUST hold `ci.yml`, `publish.yml` and `nightly.yml` as described in PROJECT_LAYOUT.md section 4, with every action pinned to a commit SHA; any warning MUST fail CI.
 - **FR-017**: A Playwright smoke test with axe MUST open the empty page in light mode, dark mode and at phone width, and fail on any violation.
@@ -151,11 +152,14 @@ The server build writes `api/openapi.json`. `pnpm generate:api` runs Lanyard's o
 **Agent files and records**
 
 - **FR-018**: The repository MUST contain `AGENTS.md` at the root, in `server/` and in `client/`, a root `CLAUDE.md` that only holds `@AGENTS.md`, the skills `add-endpoint`, `add-migration` and `add-page`, and `docs/adr/0001-decisions-before-the-first-commit.md`.
+- **FR-021**: `./gradlew build` MUST fail on server code that Spotless would format differently (Eclipse formatter as in ls1intum/Artemis, 120 columns, no wildcard imports) or that breaks the Checkstyle rules in `server/config/checkstyle/` (braces, modifier order, Javadoc on the public top-level types of each module's API package). Added on 2026-12-01.
+- **FR-022**: For a version tag `vX.Y.Z`, `publish.yml` MUST attach the executable JAR that the published image runs, as `lanyard-X.Y.Z.jar` with a `SHA256SUMS` file and a build attestation, to the GitHub release of that tag, creating the release if it does not exist. Added on 2026-12-01.
+- **FR-023**: `version` in `server/build.gradle.kts` MUST be the one Lanyard version. It MUST reach `build-info.properties` and the OpenAPI description; `./gradlew build` MUST fail when `client/package.json` or `docs/package.json` names another version; `publish.yml` MUST refuse a release tag `vX.Y.Z` that differs from it; and the web client footer MUST show it with the short commit, linked to the commit on GitHub. Added on 2026-12-01.
 - **FR-019**: A Renovate configuration MUST open update pull requests for Gradle, pnpm, Docker images and Actions.
 
 ### Key Entities
 
-None. This spec creates no domain tables. The configuration model (the values that `Settings` reads) is described in [data-model.md](data-model.md).
+None. This spec creates no domain tables; its only table, `server_start` (FR-020), records operations data. The configuration model (the values that `Settings` reads) is described in [data-model.md](data-model.md).
 
 ---
 

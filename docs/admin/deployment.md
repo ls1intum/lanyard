@@ -1,0 +1,79 @@
+---
+title: Deploy and operate Lanyard
+sidebar_position: 4
+---
+
+# Deploy and operate Lanyard
+
+## Configure the providers
+
+1. Create a confidential OpenID Connect client in AET Keycloak. Enable the authorization code flow with PKCE using S256. Register `https://<app-host>/login/callback` for sign-in and `https://<app-host>/` for sign-out.
+2. Include the Lanyard client ID in the access token audience. Map the TUM ID from the authoritative TUM identity provider. Disable username editing and self-registration in the Lanyard realm. Expose the name and email claims, and assign the `lanyard-admin` client role to platform admins.
+3. [Register the GitHub App](./github-app.md) and set its callback, setup, and webhook addresses on the application host.
+4. Obtain the public HTTPS URL for the AET code of conduct and the SMTP relay details. Use the final URL if the publisher redirects to another origin.
+
+## Set the Compose environment
+
+Create `deploy/.env` with these values:
+
+| Variable | Value |
+| --- | --- |
+| `IMAGE_TAG` | Release or tested commit SHA to run |
+| `LANYARD_PUBLIC_URL` | Public HTTPS address of the application |
+| `LANYARD_KEYCLOAK_ISSUER_URI` | Keycloak realm issuer URI |
+| `LANYARD_KEYCLOAK_CLIENT_ID` | Confidential OIDC client ID |
+| `LANYARD_GITHUB_CLIENT_ID` | Client ID from the GitHub App registration |
+| `LANYARD_GITHUB_APP_SLUG` | App slug shown in the GitHub App URL |
+| `LANYARD_ACCESS_CONDUCT_SOURCE_URL` | Public HTTPS conduct page |
+| `LANYARD_MAIL_RELAY_HOST` | SMTP relay hostname |
+| `LANYARD_MAIL_FROM` | Sender address for failure alerts |
+| `LANYARD_MAIL_USERNAME` | Relay username if required |
+
+Place credentials in `deploy/secrets/`. Create `db-password` for the `lanyard` database user, which owns the schema; the application server applies the Flyway migrations with it at start. Also create `cookie-signing-key`, `keycloak-client-secret`, `github-app-private-key`, `github-app-client-secret`, `github-webhook-secret`, `mail-password`, `tls-cert`, and `tls-key`. Use a cookie-signing key of at least 32 random bytes.
+
+Give each container read access only to its mounted secret files. PostgreSQL runs as UID 999, the application server runs as UID 10001, and nginx runs as UID 101. The TLS private key must be readable by UID 101.
+
+## Start the service
+
+The Docker workflow builds and tests the images in CI. After successful CI on `main` or a version tag, the publishing workflow scans the image and pushes it to the GitHub Container Registry if the scan passes. The `lanyard` image contains the application server and the web client. Use the commit SHA or a version tag in `IMAGE_TAG`.
+
+To release, set the new version in `server/build.gradle.kts`, `client/package.json` and `docs/package.json` (the server build fails while they differ), merge, and push the tag `v<version>` on that commit. The publishing workflow refuses a tag that does not match `server/build.gradle.kts`.
+
+Each GitHub release of a version tag also carries `lanyard-<version>.jar`, the same executable JAR that the image runs, with the web client inside, and a `SHA256SUMS` file. It needs Java 25 and the same configuration and secret files as the container. Check its provenance with `gh attestation verify lanyard-<version>.jar --repo ls1intum/lanyard`. The Compose setup uses the image, not the JAR.
+
+From the repository root on the deployment host, run:
+
+```sh
+docker compose --env-file deploy/.env -f deploy/compose.yaml pull
+docker compose --env-file deploy/.env -f deploy/compose.yaml up -d --wait
+```
+
+A stock nginx container redirects port 80 to HTTPS, terminates TLS, applies HSTS and rate limits on port 443, and forwards everything else to the `lanyard` container. Its configuration is in `deploy/proxy/`. The application server, PostgreSQL, and health endpoints stay on container networks. Use an authorized GHCR account on the deployment host if the images require authentication.
+
+## Check the service
+
+After a new deployment, verify TUM sign-in and GitHub linking with the staging providers. Check the App installation from Lanyard, create a test project, and confirm that a request can progress through invitation and membership. Check delivery of SMTP error reports before relying on them.
+
+To see which build ran when, read the start log. Each start of the application server adds a row with the time, the Lanyard version and the Git commit of the image:
+
+```sh
+docker compose --env-file deploy/.env -f deploy/compose.yaml exec db sh -c \
+  'psql -U "$POSTGRES_USER" -d lanyard -c "SELECT started_at, version, commit_hash FROM server_start ORDER BY id DESC LIMIT 10"'
+```
+
+The server log shows the same at each start, in the line `Lanyard <version> started from commit <sha>`, and the web client footer shows the version and short commit.
+
+| Symptom | Check |
+| --- | --- |
+| The server is unhealthy | Read the server logs and confirm PostgreSQL, migrations, and the mounted secret files. |
+| Sign-in works, but **Manage → Organizations** is missing | Check that the current Keycloak token carries the `lanyard-admin` client role. Sign in again after changing the role. |
+| Lanyard cannot match a TUM account | Verify the user's TUM ID, issuer, and subject in Keycloak. Existing accounts need a verified subject before signing in after the upgrade. |
+| Projects stop accepting requests after a GitHub change | Check the App installation first, then team setup and the active maintainer list. |
+| The code of conduct is unavailable | Check the configured HTTPS source and server connectivity. Lanyard keeps the most recent successful copy and refreshes it hourly. |
+| GitHub changes keep failing | Check the installation and team. Review the failure email and server logs. Eligible failed tasks are requeued daily at 02:00 Europe/Berlin. |
+
+Back up the PostgreSQL volume and the secret files separately. Test restoring both before running the service in production.
+
+Platform admins receive alert emails for 24 hours after signing in. A request or refresh with a token that lacks the admin role removes the recipient from subsequent admin emails.
+
+The MVP retains audit events, request details, and user accounts until an operator removes them. GitHub webhook bodies are cleared seven days after processing or after the final failed attempt. Lanyard keeps the delivery identifiers and fingerprints for deduplication. Check server logs for deliveries parked after five failed attempts.

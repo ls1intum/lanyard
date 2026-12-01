@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: gradle
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: client/.nvmrc
+      - name: Install pnpm
+        run: npm install --global --ignore-scripts pnpm@12.16.1
+      - name: Build and test the server
+        working-directory: server
+        run: ./gradlew build --warning-mode=fail
+      - name: Build the pinned TUM OpenAPI generator
+        run: |
+          git init "$RUNNER_TEMP/lanyard-generator"
+          git -C "$RUNNER_TEMP/lanyard-generator" fetch --depth 1 https://github.com/ls1intum/openapi-generator-react.git f017f98b350852b5df5a7a42b965e411c9d8c3f1
+          git -C "$RUNNER_TEMP/lanyard-generator" checkout --detach FETCH_HEAD
+          cd "$RUNNER_TEMP/lanyard-generator"
+          ./gradlew jar --no-daemon
+          echo "ORG_GRADLE_PROJECT_reactGeneratorJar=$PWD/build/libs/openapi-generator-react-0.1.0.jar" >> "$GITHUB_ENV"
+      - name: Install web client dependencies
+        working-directory: client
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Check API drift
+        working-directory: client
+        run: |
+          pnpm generate:api
+          git diff --exit-code -- ../api/openapi.json src/api/generated
+          test -z "$(git ls-files --others --exclude-standard -- src/api/generated)"
+      - name: Build and test the client
+        working-directory: client
+        run: |
+          pnpm format:check
+          pnpm lint
+          pnpm lint:css
+          pnpm typecheck
+          pnpm test
+          pnpm build
+      - name: Scan resolved dependencies
+        uses: google/osv-scanner-action/osv-scanner-action@0e457b42d0120153c352875e9b758b1e5c58c7e5 # v2.7.1
+        with:
+          scan-args: |
+            --lockfile=server/gradle.lockfile
+            --lockfile=client/pnpm-lock.yaml
+            --lockfile=docs/pnpm-lock.yaml
+      - name: Prepare browser tests
+        env:
+          GIT_COMMIT: ${{ github.sha }}
+        run: |
+          ./deploy/test/prepare.sh
+          pnpm --dir client exec playwright install --with-deps chromium
+          docker compose -f deploy/compose.test.yaml up -d --build --wait
+      - name: Run browser tests
+        env:
+          LANYARD_E2E_BASE_URL: http://localhost:3000
+        run: pnpm --dir client test:e2e
+      - name: Show service logs on failure
+        if: failure()
+        run: docker compose -f deploy/compose.test.yaml logs --tail=150
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: test-reports
+          path: |
+            server/build/reports
+            client/coverage
+            client/playwright-report
+      - name: Stop the test stack
+        if: always()
+        run: docker compose -f deploy/compose.test.yaml down --volumes

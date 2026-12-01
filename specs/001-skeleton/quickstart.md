@@ -41,7 +41,7 @@ The last command needs the placeholder secret files of `deploy/secrets/README.md
 ## Scenario 4 — CI and images (US2)
 
 1. Open a pull request that adds an unused variable in the client. **Expect**: `pnpm lint` fails CI.
-2. Merge a clean pull request. **Expect**: `ghcr.io/ls1intum/lanyard-server:<sha>` and `ghcr.io/ls1intum/lanyard-proxy:<sha>` exist, each with an attestation (`gh attestation verify`).
+2. Merge a clean pull request. **Expect**: `ghcr.io/ls1intum/lanyard:<sha>` exists with an attestation (`gh attestation verify`).
 
 ## Scenario 5 — Test stack (US4)
 

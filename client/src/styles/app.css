@@ -1,0 +1,394 @@
+* {
+  box-sizing: border-box;
+}
+
+html {
+  color: var(--color-text-primary);
+  background: var(--color-bg-page);
+  font-family: var(--font);
+  line-height: 1.5;
+}
+
+body,
+h1,
+h2,
+h3,
+p,
+figure {
+  margin: 0;
+}
+
+a {
+  color: var(--color-text-link);
+  text-underline-offset: 0.18em;
+}
+
+:focus-visible {
+  outline: var(--focus-ring) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+main {
+  flex: 1;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.16;
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  font-size: clamp(1.95rem, 4vw, 2.8rem);
+}
+
+h2 {
+  font-size: 1.35rem;
+}
+
+h3 {
+  font-size: 1.08rem;
+}
+
+.container {
+  width: min(100% - 2.5rem, 72rem);
+  margin-inline: auto;
+}
+
+.narrow {
+  max-width: 50rem;
+}
+
+.page {
+  display: grid;
+  gap: var(--space-5);
+  padding-block: var(--space-6) var(--space-8);
+}
+
+.page-heading {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.page-heading p,
+.muted {
+  color: var(--color-text-secondary);
+}
+
+.stack,
+.review-list {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.actions,
+.split,
+.profile,
+.footer-inner,
+.footer-inner nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.split,
+.footer-inner {
+  justify-content: space-between;
+}
+
+.icon {
+  display: inline-block;
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  background: currentcolor;
+  mask: var(--icon-image) center / contain no-repeat;
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 10;
+  inset: 0 auto auto var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  transform: translateY(-150%);
+  color: var(--color-text-primary);
+  background: var(--color-bg-surface);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+.app-header {
+  background: var(--color-header-bg);
+  border-block-end: 1px solid var(--color-header-border);
+  color: var(--color-text-inverse);
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  min-height: var(--header-height);
+  padding-inline: max(var(--space-4), calc((100vw - 72rem) / 2));
+}
+
+.brand,
+.header-action,
+.main-navigation a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: inherit;
+  text-decoration: none;
+  line-height: 1.2;
+}
+
+.brand {
+  font-size: 1.16rem;
+  font-weight: 750;
+}
+
+.brand .icon {
+  width: 1.48em;
+  height: 1.48em;
+}
+
+.header-action,
+.main-navigation a {
+  min-height: 2.5rem;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.header-action:focus-visible,
+.main-navigation a:focus-visible,
+.brand:focus-visible {
+  outline-color: currentcolor;
+}
+
+.header-action:hover,
+.main-navigation a:hover,
+.main-navigation a[aria-current='page'] {
+  background: var(--color-header-active);
+}
+
+.main-navigation,
+.header-end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.header-end {
+  margin-inline-start: auto;
+}
+
+.mobile-menu {
+  display: none;
+}
+
+.app-footer {
+  padding-block: var(--space-5);
+  border-block-start: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  background: var(--color-bg-surface);
+}
+
+.hero {
+  padding-block: clamp(3rem, 8vw, 7rem);
+  background: var(--color-bg-surface);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.hero-grid,
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.hero-copy {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.hero-copy p {
+  color: var(--color-text-secondary);
+  max-width: 42ch;
+  font-size: 1.1rem;
+}
+
+.example-pass {
+  width: min(100%, 22rem);
+  margin-inline: auto;
+}
+
+.example-pass > div {
+  box-shadow: var(--shadow-raised);
+}
+
+.card-grid,
+.step-grid,
+.review-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card-grid,
+.step-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-4);
+}
+
+.step-grid li {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+}
+
+.step-grid .icon {
+  color: var(--color-text-brand);
+  font-size: 1.25rem;
+}
+
+.filter-bar {
+  max-width: 28rem;
+}
+
+.card-grid li > .project-card {
+  height: 100%;
+}
+
+.project-body {
+  min-height: 12rem;
+}
+
+.project-actions {
+  align-self: end;
+}
+
+.page-nav {
+  gap: var(--space-5);
+}
+
+.setup-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}
+
+.setup-steps [aria-current='step'] {
+  font-weight: 700;
+}
+
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.profile img {
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-subtle);
+}
+
+.repo-picker {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+.repo-picker .choice {
+  overflow-wrap: anywhere;
+}
+
+.numbered {
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}
+
+.conduct-content {
+  display: grid;
+  max-height: 22rem;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+}
+
+.conduct-content pre {
+  overflow: auto;
+}
+
+.preserve-lines {
+  white-space: pre-wrap;
+}
+
+.review-list {
+  max-width: 53rem;
+}
+
+@media (width <= 45rem) {
+  .hero-grid,
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .header-inner {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .mobile-menu {
+    display: inline-flex;
+  }
+
+  .main-navigation {
+    display: none;
+  }
+
+  .main-navigation[data-expanded='true'] {
+    display: flex;
+    order: 3;
+    width: 100%;
+  }
+
+  .user-name {
+    max-width: 8rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .example-pass {
+    margin-inline: 0;
+  }
+}

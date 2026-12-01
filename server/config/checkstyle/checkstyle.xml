@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN" "https://checkstyle.org/dtds/configuration_1_3.dtd">
+<!--
+    Rules that Spotless cannot fix. Modelled on ls1intum/Artemis (config/checkstyle/checkstyle.xml), with Javadoc
+    required only where other modules read the code: public top-level types in a module's API package. Types in a
+    module's internal package and types nested in an API type, such as event records, need none.
+-->
+<module name="Checker">
+    <property name="severity" value="error"/>
+    <module name="SuppressionSingleFilter">
+        <property name="checks" value="MissingJavadocType"/>
+        <property name="files" value="[\\/]internal[\\/]"/>
+    </module>
+    <module name="TreeWalker">
+        <module name="SuppressionXpathSingleFilter">
+            <property name="checks" value="MissingJavadocType"/>
+            <property name="query" value="//OBJBLOCK/*[self::CLASS_DEF or self::INTERFACE_DEF or self::ENUM_DEF or self::RECORD_DEF or self::ANNOTATION_DEF]"/>
+        </module>
+        <module name="NeedBraces"/>
+        <module name="ModifierOrder"/>
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="fullyQualifiedName"/>
+            <property name="format" value="^(?!\s*(import|package) ).*(?&lt;![\w.$])(java|javax|jakarta|org|com|tools|de|net)(\.[a-z][a-z0-9_]*)+\.[A-Z]"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="message" value="Import the class instead of writing its package (unless two classes share the name)."/>
+        </module>
+        <module name="MissingJavadocType">
+            <property name="scope" value="public"/>
+            <property name="tokens" value="INTERFACE_DEF, CLASS_DEF, ENUM_DEF, ANNOTATION_DEF, RECORD_DEF"/>
+        </module>
+    </module>
+</module>

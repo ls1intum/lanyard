@@ -1,0 +1,163 @@
+package de.tum.cit.aet.lanyard.provisioning.internal;
+
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Failure;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Outcome;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Payload;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Result;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Status;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Task;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.TaskRequest;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Type;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Limit;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import tools.jackson.databind.json.JsonMapper;
+
+import de.tum.cit.aet.lanyard.provisioning.ProvisioningEvents;
+
+@Component
+class Tasks {
+
+    private static final ZoneId BERLIN = ZoneId.of("Europe/Berlin");
+
+    private final ProvisioningTaskRepository tasks;
+
+    private final JsonMapper json;
+
+    private final Clock clock;
+
+    private final ApplicationEventPublisher events;
+
+    Tasks(ProvisioningTaskRepository tasks, JsonMapper json, Clock clock, ApplicationEventPublisher events) {
+        this.tasks = tasks;
+        this.json = json;
+        this.clock = clock;
+        this.events = events;
+    }
+
+    @Transactional
+    UUID queue(TaskRequest request) {
+        if (request.type() == Type.ADD_MEMBER) {
+            var previous = tasks.findFirstByDedupeKeyOrderByPositionDesc(request.dedupeKey());
+            if (previous.isPresent() && previous.get().status() == Status.DONE) {
+                return previous.get().id();
+            }
+        }
+        tasks.queueOpen(UUID.randomUUID(), request.type().name(), request.dedupeKey(), request.lane(),
+                request.membershipId(), request.projectId(), json.writeValueAsString(request.payload()),
+                clock.instant());
+        return tasks.findPendingId(request.dedupeKey());
+    }
+
+    @Transactional
+    boolean cancel(String key) {
+        var open = tasks.findByDedupeKeyAndStatusIn(key, List.of(Status.PENDING, Status.FAILED));
+        Instant now = clock.instant();
+        open.forEach(task -> task.cancel(now));
+        open.forEach(task -> changed(task.id()));
+        return !open.isEmpty();
+    }
+
+    Optional<Task> due() {
+        return tasks.findDue(clock.instant(), Limit.of(1)).stream().findFirst().map(this::map);
+    }
+
+    List<UUID> invitations(Long org) {
+        return tasks.findByStatusAndOutcomeOrderByPosition(Status.DONE, Outcome.INVITED).stream()
+                .filter(task -> org == null || json.readValue(task.payload(), Payload.class).org().id() == org)
+                .map(ProvisioningTask::id).toList();
+    }
+
+    boolean lockLane(String lane) {
+        return tasks.tryLockLane(lane);
+    }
+
+    boolean removalIssued(UUID membership) {
+        return tasks.existsByMembershipIdAndType(membership, Type.REMOVE_MEMBER);
+    }
+
+    Optional<Task> lockInvitation(UUID id) {
+        return tasks.findByIdAndStatusAndOutcome(id, Status.DONE, Outcome.INVITED).map(this::map);
+    }
+
+    void stopWatching(UUID membershipId) {
+        tasks.cancelInvitations(membershipId, clock.instant());
+    }
+
+    @Transactional
+    void finish(Task task, Result result) {
+        tasks.findById(task.id())
+                .ifPresent(row -> row.finish(result.outcome(), json.writeValueAsString(result), clock.instant()));
+        changed(task.id());
+    }
+
+    @Transactional
+    void defer(Task task, Instant next, int attempts, String message) {
+        tasks.findById(task.id()).ifPresent(row -> row.defer(next, attempts, message));
+    }
+
+    @Transactional
+    void fail(Task task, int attempts, Failure kind, String message) {
+        tasks.findById(task.id()).ifPresent(row -> row.fail(attempts, kind, message, clock.instant()));
+        changed(task.id());
+    }
+
+    List<Task> forMembership(UUID id) {
+        return tasks.findByMembershipIdOrderByPosition(id).stream().map(this::map).toList();
+    }
+
+    List<Task> unapplied(int limit) {
+        return tasks.findUnapplied(Limit.of(limit)).stream().map(this::map).toList();
+    }
+
+    Optional<Task> outcome(UUID id) {
+        return tasks.findByIdAndOutcomeAtIsNotNullAndOutcomeAppliedAtIsNull(id).map(this::map);
+    }
+
+    Optional<Task> lockUnapplied(UUID id) {
+        return tasks.lockUnapplied(id).map(this::map);
+    }
+
+    @Transactional
+    void markApplied(UUID id) {
+        tasks.findById(id).ifPresent(row -> row.markApplied(clock.instant()));
+    }
+
+    int requeue(Instant now) {
+        Instant today = LocalDate.ofInstant(now, BERLIN).atStartOfDay(BERLIN).toInstant();
+        return tasks.requeueFailed(now, today);
+    }
+
+    List<Task> unreported(int limit) {
+        return tasks.findUnreported(Limit.of(limit)).stream().map(this::map).toList();
+    }
+
+    void markReported(UUID id, Instant failureAt, Instant now) {
+        tasks.markReported(id, failureAt, now);
+    }
+
+    private void changed(UUID id) {
+        events.publishEvent(new ProvisioningEvents.TaskChanged(id));
+    }
+
+    private Task map(ProvisioningTask row) {
+        var request = new TaskRequest(row.type(), row.dedupeKey(), row.lane(), row.membershipId(), row.projectId(),
+                json.readValue(row.payload(), Payload.class));
+        Result result = row.outcome() == null ? null
+                : row.outcomeDetails() == null ? Result.of(row.outcome())
+                        : json.readValue(row.outcomeDetails(), Result.class);
+        return new Task(row.id(), request, row.status(), row.attempts(), result, row.failureKind(), row.lastError(),
+                row.outcomeAt(), row.outcomeAppliedAt());
+    }
+}
