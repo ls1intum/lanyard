@@ -63,7 +63,7 @@ services:
       timeout: 3s
       retries: 15
   keycloak:
-    image: quay.io/keycloak/keycloak:26.6.3
+    image: quay.io/keycloak/keycloak:26.6.3@sha256:9b0330756022422149aa6502eb2def8cd47c6e1b000c7c65cdb13e7c0133e992
     command: ["start-dev", "--import-realm", "--hostname", "http://localhost:8081"]
     ports: ["127.0.0.1:8081:8080"]
     volumes:
@@ -82,14 +82,14 @@ services:
       timeout: 4s
       retries: 30
   github-stub:
-    image: wiremock/wiremock:3.13.1
+    image: wiremock/wiremock:3.13.1@sha256:d61e7720f89483fdef5366843b58d1dfd06bcce5828179c9f2f54de5c28354b0
     command: ["--global-response-templating", "--https-port", "8443", "--https-keystore", "/test-tls/wiremock.p12", "--keystore-type", "PKCS12", "--keystore-password", "changeit", "--key-manager-password", "changeit"]
     ports: ["127.0.0.1:8082:8080"]
     volumes:
       - ./test/github-stubs:/home/wiremock:ro
       - ./test/material/wiremock.p12:/test-tls/wiremock.p12:ro
   mail:
-    image: greenmail/standalone:2.1.7
+    image: greenmail/standalone:2.1.7@sha256:d4208fff461fd1809a108073681a2bdbdbbc13bee9557fe77d1f2f05a7a1a37d
     environment:
       GREENMAIL_OPTS: "-Dgreenmail.setup.test.smtp -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.auth.disabled"
 secrets:
