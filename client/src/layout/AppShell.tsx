@@ -8,6 +8,7 @@ import { useSignOut } from '../api/generated/api/session-hooks';
 import type { Me } from '../api/generated/models/me';
 import { ErrorMessage, signInPath } from '../features/common';
 import { Icon } from '../icons/Icon';
+import { BuildVersion } from './BuildVersion';
 
 function ThemeSwitch() {
   const [dark, setDark] = useState(document.documentElement.dataset.theme === 'dark');
@@ -185,7 +186,9 @@ export function AppShell() {
       </main>
       <footer className="app-footer">
         <div className="container footer-inner">
-          <span>Built by AET at TUM</span>
+          <span>
+            Built by AET at TUM · <BuildVersion />
+          </span>
           <nav aria-label="Footer">
             <Link to="/about">About</Link>
             <a href="https://github.com/ls1intum/lanyard/issues">Report a bug</a>

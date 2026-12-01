@@ -29,13 +29,17 @@ Create `deploy/.env` with these values:
 | `LANYARD_MAIL_FROM` | Sender address for failure alerts |
 | `LANYARD_MAIL_USERNAME` | Relay username if required |
 
-Place credentials in `deploy/secrets/`. Create separate passwords in `db-admin-password`, `db-migration-password`, and `db-password` for PostgreSQL administration, schema migrations, and application access. Also create `cookie-signing-key`, `keycloak-client-secret`, `github-app-private-key`, `github-app-client-secret`, `github-webhook-secret`, `mail-password`, `tls-cert`, and `tls-key`. Use a cookie-signing key of at least 32 random bytes.
+Place credentials in `deploy/secrets/`. Create `db-password` for the `lanyard` database user, which owns the schema; the application server applies the Flyway migrations with it at start. Also create `cookie-signing-key`, `keycloak-client-secret`, `github-app-private-key`, `github-app-client-secret`, `github-webhook-secret`, `mail-password`, `tls-cert`, and `tls-key`. Use a cookie-signing key of at least 32 random bytes.
 
-Give each container read access only to its mounted secret files. PostgreSQL runs as UID 999, the application server and migration job run as UID 10001, and nginx runs as UID 101. The TLS private key must be readable by UID 101. The migration job exits after applying the schema changes, then the application server starts with its own database credentials.
+Give each container read access only to its mounted secret files. PostgreSQL runs as UID 999, the application server runs as UID 10001, and nginx runs as UID 101. The TLS private key must be readable by UID 101.
 
 ## Start the service
 
 The Docker workflow builds and tests the images in CI. After successful CI on `main` or a version tag, the publishing workflow scans the image and pushes it to the GitHub Container Registry if the scan passes. The `lanyard` image contains the application server and the web client. Use the commit SHA or a version tag in `IMAGE_TAG`.
+
+To release, set the new version in `server/build.gradle.kts`, `client/package.json` and `docs/package.json` (the server build fails while they differ), merge, and push the tag `v<version>` on that commit. The publishing workflow refuses a tag that does not match `server/build.gradle.kts`.
+
+Each GitHub release of a version tag also carries `lanyard-<version>.jar`, the same executable JAR that the image runs, with the web client inside, and a `SHA256SUMS` file. It needs Java 25 and the same configuration and secret files as the container. Check its provenance with `gh attestation verify lanyard-<version>.jar --repo ls1intum/lanyard`. The Compose setup uses the image, not the JAR.
 
 From the repository root on the deployment host, run:
 
@@ -50,14 +54,14 @@ A stock nginx container redirects port 80 to HTTPS, terminates TLS, applies HSTS
 
 After a new deployment, verify TUM sign-in and GitHub linking with the staging providers. Check the App installation from Lanyard, create a test project, and confirm that a request can progress through invitation and membership. Check delivery of SMTP error reports before relying on them.
 
-To see which build ran when, read the start log. Each start of the application server adds a row with the time and the Git commit of the image:
+To see which build ran when, read the start log. Each start of the application server adds a row with the time, the Lanyard version and the Git commit of the image:
 
 ```sh
 docker compose --env-file deploy/.env -f deploy/compose.yaml exec db sh -c \
-  'psql -U "$POSTGRES_USER" -d lanyard -c "SELECT started_at, commit_hash FROM server_start ORDER BY id DESC LIMIT 10"'
+  'psql -U "$POSTGRES_USER" -d lanyard -c "SELECT started_at, version, commit_hash FROM server_start ORDER BY id DESC LIMIT 10"'
 ```
 
-The server log shows the same commit at each start, in the line `Lanyard started from commit`.
+The server log shows the same at each start, in the line `Lanyard <version> started from commit <sha>`, and the web client footer shows the version and short commit.
 
 | Symptom | Check |
 | --- | --- |

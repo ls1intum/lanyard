@@ -2,7 +2,7 @@ package de.tum.cit.aet.lanyard.platform;
 
 import java.util.UUID;
 
-/** Appends to the audit log, which the runtime database role cannot change or delete. */
+/** Appends to the audit log. Lanyard never changes or deletes audit events (DD-41). */
 public interface AuditLog {
 
     void append(Event event);
