@@ -204,14 +204,13 @@ One image is built from the root `Dockerfile`: it builds the web client with Vit
 
 | Workflow | When | What |
 | --- | --- | --- |
-| `ci.yml` | every pull request and every push to `main` or a version tag | Server: `./gradlew build` (format and style checks, unit, architecture and integration tests, the OpenAPI check, the check for vulnerable dependencies). Client: `pnpm install --frozen-lockfile`, format check, lint, stylelint, type check, tests, build, the API client drift check (a fresh generation with the React generator must equal `src/api/generated/`). End to end: `compose.test.yaml` and Playwright with axe. On a successful pull request run, CI exports the tested `lanyard` image. Any warning fails |
-| `publish-preview.yml` | after successful pull request CI | Verifies the run belongs to one current, open pull request, scans the image exported by CI, and publishes it as `ghcr.io/<owner>/lanyard:pr-<number>`. Fork pull requests follow GitHub's CI approval requirements. The registry credentials are available only in the publishing workflow |
-| `publish.yml` | after successful CI on `main` or a version tag | Builds and scans the `lanyard` image, publishes it to `ghcr.io/<owner>/lanyard`, and attests its digest. Publishing uses `GITHUB_TOKEN` with package write access. For a version tag, which must match `version` in `server/build.gradle.kts`, the workflow also exports the executable JAR that the image runs (`lanyard-<version>.jar`, from the Dockerfile's `jar` stage), attests it, and attaches it with `SHA256SUMS` to the GitHub release, which it creates with generated notes if needed. Only the release job gets `contents: write`. Deployment remains a separate VM operation |
-| `nightly.yml` | once a day | The check for vulnerable dependencies on the latest `main`, so a new advisory shows up without a code change (NFR Maintainability) |
+| `ci.yml` | every pull request and every push to `main` or a version tag | Runs the server build, web client checks, API client drift check, OSV lockfile scan, and Playwright against `compose.test.yaml`. After the checks pass, the pinned `ls1intum/.github` Docker workflow builds and publishes `linux/amd64` and `linux/arm64` images from the CI commit in the same run. Publication covers `main`, version tags and same-repository pull requests from authors other than Dependabot. Fork and Dependabot pull requests run the checks with a read-only token. |
+| `publish.yml` | called by `ci.yml` after publishing a `main` or version-tag image | Attests the published manifest digest. On a version tag, builds `lanyard-<version>.jar` from the tagged commit using the Dockerfile's `jar` stage, attests it, and attaches it with `SHA256SUMS` to the GitHub release. Creates the release with generated notes if needed. |
+| `nightly.yml` | once a day | Scans the lockfiles on `main` with OSV, so a new advisory shows up without a code change (NFR Maintainability). |
 
-Successful `main` builds publish `main` and the full commit SHA. Stable releases publish `vX.Y.Z` and the full SHA. `latest` points to the highest published stable version. Prereleases such as `vX.Y.Z-rc.1` publish their version and full SHA.
+Images are published to `ghcr.io/<owner>/lanyard`. Successful `main` runs publish `main`, `latest` and the full commit SHA. Stable releases and prereleases publish their exact version tag and the full SHA. Preview images use `pr-<number>`.
 
-Actions are pinned to commit SHAs, as in the library repository. Renovate opens the update pull requests for Gradle, pnpm, Docker images and Actions (PL-8).
+Lanyard pins its external action and reusable workflow references to commit SHAs. Renovate opens the update pull requests for Gradle, pnpm, Docker images and Actions (PL-8).
 
 ## 5. Tests
 
@@ -318,7 +317,7 @@ Proposed on 2026-11-04. The owner decided PL-1 and PL-7 on the same day; the oth
 | PL-5 | Client state and tests | No form or state library at first; component tests give the generated client a fake fetch function instead of a mock server | Fewer dependencies. Add one when a screen needs it |
 | PL-6 | Client routes | The routes and feature folders of section 3 | Management pages under `/manage`, as the "Manage" entry of the mockup header |
 | PL-7 | Presets on the org settings page | Decided on 2026-11-04: shown read-only, with a note that the platform configuration sets them; no setting and no endpoint per org | Presets are global configuration only (REQUIREMENTS NFR Configuration, DESIGN DD-38), so the rules are the same in every org |
-| PL-8 | CI | `ci.yml`, `publish.yml`, `nightly.yml` as in section 4; images with attestations; Actions pinned to commit SHAs; Renovate | TEC-7 and NFR Maintainability; the library repository works the same way |
+| PL-8 | CI | `ci.yml`, `publish.yml` and `nightly.yml` as in section 4, with main and version image attestations, pinned action and reusable workflow references, and Renovate | TEC-7 and NFR Maintainability |
 | PL-9 | User documentation | Markdown in `docs/user`, `docs/maintainer`, `docs/admin` and `docs/operations` | One folder per audience (NFR Documentation); operations is a fourth audience the requirements do not name |
 | PL-10 | ADRs | `docs/adr`, starting with ADR 0001 that points to the decisions so far | No copy of DESIGN.md section 2; new decisions get their own record |
 | PL-11 | Agent files | `AGENTS.md` at the root, in `server/` and `client/`; `CLAUDE.md` imports it; skills in `.claude/skills/` | AGENTS.md is read by most coding agents. Claude Code finds skills there; other agents get a pointer in `AGENTS.md` |
