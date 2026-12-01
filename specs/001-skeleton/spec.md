@@ -153,6 +153,7 @@ The server build writes `api/openapi.json`. `pnpm generate:api` runs Lanyard's o
 
 - **FR-018**: The repository MUST contain `AGENTS.md` at the root, in `server/` and in `client/`, a root `CLAUDE.md` that only holds `@AGENTS.md`, the skills `add-endpoint`, `add-migration` and `add-page`, and `docs/adr/0001-decisions-before-the-first-commit.md`.
 - **FR-021**: `./gradlew build` MUST fail on server code that Spotless would format differently (Eclipse formatter as in ls1intum/Artemis, 120 columns, no wildcard imports) or that breaks the Checkstyle rules in `server/config/checkstyle/` (braces, modifier order, Javadoc on the public top-level types of each module's API package). Added on 2026-12-01.
+- **FR-022**: For a version tag `vX.Y.Z`, `publish.yml` MUST attach the executable JAR that the published image runs, as `lanyard-X.Y.Z.jar` with a `SHA256SUMS` file and a build attestation, to the GitHub release of that tag, creating the release if it does not exist. Added on 2026-12-01.
 - **FR-019**: A Renovate configuration MUST open update pull requests for Gradle, pnpm, Docker images and Actions.
 
 ### Key Entities

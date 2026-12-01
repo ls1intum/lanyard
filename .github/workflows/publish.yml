@@ -19,6 +19,8 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository &&
       (github.event.workflow_run.head_branch == 'main' || startsWith(github.event.workflow_run.head_branch, 'v'))
     runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.image.outputs.release }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -43,6 +45,9 @@ jobs:
               echo "$IMAGE:$REF"
             fi
             echo IMAGE_TAGS
+            if [[ "$REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][a-zA-Z0-9.-]+)?$ ]]; then
+              echo "release=true"
+            fi
           } >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
@@ -81,3 +86,46 @@ jobs:
           subject-name: ${{ steps.image.outputs.name }}
           subject-digest: ${{ steps.publish.outputs.digest }}
           push-to-registry: true
+      - name: Export the JAR of the image for the release
+        if: steps.image.outputs.release == 'true'
+        env:
+          GIT_COMMIT: ${{ github.event.workflow_run.head_sha }}
+          REF: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          # Reuses the image build's cache, so this is the JAR the image runs.
+          docker buildx build --target jar --build-arg GIT_COMMIT="$GIT_COMMIT" --output type=local,dest=release .
+          mv release/lanyard.jar "release/lanyard-${REF#v}.jar"
+          (cd release && sha256sum -- *.jar > SHA256SUMS)
+      - if: steps.image.outputs.release == 'true'
+        uses: actions/attest-build-provenance@43d14bc2b83dec42d39ecae14e916627a18bb661 # v3
+        with:
+          subject-path: release/*.jar
+      - if: steps.image.outputs.release == 'true'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: release-jar
+          path: release/
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    needs: images
+    if: needs.images.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: release-jar
+          path: release
+      - name: Attach the JAR to the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            gh release create "$TAG" --verify-tag --generate-notes --title "Lanyard ${TAG#v}"
+          fi
+          gh release upload "$TAG" release/* --clobber

@@ -37,6 +37,8 @@ Give each container read access only to its mounted secret files. PostgreSQL run
 
 The Docker workflow builds and tests the images in CI. After successful CI on `main` or a version tag, the publishing workflow scans the image and pushes it to the GitHub Container Registry if the scan passes. The `lanyard` image contains the application server and the web client. Use the commit SHA or a version tag in `IMAGE_TAG`.
 
+Each GitHub release of a version tag also carries `lanyard-<version>.jar`, the same executable JAR that the image runs, with the web client inside, and a `SHA256SUMS` file. It needs Java 25 and the same configuration and secret files as the container. Check its provenance with `gh attestation verify lanyard-<version>.jar --repo ls1intum/lanyard`. The Compose setup uses the image, not the JAR.
+
 From the repository root on the deployment host, run:
 
 ```sh
