@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.Map;
 import java.util.Set;
 
+import jakarta.persistence.Entity;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RestController;
@@ -45,8 +47,7 @@ class ArchitectureTests {
                     assertThat(ALLOWED.get(origin)).as(dependency.getDescription()).contains(destination);
                     assertThat(target.getPackageName()).as(dependency.getDescription())
                             .isEqualTo(ROOT + "." + destination);
-                    assertThat(target.isAnnotatedWith(jakarta.persistence.Entity.class)).as(dependency.getDescription())
-                            .isFalse();
+                    assertThat(target.isAnnotatedWith(Entity.class)).as(dependency.getDescription()).isFalse();
                 }
             }
         }

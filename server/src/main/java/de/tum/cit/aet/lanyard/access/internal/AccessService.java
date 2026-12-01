@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -310,7 +311,7 @@ class AccessService implements AccessWorkflow {
         var initial = grants.request(id, false);
         catalog.lockProject(initial.project());
         // Expiry and revocation serialize on the maintainer's user row.
-        java.util.stream.Stream.of(caller.userId(), initial.user()).distinct().sorted().forEach(users::lock);
+        Stream.of(caller.userId(), initial.user()).distinct().sorted().forEach(users::lock);
         permissions.requireDecision(caller, initial.project(), initial.user());
         var current = grants.request(id, true);
         if (current.status() != RequestStatus.PENDING) {

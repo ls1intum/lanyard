@@ -1,9 +1,12 @@
 package de.tum.cit.aet.lanyard.provisioning.internal.github;
 
+import java.nio.ByteBuffer;
+import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
 import java.security.PrivateKey;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.time.Clock;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.Date;
 
@@ -35,7 +38,7 @@ class AppToken {
             byte[] der = Base64.getDecoder().decode(pem.replaceAll("-----[^-]+-----|\\s", ""));
             this.key = KeyFactory.getInstance("RSA").generatePrivate(new PKCS8EncodedKeySpec(pkcs1 ? wrap(der) : der));
         }
-        catch (java.security.GeneralSecurityException | IllegalArgumentException error) {
+        catch (GeneralSecurityException | IllegalArgumentException error) {
             throw new IllegalArgumentException("github-app-private-key must contain an RSA PEM key");
         }
     }
@@ -58,7 +61,7 @@ class AppToken {
                 0x01, 0x01, 0x05, 0x00 };
         byte[] version = { 0x02, 0x01, 0x00 };
         byte[] octets = der(4, pkcs1);
-        var body = java.nio.ByteBuffer.allocate(version.length + algorithm.length + octets.length);
+        var body = ByteBuffer.allocate(version.length + algorithm.length + octets.length);
         return der(0x30, body.put(version).put(algorithm).put(octets).array());
     }
 
@@ -67,7 +70,7 @@ class AppToken {
         if (length > 65535) {
             throw new IllegalArgumentException("RSA key is too large");
         }
-        var data = java.nio.ByteBuffer.allocate(length + 4);
+        var data = ByteBuffer.allocate(length + 4);
         data.put((byte) tag);
         if (length < 128) {
             data.put((byte) length);
@@ -79,6 +82,6 @@ class AppToken {
             data.put((byte) 0x82).putShort((short) length);
         }
         data.put(value);
-        return java.util.Arrays.copyOf(data.array(), data.position());
+        return Arrays.copyOf(data.array(), data.position());
     }
 }

@@ -6,6 +6,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import de.tum.cit.aet.lanyard.identity.Authentication.Caller;
 import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.Role;
 
@@ -36,7 +38,7 @@ public interface AccessWorkflow {
         QUEUED, INVITATION_SENT, IN_TEAM, REMOVED, FAILED
     }
 
-    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     record Maintainer(UUID userId, String tumId, String name, String githubLogin, MembershipStatus status,
             LocalDate endsAt, WaitingFor waitingFor) {
     }
@@ -44,7 +46,7 @@ public interface AccessWorkflow {
     record MaintainerRole(UUID projectId, String projectName, MembershipStatus status, Instant endsAt) {
     }
 
-    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     record OpenState(boolean open, List<NotOpenBecause> notOpenBecause) {
     }
 
@@ -57,26 +59,26 @@ public interface AccessWorkflow {
     record AccessPeriods(List<String> presets, String maximum) {
     }
 
-    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     record OwnRequest(UUID id, UUID projectId, String projectName, RequestStatus status, Instant requestedAt,
             Instant decidedAt, String rejectionComment, String period) {
     }
 
-    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     record Requester(UUID userId, String name, String tumId, String githubId, String githubLogin, URI avatarUrl,
             URI profileUrl) {
     }
 
-    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     record ReviewItem(UUID id, RequestStatus status, Instant requestedAt, Requester requester, String period,
             Instant conductAcceptedAt, String rejectionComment) {
     }
 
-    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     record GitHubMembership(GitHubState state, String orgLogin, String teamSlug, URI invitationUrl) {
     }
 
-    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     record OwnMembership(UUID id, UUID projectId, String projectName, Role role, MembershipStatus status,
             Instant startsAt, Instant endsAt, Instant endedAt, EndReason endReason, GitHubMembership github) {
     }

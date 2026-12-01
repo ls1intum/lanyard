@@ -6,5 +6,11 @@
     <module name="TreeWalker">
         <module name="NeedBraces"/>
         <module name="ModifierOrder"/>
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="fullyQualifiedName"/>
+            <property name="format" value="^(?!\s*(import|package) ).*(?&lt;![\w.$])(java|javax|jakarta|org|com|tools|de|net)(\.[a-z][a-z0-9_]*)+\.[A-Z]"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="message" value="Import the class instead of writing its package (unless two classes share the name)."/>
+        </module>
     </module>
 </module>

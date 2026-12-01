@@ -14,9 +14,9 @@ import org.springframework.transaction.annotation.Transactional;
 interface GitHubOrganizationRepository extends JpaRepository<GitHubOrganization, UUID> {
 
     String ORGANIZATION = """
-            SELECT new de.tum.cit.aet.lanyard.organization.internal.CatalogQueries$Organization(o.id, o.githubId,
+            SELECT o.id, o.githubId,
                 o.login, o.installationId, o.state, o.lastCheckAt, o.problem,
-                (SELECT count(*) FROM CatalogProject p WHERE p.organizationId = o.id))
+                (SELECT count(*) FROM CatalogProject p WHERE p.organizationId = o.id)
             FROM GitHubOrganization o
             """;
 

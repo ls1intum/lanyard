@@ -17,6 +17,7 @@ import java.util.Set;
 
 import jakarta.servlet.http.Cookie;
 
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -171,8 +172,7 @@ class IdentityIntegrationTest extends ServerIntegration {
                 get("/github/callback").cookie(state, second.cookie()).param("state", stateValue).param("code", "good"))
                 .andExpect(redirectedUrl("/setup?github=state_mismatch"));
         mvc.perform(get("/github/callback?state={state}&code=good", stateValue).cookie(state))
-                .andExpect(status().isOk())
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("resume=true")));
+                .andExpect(status().isOk()).andExpect(content().string(Matchers.containsString("resume=true")));
         mvc.perform(get("/github/callback").cookie(state, first.cookie()).param("state", stateValue).param("error",
                 "access_denied")).andExpect(redirectedUrl("/setup?github=cancelled"));
         mvc.perform(

@@ -11,7 +11,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+
+import tools.jackson.core.JacksonException;
 
 import de.tum.cit.aet.lanyard.provisioning.internal.github.GitHubFailure;
 import de.tum.cit.aet.lanyard.provisioning.internal.github.GitHubTeams;
@@ -66,13 +69,13 @@ class ProvisioningWorker {
                 retryOrFail(task, error.kind(), error.getMessage());
             }
         }
-        catch (IllegalArgumentException | tools.jackson.core.JacksonException error) {
+        catch (IllegalArgumentException | JacksonException error) {
             retryOrFail(task, null, "GitHub returned an unexpected response");
         }
         return true;
     }
 
-    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void watch(UUID id) {
         tasks.lockInvitation(id).ifPresent(task -> {
             if (!tasks.lockLane(task.request().lane()) || tasks.removalIssued(task.request().membershipId())) {

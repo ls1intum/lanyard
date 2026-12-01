@@ -26,8 +26,8 @@ import de.tum.cit.aet.lanyard.identity.UserDirectory.LinkedGitHubAccount;
 interface UserAccountRepository extends JpaRepository<UserAccount, UUID> {
 
     String PROFILE = """
-            SELECT new de.tum.cit.aet.lanyard.identity.internal.UserAccountRepository$Profile(u.id, u.tumId, u.name,
-                u.email, u.lastSignInAt, u.pictureConfirmedAt, g.githubId, g.login, g.linkedAt)
+            SELECT u.id, u.tumId, u.name,
+                u.email, u.lastSignInAt, u.pictureConfirmedAt, g.githubId, g.login, g.linkedAt
             FROM UserAccount u LEFT JOIN LinkedAccount g ON g.userId = u.id
             """;
 

@@ -15,11 +15,11 @@ interface CatalogProjectRepository extends JpaRepository<CatalogProject, UUID> {
 
     /** A project with its organization, how many teams GitHub created, and how many repositories lack a role. */
     String PROJECT = """
-            SELECT new de.tum.cit.aet.lanyard.organization.internal.CatalogQueries$ProjectRow(p.id, p.organizationId,
+            SELECT p.id, p.organizationId,
                 o.login, p.name, p.description, p.acceptsRequests, o.state,
                 (SELECT count(*) FROM GitHubTeam t WHERE t.projectId = p.id AND t.githubTeamId IS NOT NULL),
                 (SELECT count(*) FROM GitHubRepository r WHERE r.projectId = p.id
-                    AND (r.developersRoleSet = false OR r.maintainersRoleSet = false)))
+                    AND (r.developersRoleSet = false OR r.maintainersRoleSet = false))
             FROM CatalogProject p JOIN GitHubOrganization o ON o.id = p.organizationId
             """;
 

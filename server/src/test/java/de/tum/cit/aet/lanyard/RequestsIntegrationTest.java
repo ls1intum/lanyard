@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Executors;
@@ -80,7 +81,7 @@ class RequestsIntegrationTest extends ServerIntegration {
         try (var work = Executors.newFixedThreadPool(2)) {
             var first = work.submit(() -> approveStatus(id));
             var second = work.submit(() -> approveStatus(id));
-            assertThat(java.util.List.of(first.get(), second.get())).containsExactlyInAnyOrder(200, 409);
+            assertThat(List.of(first.get(), second.get())).containsExactlyInAnyOrder(200, 409);
         }
         processWork();
         assertThat(UPSTREAM.invitations).hasSize(1);

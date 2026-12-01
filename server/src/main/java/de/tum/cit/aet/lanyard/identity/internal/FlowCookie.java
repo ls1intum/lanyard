@@ -1,5 +1,6 @@
 package de.tum.cit.aet.lanyard.identity.internal;
 
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
@@ -105,7 +106,7 @@ class FlowCookie {
             return null;
         }
         try {
-            var uri = java.net.URI.create(path);
+            var uri = URI.create(path);
             String decoded = uri.getPath();
             if (!path.startsWith("/") || path.startsWith("//") || uri.isAbsolute() || uri.getRawAuthority() != null
                     || decoded == null || decoded.startsWith("//") || decoded.contains("\\")

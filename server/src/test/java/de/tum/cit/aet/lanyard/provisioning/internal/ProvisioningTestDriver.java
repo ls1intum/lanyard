@@ -2,13 +2,15 @@ package de.tum.cit.aet.lanyard.provisioning.internal;
 
 import org.springframework.context.ApplicationContext;
 
+import de.tum.cit.aet.lanyard.provisioning.internal.github.GitHubGateway;
+
 public final class ProvisioningTestDriver {
 
     private ProvisioningTestDriver() {
     }
 
     public static void resetTokens(ApplicationContext context) {
-        context.getBean(de.tum.cit.aet.lanyard.provisioning.internal.github.GitHubGateway.class).invalidate(5000);
+        context.getBean(GitHubGateway.class).invalidate(5000);
     }
 
     public static boolean work(ApplicationContext context) {

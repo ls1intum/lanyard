@@ -33,6 +33,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
 
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.NullNode;
 
 import de.tum.cit.aet.lanyard.provisioning.internal.ResourceConnector;
 
@@ -284,7 +285,7 @@ public class GitHubTeams implements ResourceConnector {
         }
         catch (GitHubFailure error) {
             if (error.status() == 404) {
-                return tools.jackson.databind.node.NullNode.getInstance();
+                return NullNode.getInstance();
             }
             throw error;
         }

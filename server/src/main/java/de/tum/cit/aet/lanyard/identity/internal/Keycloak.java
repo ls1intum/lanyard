@@ -1,6 +1,7 @@
 package de.tum.cit.aet.lanyard.identity.internal;
 
 import java.net.URI;
+import java.net.http.HttpClient;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Collection;
@@ -9,6 +10,7 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
@@ -22,6 +24,8 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestOperations;
+import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import tools.jackson.databind.JsonNode;
@@ -63,7 +67,7 @@ class Keycloak {
         this.internalIssuer = internalIssuer.isBlank() ? issuer
                 : address.require("lanyard.keycloak.internal-uri", URI.create(internalIssuer));
         var factory = new JdkClientHttpRequestFactory(
-                java.net.http.HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build());
+                HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build());
         factory.setReadTimeout(Duration.ofSeconds(10));
         http = RestClient.builder().baseUrl(config.issuerUri().toString()).requestFactory(factory).build();
         NimbusJwtDecoder signer = NimbusJwtDecoder.withJwkSetUri(this.internalIssuer + OIDC + "/certs")
@@ -81,11 +85,11 @@ class Keycloak {
         decoder = signer;
     }
 
-    private static org.springframework.web.client.RestOperations restOperations() {
-        var factory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
+    private static RestOperations restOperations() {
+        var factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(5));
         factory.setReadTimeout(Duration.ofSeconds(10));
-        return new org.springframework.web.client.RestTemplate(factory);
+        return new RestTemplate(factory);
     }
 
     String randomNonce() {

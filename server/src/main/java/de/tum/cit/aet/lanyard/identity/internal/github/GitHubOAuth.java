@@ -1,10 +1,12 @@
 package de.tum.cit.aet.lanyard.identity.internal.github;
 
 import java.net.URI;
+import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
@@ -43,7 +45,7 @@ public class GitHubOAuth {
         this.secret = secret;
         this.address = address;
         var factory = new JdkClientHttpRequestFactory(
-                java.net.http.HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build());
+                HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build());
         factory.setReadTimeout(Duration.ofSeconds(10));
         this.api = RestClient.builder().baseUrl(address.require("lanyard.github.api-url", api).toString())
                 .requestFactory(factory).defaultHeader("Accept", "application/vnd.github+json")
@@ -87,7 +89,7 @@ public class GitHubOAuth {
             profile = new Profile(user.path("id").asLong(), user.path("login").asString());
         }
         finally {
-            api.method(org.springframework.http.HttpMethod.DELETE).uri("/applications/{id}/token", clientId)
+            api.method(HttpMethod.DELETE).uri("/applications/{id}/token", clientId)
                     .headers(headers -> headers.setBasicAuth(clientId, secret)).contentType(MediaType.APPLICATION_JSON)
                     .body(Map.of("access_token", token)).retrieve().toBodilessEntity();
         }

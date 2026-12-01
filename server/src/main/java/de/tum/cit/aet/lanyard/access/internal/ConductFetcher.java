@@ -10,6 +10,8 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
+import org.commonmark.parser.Parser;
+import org.commonmark.renderer.html.HtmlRenderer;
 import org.jsoup.Jsoup;
 import org.jsoup.safety.Safelist;
 import org.springframework.stereotype.Component;
@@ -104,9 +106,8 @@ class ConductFetcher {
 
     static String sanitize(String content, URI source, String mediaType) {
         if (mediaType.startsWith("text/markdown")) {
-            var parser = org.commonmark.parser.Parser.builder().build();
-            content = org.commonmark.renderer.html.HtmlRenderer.builder().escapeHtml(true).build()
-                    .render(parser.parse(content));
+            var parser = Parser.builder().build();
+            content = HtmlRenderer.builder().escapeHtml(true).build().render(parser.parse(content));
         }
         var doc = Jsoup.parse(content, source.toString());
         doc.select("script,style,iframe,nav,footer,header,form,svg").remove();

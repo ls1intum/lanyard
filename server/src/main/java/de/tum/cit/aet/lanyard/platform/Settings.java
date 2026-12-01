@@ -1,6 +1,7 @@
 package de.tum.cit.aet.lanyard.platform;
 
 import java.net.URI;
+import java.time.LocalDate;
 import java.time.Period;
 import java.util.List;
 
@@ -36,7 +37,7 @@ public interface Settings {
 
     private static void capped(String key, Period period) {
         positive(key, period);
-        var anchor = java.time.LocalDate.of(2000, 1, 1);
+        var anchor = LocalDate.of(2000, 1, 1);
         if (anchor.plus(period).isAfter(anchor.plusMonths(12))) {
             throw new IllegalArgumentException("lanyard setting " + key + " must be at most 12 months");
         }

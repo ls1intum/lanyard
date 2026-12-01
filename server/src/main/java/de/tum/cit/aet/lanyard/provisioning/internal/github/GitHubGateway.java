@@ -1,6 +1,9 @@
 package de.tum.cit.aet.lanyard.provisioning.internal.github;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
+import java.net.http.HttpClient;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -25,6 +28,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -84,7 +88,7 @@ public class GitHubGateway {
             PublicAddress publicAddress) {
         base = publicAddress.require("lanyard.github.api-url", address);
         var factory = new JdkClientHttpRequestFactory(
-                java.net.http.HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build());
+                HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build());
         factory.setReadTimeout(Duration.ofSeconds(10));
         http = RestClient.builder().requestFactory(factory).defaultHeader("Accept", "application/vnd.github+json")
                 .defaultHeader("X-GitHub-Api-Version", "2022-11-28").build();
@@ -243,7 +247,7 @@ public class GitHubGateway {
                 return new Reply(parsed == null ? json.nullNode() : parsed, headers);
             });
         }
-        catch (RestClientException | tools.jackson.core.JacksonException error) {
+        catch (RestClientException | JacksonException error) {
             throw new GitHubFailure(0, null, null, "GitHub could not be reached or returned an invalid response");
         }
     }
@@ -272,7 +276,7 @@ public class GitHubGateway {
                         || detail.toLowerCase(Locale.ROOT).contains("rate limit"));
     }
 
-    private String detail(java.io.InputStream input) {
+    private String detail(InputStream input) {
         if (input == null) {
             return "";
         }
@@ -295,7 +299,7 @@ public class GitHubGateway {
             });
             return String.join(" ", parts.stream().filter(part -> !part.isBlank()).toList());
         }
-        catch (java.io.IOException | tools.jackson.core.JacksonException error) {
+        catch (IOException | JacksonException error) {
             return "";
         }
     }

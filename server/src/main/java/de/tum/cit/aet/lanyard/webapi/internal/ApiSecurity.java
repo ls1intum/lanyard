@@ -1,6 +1,7 @@
 package de.tum.cit.aet.lanyard.webapi.internal;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.Set;
 
 import jakarta.servlet.FilterChain;
@@ -16,9 +17,11 @@ import org.springframework.core.env.Profiles;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.servlet.HandlerMapping;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -30,12 +33,12 @@ class ApiSecurity {
 
     @Bean
     SecurityFilterChain security(HttpSecurity http) throws Exception {
-        return http.csrf(csrf -> csrf.disable()).requestCache(cache -> cache.disable()).headers(head -> head
-                .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; script-src 'self'; "
-                        + "style-src 'self'; img-src 'self' https://avatars.githubusercontent.com; "
-                        + "object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"))
-                .referrerPolicy(policy -> policy.policy(
-                        org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER)))
+        return http.csrf(csrf -> csrf.disable()).requestCache(cache -> cache.disable())
+                .headers(head -> head
+                        .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; script-src 'self'; "
+                                + "style-src 'self'; img-src 'self' https://avatars.githubusercontent.com; "
+                                + "object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"))
+                        .referrerPolicy(policy -> policy.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER)))
                 .authorizeHttpRequests(auth -> auth.anyRequest().permitAll()).build();
     }
 
@@ -90,7 +93,7 @@ class ApiSecurity {
 
         private static RequestMatcher paths(String... patterns) {
             var matcher = PathPatternRequestMatcher.withDefaults();
-            var paths = java.util.Arrays.stream(patterns).map(matcher::matcher).toList();
+            var paths = Arrays.stream(patterns).map(matcher::matcher).toList();
             return request -> paths.stream().anyMatch(path -> path.matches(request));
         }
 
@@ -141,8 +144,7 @@ class ApiSecurity {
 
         private static void warn(HttpServletRequest request, String reason) {
             // Log only the route pattern. Paths and query strings may contain personal data or OAuth codes.
-            Object route = request
-                    .getAttribute(org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+            Object route = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
             LOG.log(System.Logger.Level.WARNING, "Request rejected: {0}, remote={1}, route={2}", reason,
                     request.getRemoteAddr(), route == null ? "protected endpoint" : route);
         }

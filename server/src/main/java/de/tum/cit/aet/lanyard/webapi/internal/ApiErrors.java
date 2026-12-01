@@ -1,9 +1,12 @@
 package de.tum.cit.aet.lanyard.webapi.internal;
 
 import java.io.IOException;
+import java.net.URI;
 
 import jakarta.servlet.http.HttpServletResponse;
 
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -20,7 +23,7 @@ import tools.jackson.databind.json.JsonMapper;
 import de.tum.cit.aet.lanyard.platform.DomainProblem;
 
 @RestControllerAdvice
-@org.springframework.core.annotation.Order(org.springframework.core.Ordered.HIGHEST_PRECEDENCE)
+@Order(Ordered.HIGHEST_PRECEDENCE)
 class ApiErrors {
 
     private static final System.Logger LOG = System.getLogger(ApiErrors.class.getName());
@@ -67,7 +70,7 @@ class ApiErrors {
     static ProblemDetail problem(int status, String code, String detail) {
         var problem = ProblemDetail.forStatusAndDetail(HttpStatus.valueOf(status),
                 detail == null ? HttpStatus.valueOf(status).getReasonPhrase() : detail);
-        problem.setType(java.net.URI.create("about:blank"));
+        problem.setType(URI.create("about:blank"));
         problem.setProperty("code", code);
         return problem;
     }

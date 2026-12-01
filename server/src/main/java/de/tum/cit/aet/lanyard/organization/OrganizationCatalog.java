@@ -12,6 +12,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands;
 
 /** GitHub organizations, their App installation, and the projects with their repositories and teams. */
@@ -36,12 +38,12 @@ public interface OrganizationCatalog {
     record OrganizationSummary(UUID id, String login, OrganizationState state, int projectCount) {
     }
 
-    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     record InstallationView(URI installUrl, Long installationId, Instant lastCheckAt, InstallationProblem problem,
             List<String> tutorial) {
     }
 
-    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     record OrganizationDetails(UUID id, String login, OrganizationState state, int projectCount, Long githubOrgId,
             InstallationView installation) {
     }
@@ -64,14 +66,14 @@ public interface OrganizationCatalog {
     record RepositoryChangePreview(List<String> added, List<String> removed, int peopleLosingAccess, boolean applied) {
     }
 
-    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     record TeamView(Role role, String name, String slug, Long githubTeamId, URI url) {
     }
 
     record RepositoryView(long githubRepoId, String fullName, boolean rolesSet) {
     }
 
-    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     record GitHubResourceView(SetupState setupState, Long parentTeamId, List<TeamView> teams,
             List<RepositoryView> repositories) {
     }

@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import de.tum.cit.aet.lanyard.access.AccessWorkflow;
 import de.tum.cit.aet.lanyard.access.PermissionCheck;
 import de.tum.cit.aet.lanyard.identity.Authentication;
@@ -82,7 +84,7 @@ class MeController {
     record Roles(boolean platformAdmin, List<AccessWorkflow.MaintainerRole> maintainerOf, List<UUID> orgAdminOf) {
     }
 
-    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     record Me(UUID id, String tumId, String name, String email, LinkedGitHubAccount github, Instant pictureConfirmedAt,
             Roles roles, List<SetupStep> openSteps) {
     }

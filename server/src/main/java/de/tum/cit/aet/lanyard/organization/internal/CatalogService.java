@@ -19,6 +19,7 @@ import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
+import org.springframework.core.annotation.Order;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -173,7 +174,7 @@ class CatalogService implements OrganizationCatalog {
     }
 
     @EventListener
-    @org.springframework.core.annotation.Order(0)
+    @Order(0)
     public void installationEvent(ProvisioningEvents.InstallationChanged event) {
         if ("verification_failed".equals(event.action())) {
             return;

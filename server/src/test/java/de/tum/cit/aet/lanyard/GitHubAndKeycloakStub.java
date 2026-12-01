@@ -29,6 +29,7 @@ import com.sun.net.httpserver.HttpServer;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 public final class GitHubAndKeycloakStub {
 
@@ -346,7 +347,7 @@ public final class GitHubAndKeycloakStub {
             if (!login.equals(invitee(invite))) {
                 return invite;
             }
-            var copy = (tools.jackson.databind.node.ObjectNode) invite.deepCopy();
+            var copy = (ObjectNode) invite.deepCopy();
             var remaining = copy.putArray("team_ids");
             invite.path("team_ids").forEach(item -> {
                 if (item.asLong() != team) {

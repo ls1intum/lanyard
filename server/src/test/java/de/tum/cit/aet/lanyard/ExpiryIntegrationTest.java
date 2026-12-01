@@ -21,9 +21,11 @@ import de.tum.cit.aet.lanyard.access.AccessWorkflow.MembershipStatus;
 import de.tum.cit.aet.lanyard.access.AccessWorkflow.NotOpenBecause;
 import de.tum.cit.aet.lanyard.access.internal.AccessTestDriver;
 import de.tum.cit.aet.lanyard.enforcement.internal.EnforcementTestDriver;
+import de.tum.cit.aet.lanyard.organization.OrganizationCatalog;
 import de.tum.cit.aet.lanyard.platform.Notifier;
 import de.tum.cit.aet.lanyard.platform.SqlTime;
 import de.tum.cit.aet.lanyard.provisioning.TaskRequests;
+import de.tum.cit.aet.lanyard.provisioning.internal.ProvisioningTestDriver;
 
 class ExpiryIntegrationTest extends ServerIntegration {
 
@@ -90,10 +92,8 @@ class ExpiryIntegrationTest extends ServerIntegration {
         access.appoint(first, member.tumId(), LocalDate.parse("2026-12-01"), admin.caller());
         access.appoint(second, member.tumId(), LocalDate.parse("2027-03-10"), admin.caller());
         processWork();
-        var firstTeam = catalog.target(first, de.tum.cit.aet.lanyard.organization.OrganizationCatalog.Role.MAINTAINER)
-                .orElseThrow().team();
-        var secondTeam = catalog.target(second, de.tum.cit.aet.lanyard.organization.OrganizationCatalog.Role.MAINTAINER)
-                .orElseThrow().team();
+        var firstTeam = catalog.target(first, OrganizationCatalog.Role.MAINTAINER).orElseThrow().team();
+        var secondTeam = catalog.target(second, OrganizationCatalog.Role.MAINTAINER).orElseThrow().team();
         assertThat(UPSTREAM.invitations).hasSize(1);
         long invitation = UPSTREAM.invitations.keySet().iterator().next();
         assertThat(UPSTREAM.invitations.get(invitation).path("team_ids").valueStream().map(node -> node.asLong()))
@@ -114,7 +114,7 @@ class ExpiryIntegrationTest extends ServerIntegration {
 
         UPSTREAM.invitations.remove(invitation);
         UPSTREAM.activeUsers.add("github-8");
-        de.tum.cit.aet.lanyard.provisioning.internal.ProvisioningTestDriver.watch(context);
+        ProvisioningTestDriver.watch(context);
         applyOutcomes();
         assertThat(access.ownMemberships(member.caller()).stream().filter(item -> item.projectId().equals(second))
                 .findFirst().orElseThrow().status()).isEqualTo(MembershipStatus.ACTIVE);
@@ -161,8 +161,7 @@ class ExpiryIntegrationTest extends ServerIntegration {
         UUID project = project(orgId, "Alpha", admin);
         processWork();
         var org = catalog.githubOrg(orgId);
-        var team = catalog.target(project, de.tum.cit.aet.lanyard.organization.OrganizationCatalog.Role.MAINTAINER)
-                .orElseThrow().team();
+        var team = catalog.target(project, OrganizationCatalog.Role.MAINTAINER).orElseThrow().team();
         for (int i = 0; i < 101; i++) {
             long githubId = 1000L + i;
             Person person = person("member-" + i, githubId, false, true);
