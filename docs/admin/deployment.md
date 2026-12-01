@@ -18,7 +18,7 @@ Create `deploy/.env` with these values:
 
 | Variable | Value |
 | --- | --- |
-| `IMAGE_TAG` | Release or tested commit SHA to run |
+| `IMAGE_TAG` | Verified release tag or full commit SHA to run |
 | `LANYARD_PUBLIC_URL` | Public HTTPS address of the application |
 | `LANYARD_KEYCLOAK_ISSUER_URI` | Keycloak realm issuer URI |
 | `LANYARD_KEYCLOAK_CLIENT_ID` | Confidential OIDC client ID |
@@ -35,7 +35,16 @@ Give each container read access only to its mounted secret files. PostgreSQL run
 
 ## Start the service
 
-The Docker workflow builds and tests the images in CI. After successful CI on `main` or a version tag, the publishing workflow scans the image and pushes it to the GitHub Container Registry if the scan passes. The `lanyard` image contains the application server and the web client. Use the commit SHA or a version tag in `IMAGE_TAG`.
+The `lanyard` image in the GitHub Container Registry contains the application server and the web client. After successful CI and an image scan, the publishing workflow applies these tags.
+
+| Build | Image tags |
+| --- | --- |
+| Current, open pull request | `pr-<number>` |
+| `main` | `main` and full commit SHA |
+| Stable release | `vX.Y.Z` and full commit SHA. `latest` points to the highest published stable version. |
+| Prerelease | Version tag such as `vX.Y.Z-rc.1` and full commit SHA |
+
+Set `IMAGE_TAG` to a verified release tag or full commit SHA for production.
 
 To release, set the new version in `server/build.gradle.kts`, `client/package.json` and `docs/package.json` (the server build fails while they differ), merge, and push the tag `v<version>` on that commit. The publishing workflow refuses a tag that does not match `server/build.gradle.kts`.
 

@@ -1,0 +1,141 @@
+name: Publish pull request image
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  BASE_REPOSITORY: ${{ github.repository }}
+  BASE_REPOSITORY_ID: ${{ github.event.repository.id }}
+  HEAD_REPOSITORY_ID: ${{ github.event.workflow_run.head_repository.id }}
+  HEAD_REF: ${{ github.event.workflow_run.head_branch }}
+  HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+
+jobs:
+  resolve:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.path == '.github/workflows/ci.yml' &&
+      github.event.workflow_run.head_repository != null
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pull-requests: read
+    outputs:
+      number: ${{ steps.preview.outputs.number }}
+      artifact_id: ${{ steps.preview.outputs.artifact_id }}
+      digest: ${{ steps.preview.outputs.digest }}
+    steps:
+      - name: Find the open pull request and its CI image
+        id: preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          # GitHub can omit pull_requests from workflow_run events for forks.
+          pulls=$(gh api --paginate --slurp --method GET "repos/$BASE_REPOSITORY/pulls" \
+            -f state=open -f "head=$HEAD_OWNER:$HEAD_REF" -F per_page=100)
+          number=$(jq -r --arg head "$HEAD_REF" --arg sha "$HEAD_SHA" \
+            --argjson head_repo "$HEAD_REPOSITORY_ID" --argjson base_repo "$BASE_REPOSITORY_ID" '
+              [.[][] | select(.state == "open" and .head.ref == $head and .head.sha == $sha
+                and .head.repo.id == $head_repo and .base.repo.id == $base_repo) | .number]
+              | if length == 1 then .[0] else empty end
+            ' <<< "$pulls")
+          if [[ ! "$number" =~ ^[1-9][0-9]*$ ]]; then
+            echo '::notice::No unique open pull request matches this CI run.'
+            exit 0
+          fi
+
+          artifact_name="lanyard-pr-image-$RUN_ATTEMPT"
+          artifact=$(gh api --method GET "repos/$BASE_REPOSITORY/actions/runs/$RUN_ID/artifacts" \
+            -f "name=$artifact_name" | jq -c --arg name "$artifact_name" '
+              [.artifacts[] | select(.name == $name and .expired == false)]
+              | if length == 1 then .[0] else empty end
+            ')
+          if [[ -z "$artifact" ]]; then
+            echo '::notice::This CI attempt has no available preview image artifact.'
+            exit 0
+          fi
+          artifact_id=$(jq -er '.id | select(type == "number")' <<< "$artifact")
+          digest=$(jq -er '.digest | select(test("^sha256:[0-9a-f]{64}$"))' <<< "$artifact")
+          {
+            echo "number=$number"
+            echo "artifact_id=$artifact_id"
+            echo "digest=$digest"
+          } >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: resolve
+    if: needs.resolve.outputs.number != ''
+    runs-on: ubuntu-latest
+    concurrency:
+      group: publish-preview-${{ needs.resolve.outputs.number }}
+      queue: max
+    permissions:
+      actions: read
+      pull-requests: read
+      packages: write
+    steps:
+      - name: Download the image artifact from the successful CI attempt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ needs.resolve.outputs.artifact_id }}
+          DIGEST: ${{ needs.resolve.outputs.digest }}
+        run: |
+          archive="$RUNNER_TEMP/lanyard-preview.zip"
+          gh api "repos/$BASE_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > "$archive"
+          printf '%s  %s\n' "${DIGEST#sha256:}" "$archive" | sha256sum --check
+
+      - name: Load the tested image without running it
+        run: |
+          archive="$RUNNER_TEMP/lanyard-preview.zip"
+          filename=lanyard-preview.tar.gz
+          [[ "$(unzip -Z1 "$archive")" == "$filename" ]]
+          unzip -p "$archive" "$filename" > "$RUNNER_TEMP/$filename"
+          docker image load --input "$RUNNER_TEMP/$filename"
+          docker image inspect lanyard-preview:ci >/dev/null
+
+      - name: Scan the preview image before publishing
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: lanyard-preview:ci
+          grype-version: v0.122.1
+          fail-build: true
+          severity-cutoff: high
+          only-fixed: true
+          output-format: table
+
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Publish the image if the pull request head still matches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ needs.resolve.outputs.number }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          pull=$(gh api "repos/$BASE_REPOSITORY/pulls/$NUMBER")
+          if ! jq -e --arg head "$HEAD_REF" --arg sha "$HEAD_SHA" \
+            --argjson head_repo "$HEAD_REPOSITORY_ID" --argjson base_repo "$BASE_REPOSITORY_ID" '
+              .state == "open" and .head.ref == $head and .head.sha == $sha
+              and .head.repo.id == $head_repo and .base.repo.id == $base_repo
+            ' <<< "$pull" >/dev/null; then
+            echo '::notice::The pull request changed after this CI run.'
+            exit 0
+          fi
+          image="ghcr.io/${OWNER,,}/lanyard:pr-$NUMBER"
+          docker image tag lanyard-preview:ci "$image"
+          docker image push "$image"

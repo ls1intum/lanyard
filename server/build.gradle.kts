@@ -41,6 +41,13 @@ springBoot {
 dependencies {
     implementation(platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES))
     implementation(platform(libs.jackson2.bom))
+    constraints {
+        // Keep the embedded Tomcat modules on the security patch release ahead of Spring Boot's BOM.
+        val tomcatVersion = libs.versions.tomcat.get()
+        implementation("org.apache.tomcat.embed:tomcat-embed-core:$tomcatVersion")
+        implementation("org.apache.tomcat.embed:tomcat-embed-el:$tomcatVersion")
+        implementation("org.apache.tomcat.embed:tomcat-embed-websocket:$tomcatVersion")
+    }
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-validation")

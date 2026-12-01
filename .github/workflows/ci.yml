@@ -76,6 +76,20 @@ jobs:
         env:
           LANYARD_E2E_BASE_URL: http://localhost:3000
         run: pnpm --dir client test:e2e
+      - name: Save the tested pull request image
+        if: github.event_name == 'pull_request'
+        run: |
+          image=$(docker compose -f deploy/compose.test.yaml images --quiet server)
+          docker image tag "$image" lanyard-preview:ci
+          docker image save lanyard-preview:ci | gzip -1 > "$RUNNER_TEMP/lanyard-preview.tar.gz"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: github.event_name == 'pull_request'
+        with:
+          name: lanyard-pr-image-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/lanyard-preview.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
       - name: Show service logs on failure
         if: failure()
         run: docker compose -f deploy/compose.test.yaml logs --tail=150
