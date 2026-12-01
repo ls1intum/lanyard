@@ -1,3 +1,5 @@
+<img src="docs/static/img/lanyard.svg" alt="" width="72" height="72">
+
 # Lanyard
 
 Lanyard gives people with a TUM account time-limited access to AET GitHub projects. Project maintainers review developer requests. Lanyard provisions approved access through a GitHub App and removes it at expiry.

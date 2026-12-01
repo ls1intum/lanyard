@@ -111,7 +111,7 @@ export function AppShell() {
       <header className="app-header">
         <div className="header-inner">
           <Link className="brand" to={me.data ? '/access' : '/'}>
-            <Icon name="id-badge-2" /> Lanyard
+            <Icon name="lanyard" /> Lanyard
           </Link>
           <button
             className="header-action mobile-menu"

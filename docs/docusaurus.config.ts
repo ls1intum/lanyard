@@ -9,7 +9,7 @@ const guides = [
 
 const config: Config = {
   title: 'Lanyard documentation',
-  favicon: 'img/lanyard.svg',
+  favicon: 'img/favicon.svg',
   url: 'https://docs.lanyard.aet.cit.tum.de',
   baseUrl: '/',
   trailingSlash: true,
