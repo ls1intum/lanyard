@@ -50,6 +50,15 @@ A stock nginx container redirects port 80 to HTTPS, terminates TLS, applies HSTS
 
 After a new deployment, verify TUM sign-in and GitHub linking with the staging providers. Check the App installation from Lanyard, create a test project, and confirm that a request can progress through invitation and membership. Check delivery of SMTP error reports before relying on them.
 
+To see which build ran when, read the start log. Each start of the application server adds a row with the time and the Git commit of the image:
+
+```sh
+docker compose --env-file deploy/.env -f deploy/compose.yaml exec db sh -c \
+  'psql -U "$POSTGRES_USER" -d lanyard -c "SELECT started_at, commit_hash FROM server_start ORDER BY id DESC LIMIT 10"'
+```
+
+The server log shows the same commit at each start, in the line `Lanyard started from commit`.
+
 | Symptom | Check |
 | --- | --- |
 | The server is unhealthy | Read the server logs and confirm PostgreSQL, migrations, and the mounted secret files. |

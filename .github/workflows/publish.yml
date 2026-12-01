@@ -47,6 +47,7 @@ jobs:
       - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
+          build-args: GIT_COMMIT=${{ github.event.workflow_run.head_sha }}
           load: true
           tags: ${{ steps.image.outputs.tags }}
       - name: Scan the image before publishing

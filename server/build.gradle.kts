@@ -15,8 +15,22 @@ repositories {
 val apiGenerator = configurations.create("apiGenerator")
 val generatorJar = providers.gradleProperty("reactGeneratorJar")
 val webClientDist = providers.gradleProperty("webClientDist")
+// The image build has no .git folder and passes the commit; local and CI builds ask git.
+val gitCommit = providers.gradleProperty("gitCommit")
+    .orElse(providers.exec {
+        commandLine("git", "rev-parse", "HEAD")
+        isIgnoreExitValue = true
+    }.standardOutput.asText.map { it.trim() })
+    .map { it.ifBlank { "unknown" } }
 
-springBoot { mainClass.set("de.tum.cit.aet.lanyard.LanyardApplication") }
+springBoot {
+    mainClass.set("de.tum.cit.aet.lanyard.LanyardApplication")
+    buildInfo {
+        // Without the build time, the output only changes with the commit, so Gradle can cache it.
+        excludes.set(setOf("time"))
+        properties { additional.put("commit", gitCommit) }
+    }
+}
 
 dependencies {
     implementation(platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES))

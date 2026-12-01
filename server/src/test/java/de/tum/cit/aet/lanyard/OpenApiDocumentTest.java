@@ -15,7 +15,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:openapi", "spring.flyway.enabled=false"})
+@SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:openapi", "spring.flyway.enabled=false",
+        "lanyard.server-start.record=false"})
 @AutoConfigureMockMvc
 @org.springframework.test.context.ActiveProfiles("test")
 class OpenApiDocumentTest {

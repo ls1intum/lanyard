@@ -66,6 +66,8 @@ jobs:
             --lockfile=client/pnpm-lock.yaml
             --lockfile=docs/pnpm-lock.yaml
       - name: Prepare browser tests
+        env:
+          GIT_COMMIT: ${{ github.sha }}
         run: |
           ./deploy/test/prepare.sh
           pnpm --dir client exec playwright install --with-deps chromium

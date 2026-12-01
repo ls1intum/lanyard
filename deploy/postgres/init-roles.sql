@@ -25,4 +25,6 @@ SELECT 'REVOKE ALL ON public.flyway_schema_history FROM lanyard_runtime'
     WHERE to_regclass('public.flyway_schema_history') IS NOT NULL \gexec
 SELECT 'REVOKE UPDATE, DELETE, TRUNCATE ON public.audit_event FROM lanyard_runtime'
     WHERE to_regclass('public.audit_event') IS NOT NULL \gexec
+SELECT 'REVOKE UPDATE, DELETE, TRUNCATE ON public.server_start FROM lanyard_runtime'
+    WHERE to_regclass('public.server_start') IS NOT NULL \gexec
 COMMIT;

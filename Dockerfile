@@ -14,7 +14,10 @@ COPY server/gradle gradle
 COPY server/gradlew server/*.gradle.kts server/gradle.lockfile server/settings-gradle.lockfile ./
 COPY server/src src
 COPY --from=client /client/dist /client-dist
-RUN --mount=type=cache,target=/root/.gradle ./gradlew bootJar --no-daemon --warning-mode fail -PwebClientDist=/client-dist
+# The build context has no .git folder, so the commit comes in as an argument; the server records it at each start.
+ARG GIT_COMMIT=unknown
+RUN --mount=type=cache,target=/root/.gradle ./gradlew bootJar --no-daemon --warning-mode fail \
+    -PwebClientDist=/client-dist -PgitCommit="$GIT_COMMIT"
 RUN java -Djarmode=tools -jar build/libs/lanyard.jar extract --layers --destination /server/layers
 
 FROM eclipse-temurin:25-jre@sha256:4ed132f6832e9804b123e89a849a7b4502756ae64a4ee08ebab939d9d5d0a9fa
