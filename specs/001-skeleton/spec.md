@@ -43,7 +43,7 @@ A developer clones the repository and starts the whole stack with the documented
 
 ### User Story 2 — Every change is checked and images are published (Priority: P1)
 
-Every pull request and every push to `main` or a version tag builds, tests and lints the application server and web client, and scans their lockfiles with OSV. After the checks pass, the shared Docker workflow builds eligible `lanyard` images from the CI commit and publishes them to the GitHub Container Registry. Images from `main` and version tags carry an artifact attestation.
+Every pull request and every push to `main` or a version tag builds, tests and lints the application server and web client. A nightly job scans the lockfiles on `main` with OSV. After the checks pass, the shared Docker workflow builds eligible `lanyard` images from the CI commit and publishes them to the GitHub Container Registry. Images from `main` and version tags carry an artifact attestation.
 
 **Why this priority**: TEC-7 and NFR Maintainability. Coding agents work against these checks from the first commit.
 
