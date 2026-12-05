@@ -40,4 +40,6 @@ Later specs, the agent files and the skills rely on these names. Changing one is
 1. Server: `./gradlew build --warning-mode=fail`.
 2. Client: `pnpm install --frozen-lockfile`, `format:check`, `lint`, `lint:css`, `typecheck`, `test`, `build`.
 3. API client drift: `pnpm generate:api` and `git diff --exit-code client/src/api/generated api/openapi.json`.
-4. End to end: build both images, start `compose.test.yaml`, run `pnpm test:e2e`.
+4. Scan the Gradle and pnpm lockfiles with OSV.
+5. Build the `lanyard` image for `compose.test.yaml`, start the test stack and run `pnpm test:e2e`.
+6. On `main`, version tags and eligible same-repository pull requests, call the pinned shared Docker workflow to build and publish from the CI commit after the checks pass. See [PROJECT_LAYOUT.md](../../../PROJECT_LAYOUT.md#4-deployment-files-and-ci) for publication and attestation details.

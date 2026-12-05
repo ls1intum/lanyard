@@ -43,7 +43,7 @@ A developer clones the repository and starts the whole stack with the documented
 
 ### User Story 2 — Every change is checked and images are published (Priority: P1)
 
-Every pull request and every push to `main` or a version tag builds, tests and lints the application server and web client. The publishing workflow scans and publishes eligible `lanyard` images to the GitHub Container Registry. Images from `main` and version tags carry an artifact attestation.
+Every pull request and every push to `main` or a version tag builds, tests and lints the application server and web client, and scans their lockfiles with OSV. After the checks pass, the shared Docker workflow builds eligible `lanyard` images from the CI commit and publishes them to the GitHub Container Registry. Images from `main` and version tags carry an artifact attestation.
 
 **Why this priority**: TEC-7 and NFR Maintainability. Coding agents work against these checks from the first commit.
 
@@ -53,10 +53,10 @@ Every pull request and every push to `main` or a version tag builds, tests and l
 
 1. **Given** a pull request, **When** CI runs, **Then** it runs the server build (unit, architecture and integration tests, the OpenAPI check, the dependency check), the client checks (format, lint, stylelint, type check, tests, build, API client drift check) and the end-to-end smoke test.
 2. **Given** any warning in any of these steps, **When** CI runs, **Then** the build fails.
-3. **Given** a green build on `main`, **When** the image passes its scan, **Then** `publish.yml` pushes it as `main` and the full commit SHA with an attestation. Deployment remains separate.
+3. **Given** a green build on `main`, **When** the shared Docker workflow runs, **Then** it publishes native `linux/amd64` and `linux/arm64` images as `main`, `latest` and the full commit SHA. `publish.yml` attests the published digest. Deployment remains separate.
 4. **Given** a new advisory for a dependency, **When** the nightly workflow runs, **Then** it fails without a code change.
-5. **Given** a successful CI run for a verified current, open pull request, **When** the tested image passes its scan, **Then** `publish-preview.yml` pushes it as `pr-<number>`.
-6. **Given** a successful CI run for a version tag, **When** the image passes its scan, **Then** `publish.yml` pushes it under the version tag and the full commit SHA with an attestation. `latest` points to the highest published stable version.
+5. **Given** a successful CI run for a same-repository pull request from an author other than Dependabot, **When** the shared Docker workflow runs, **Then** it publishes the image as `pr-<number>`. CI for fork and Dependabot pull requests runs the checks with a read-only token and skips publication.
+6. **Given** a successful CI run for a version tag, **When** the shared Docker workflow runs, **Then** it publishes the exact version tag and full commit SHA. `publish.yml` attests the published digest. `latest` follows successful `main` builds.
 
 ---
 
@@ -148,15 +148,15 @@ The server build writes `api/openapi.json`. `pnpm generate:api` runs Lanyard's o
 
 - **FR-014**: `deploy/compose.yaml` MUST run `proxy` (stock nginx for TLS and rate limits), `server` (the `lanyard` image with the application server and the web client build) and `db` (PostgreSQL 18); only `proxy` publishes ports, and it does not forward `/actuator`, `/test` or `/v3`.
 - **FR-015**: `deploy/compose.test.yaml` MUST add a Keycloak container with an imported test realm, GitHub API stubs and a controllable clock, which exists only in the end-to-end profile.
-- **FR-016**: `.github/workflows/` MUST hold `ci.yml`, `publish.yml` and `nightly.yml` as described in PROJECT_LAYOUT.md section 4, with every action pinned to a commit SHA; any warning MUST fail CI.
+- **FR-016**: `.github/workflows/` MUST hold `ci.yml`, `publish.yml` and `nightly.yml` as described in PROJECT_LAYOUT.md section 4. Lanyard MUST pin its external action and reusable workflow references to commit SHAs. Any warning MUST fail CI.
 - **FR-017**: A Playwright smoke test with axe MUST open the empty page in light mode, dark mode and at phone width, and fail on any violation.
 
 **Agent files and records**
 
 - **FR-018**: The repository MUST contain `AGENTS.md` at the root, in `server/` and in `client/`, a root `CLAUDE.md` that only holds `@AGENTS.md`, the skills `add-endpoint`, `add-migration` and `add-page`, and `docs/adr/0001-decisions-before-the-first-commit.md`.
 - **FR-021**: `./gradlew build` MUST fail on server code that Spotless would format differently (Eclipse formatter as in ls1intum/Artemis, 120 columns, no wildcard imports) or that breaks the Checkstyle rules in `server/config/checkstyle/` (braces, modifier order, Javadoc on the public top-level types of each module's API package). Added on 2026-12-01.
-- **FR-022**: For a stable or prerelease version tag, `publish.yml` MUST attach the executable JAR that the published image runs, as `lanyard-<version>.jar` with a `SHA256SUMS` file and a build attestation, to the GitHub release of that tag, creating the release if needed. Added on 2026-12-01.
-- **FR-023**: `version` in `server/build.gradle.kts` MUST be the one Lanyard version. It MUST reach `build-info.properties` and the OpenAPI description. `./gradlew build` MUST fail when `client/package.json` or `docs/package.json` names another version. `publish.yml` MUST require the same version in stable and prerelease tags. The web client footer MUST show it with the short commit, linked to the commit on GitHub. Added on 2026-12-01.
+- **FR-022**: For a stable or prerelease version tag, `publish.yml` MUST build the standalone executable JAR from the tagged commit using the Dockerfile's `jar` stage. It MUST attach `lanyard-<version>.jar` with a `SHA256SUMS` file and a build attestation to the GitHub release of that tag, creating the release if needed. Added on 2026-12-01.
+- **FR-023**: `version` in `server/build.gradle.kts` MUST be the one Lanyard version. It MUST reach `build-info.properties` and the OpenAPI description. `./gradlew build` MUST fail when `client/package.json` or `docs/package.json` names another version. CI MUST require the same version in stable and prerelease tags. The web client footer MUST show it with the short commit, linked to the commit on GitHub. Added on 2026-12-01.
 - **FR-019**: A Renovate configuration MUST open update pull requests for Gradle, pnpm, Docker images and Actions.
 
 ### Key Entities
