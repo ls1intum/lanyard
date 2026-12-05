@@ -34,7 +34,7 @@ jobs:
             echo '::error::The release tag must match the version in server/build.gradle.kts.'
             exit 1
           fi
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: "25"
