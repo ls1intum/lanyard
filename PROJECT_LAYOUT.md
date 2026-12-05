@@ -204,13 +204,13 @@ One image is built from the root `Dockerfile`: it builds the web client with Vit
 
 | Workflow | When | What |
 | --- | --- | --- |
-| `ci.yml` | every pull request and every push to `main` or a version tag | Runs the server build, web client checks, API client drift check, OSV lockfile scan, and Playwright against `compose.test.yaml`. After the checks pass, the pinned `ls1intum/.github` Docker workflow builds and publishes `linux/amd64` and `linux/arm64` images from the CI commit in the same run. Publication covers `main`, version tags and same-repository pull requests from authors other than Dependabot. Fork and Dependabot pull requests run the checks with a read-only token. |
+| `ci.yml` | every pull request and every push to `main` or a version tag | Runs the server build, web client checks, API client drift check, and Playwright against `compose.test.yaml`. After the checks pass, the pinned `ls1intum/.github` Docker workflow builds and publishes `linux/amd64` and `linux/arm64` images from the CI commit in the same run. Publication covers `main`, version tags and same-repository pull requests from authors other than Dependabot. Fork and Dependabot pull requests run the checks with a read-only token. |
 | `publish.yml` | called by `ci.yml` after publishing a `main` or version-tag image | Attests the published manifest digest. On a version tag, builds `lanyard-<version>.jar` from the tagged commit using the Dockerfile's `jar` stage, attests it, and attaches it with `SHA256SUMS` to the GitHub release. Creates the release with generated notes if needed. |
-| `nightly.yml` | once a day | Scans the lockfiles on `main` with OSV, so a new advisory shows up without a code change (NFR Maintainability). |
+| `nightly.yml` | once a day | Scans the lockfiles on `main` with OSV, so a new advisory shows up without a code change and without blocking pull requests (NFR Maintainability). |
 
 Images are published to `ghcr.io/<owner>/lanyard`. Successful `main` runs publish `main`, `latest` and the full commit SHA. Stable releases and prereleases publish their exact version tag and the full SHA. Preview images use `pr-<number>`.
 
-Lanyard pins its external action and reusable workflow references to commit SHAs. Renovate opens the update pull requests for Gradle, pnpm, Docker images and Actions (PL-8).
+Lanyard pins its external action and reusable workflow references to commit SHAs. Renovate opens the update pull requests for Gradle, pnpm, Docker images and Actions. `group:allNonMajor` combines all minor, patch, digest and pin updates into one pull request; each major update gets its own (PL-8).
 
 ## 5. Tests
 

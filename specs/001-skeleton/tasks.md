@@ -61,7 +61,7 @@
 
 ## Phase 6: US2 — CI
 
-- [ ] T023 [US2] Write `.github/workflows/ci.yml` (server build, web client checks, drift check, OSV scan and end-to-end smoke). Call the pinned shared Docker workflow from the same run after the checks pass for eligible builds.
+- [ ] T023 [US2] Write `.github/workflows/ci.yml` (server build, web client checks, drift check and end-to-end smoke). Call the pinned shared Docker workflow from the same run after the checks pass for eligible builds.
 - [ ] T024 [P] [US2] Write `.github/workflows/publish.yml` to attest main and version-tag images and attach versioned JARs, as described in PROJECT_LAYOUT.md section 4.
 - [ ] T025 [P] [US2] Write `.github/workflows/nightly.yml` (dependency check on `main`)
 - [ ] T026 [US2] Write `client/e2e/smoke.spec.ts` (empty page, axe in light, dark and 390 px)

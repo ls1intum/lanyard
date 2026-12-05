@@ -35,7 +35,7 @@ Give each container read access only to its mounted secret files. PostgreSQL run
 
 ## Start the service
 
-The `lanyard` image in the GitHub Container Registry contains the application server and web client. After the CI checks and OSV dependency scan pass, the shared organization workflow builds from the CI commit and publishes native `linux/amd64` and `linux/arm64` images in the same run.
+The `lanyard` image in the GitHub Container Registry contains the application server and web client. After the CI checks pass, the shared organization workflow builds from the CI commit and publishes native `linux/amd64` and `linux/arm64` images in the same run.
 
 | Build | Image tags |
 | --- | --- |
