@@ -215,6 +215,12 @@ for (const profile of profiles) {
       await accessible(page);
       await page.getByRole('searchbox').fill('nothing');
       await expect(page.getByText('No projects match your search')).toBeVisible();
+      const footer = page.getByRole('navigation', { name: 'Footer' });
+      for (const name of ['Legal notice', 'Privacy policy']) {
+        await footer.getByRole('link', { name }).click();
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+        await accessible(page);
+      }
     });
 
     test('student accepts conduct, submits a request and can open the GitHub invitation', async ({
