@@ -8,7 +8,7 @@ Readiness includes PostgreSQL. Run `docker compose -f deploy/compose.yaml logs s
 
 ## Upgrade an existing database
 
-1. Back up the database and stop the application server. Lanyard connects as the `lanyard` database user with the password in `db-password` and applies the Flyway migrations itself at start.
+1. Back up the database and stop the application server. Lanyard connects as the `lanyard` database user with the password in `db-password` and applies the Liquibase changelog itself at start.
 2. A database that was initialized with the separate `lanyard_migrator` and `lanyard_runtime` roles (Compose files from 2026-11-28 to 2026-12-01) needs one change first: start only `db`, connect as its administrator, and run `ALTER ROLE lanyard_migrator RENAME TO lanyard; ALTER ROLE lanyard PASSWORD '<db-password>'; DROP OWNED BY lanyard_runtime; DROP ROLE lanyard_runtime;`. The renamed role keeps the ownership of all Lanyard tables.
 3. Before starting the application server, verify the issuer and `sub` for each previously signed-in account against the authoritative Keycloak identities. Set `user_account.oidc_issuer` and `user_account.oidc_subject` together for each verified row. Leave ambiguous rows unbound and resolve them with the identity provider. Maintainer placeholders that have never signed in bind at their first verified sign-in.
 4. Rotate the webhook secret in the GitHub App and update `deploy/secrets/github-webhook-secret` before starting the stack. Rotation invalidates signatures on old deliveries whose identifiers are already gone. Existing browser sessions require a fresh sign-in.

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="002_identity_accounts" author="lanyard">
+        <createTable tableName="user_account">
+            <column name="id" type="uuid"><constraints primaryKey="true" primaryKeyName="user_account_pkey"/></column>
+            <column name="tum_id" type="text">
+                <constraints nullable="false" unique="true" uniqueConstraintName="user_account_tum_id_key"/>
+            </column>
+            <column name="name" type="text"/>
+            <column name="email" type="text"/>
+            <column name="last_sign_in_at" type="timestamptz"/>
+            <column name="last_platform_admin" type="boolean" defaultValueBoolean="false"><constraints nullable="false"/></column>
+            <column name="picture_confirmed_at" type="timestamptz"/>
+        </createTable>
+        <sql>ALTER TABLE user_account ADD CONSTRAINT user_account_tum_id_check
+            CHECK (length(tum_id) BETWEEN 1 AND 100 AND tum_id = lower(trim(tum_id)))</sql>
+        <createTable tableName="linked_account">
+            <column name="user_id" type="uuid">
+                <constraints primaryKey="true" primaryKeyName="linked_account_pkey"
+                        foreignKeyName="linked_account_user_id_fkey" references="user_account(id)"/>
+            </column>
+            <column name="github_id" type="bigint">
+                <constraints nullable="false" unique="true" uniqueConstraintName="linked_account_github_id_key"/>
+            </column>
+            <column name="login" type="text"><constraints nullable="false"/></column>
+            <column name="linked_at" type="timestamptz"><constraints nullable="false"/></column>
+        </createTable>
+        <sql>ALTER TABLE linked_account ADD CONSTRAINT linked_account_github_id_check CHECK (github_id &gt; 0)</sql>
+    </changeSet>
+</databaseChangeLog>

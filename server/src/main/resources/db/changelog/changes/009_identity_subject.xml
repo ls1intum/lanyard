@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="009_identity_subject" author="lanyard">
+        <addColumn tableName="user_account">
+            <column name="oidc_issuer" type="text"/>
+            <column name="oidc_subject" type="text"/>
+        </addColumn>
+        <sql>ALTER TABLE user_account ADD CONSTRAINT user_account_oidc_identity_complete
+            CHECK ((oidc_issuer IS NULL) = (oidc_subject IS NULL))</sql>
+        <addUniqueConstraint tableName="user_account" columnNames="oidc_issuer, oidc_subject"
+                constraintName="user_account_oidc_identity_unique"/>
+    </changeSet>
+</databaseChangeLog>

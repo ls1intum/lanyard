@@ -81,10 +81,10 @@ server/src/main/java/de/tum/cit/aet/lanyard/
     ├── AuditLog.java                        NEW  record(AuditEntry)
     └── internal/audit/AuditEventEntity.java, AuditEventRepository.java, AuditLogService.java  NEW
 
-server/src/main/resources/db/migration/
-├── V001__identity_user_account.sql          NEW
-├── V002__identity_linked_account.sql        NEW
-└── V003__platform_audit_event.sql           NEW
+server/src/main/resources/db/changelog/changes/
+├── 001_identity_user_account.xml          NEW
+├── 002_identity_linked_account.xml        NEW
+└── 003_platform_audit_event.xml           NEW
 
 client/src/
 ├── api/fetcher.ts                           MODIFY  CSRF header, one refresh at a time, retry once
@@ -102,7 +102,7 @@ client/src/
 
 ### Phase A — Tables and identity domain
 
-1. Migrations V001 to V003 ([data-model.md](data-model.md)).
+1. Changelogs 001 to 003 ([data-model.md](data-model.md)).
 2. `UserAccount`, `LinkedAccount`, repositories; `TokenClaims` with normalization (trim, lower case).
 3. `AuditLog` and its entity.
 

@@ -7,7 +7,7 @@ Classes from DESIGN.md section 7.1 (`UserAccount`, `LinkedAccount`) and 7.2 (`Au
 
 ---
 
-## `user_account` (identity) — V001
+## `user_account` (identity) — 001
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
@@ -23,7 +23,7 @@ Classes from DESIGN.md section 7.1 (`UserAccount`, `LinkedAccount`) and 7.2 (`Au
 
 A placeholder is a row with `last_sign_in_at IS NULL`. Spec 004 creates placeholders through `UserDirectory.findOrCreatePlaceholder(tumId)`.
 
-## `linked_account` (identity) — V002
+## `linked_account` (identity) — 002
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
@@ -36,7 +36,7 @@ A placeholder is a row with `last_sign_in_at IS NULL`. Spec 004 creates placehol
 
 Constraints: **unique** (`user_id`, `provider`) and **unique** (`provider`, `external_id`) (ACC-3). No update of `external_id` is ever issued; the repository offers no method for it.
 
-## `audit_event` (platform) — V003
+## `audit_event` (platform) — 003
 
 | Column | Type | Null | Notes |
 |---|---|---|---|

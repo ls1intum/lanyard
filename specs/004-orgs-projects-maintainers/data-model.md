@@ -7,7 +7,7 @@ Classes from DESIGN.md section 7.1 (diagram 04a). Associations across modules ar
 
 ---
 
-## Organization Management — V008, V009
+## Organization Management — 008, 009
 
 ### `github_org`
 
@@ -67,7 +67,7 @@ The resource is **ready** when both teams have a `github_team_id` and every repo
 
 ---
 
-## Access Management — V010
+## Access Management — 010
 
 ### `access_grant` (`Grant`; `grant` is a reserved word in SQL)
 

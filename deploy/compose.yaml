@@ -51,7 +51,7 @@ services:
       interval: 10s
       timeout: 4s
       retries: 8
-    # The application server applies the Flyway migrations at start, as the same database user.
+    # The application server applies the Liquibase changelog at start, as the same database user.
     depends_on:
       db:
         condition: service_healthy
