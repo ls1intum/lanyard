@@ -25,6 +25,10 @@ class ConductAndDateTest {
                 .doesNotContain("javascript:", "iframe", "script", "onclick", "style=", "svg", "Hidden");
         assertThat(ConductFetcher.sanitize("## Conduct\n\n- Be kind.", URI.create("https://example.test"),
                 "text/markdown")).contains("<h2>Conduct</h2>", "<li>Be kind.</li>");
+        assertThat(ConductFetcher.sanitize("# Conduct\n\n## Pledge\n\nWe pledge.\n\n* Be kind.\n* Be fair.",
+                URI.create("https://raw.example.test/CODE_OF_CONDUCT.md"), "text/plain; charset=utf-8"))
+                .contains("<h2>Conduct</h2>", "<h2>Pledge</h2>", "<p>We pledge.</p>", "<li>Be kind.</li>")
+                .doesNotContain("#");
         assertThat(ConductService.sha256("abc"))
                 .isEqualTo("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
         assertThatThrownBy(() -> new ConductFetcher().fetch(URI.create("http://localhost/conduct")))
