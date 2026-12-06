@@ -625,6 +625,21 @@ h3 {
   overflow: auto;
 }
 
+.conduct-content :is(h2, h3, h4) {
+  margin-block-start: var(--space-2);
+  font-size: 1.05rem;
+}
+
+.conduct-content :is(ul, ol, blockquote) {
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}
+
+.conduct-content :is(ul, ol) {
+  display: grid;
+  gap: var(--space-1);
+}
+
 .preserve-lines {
   white-space: pre-wrap;
 }

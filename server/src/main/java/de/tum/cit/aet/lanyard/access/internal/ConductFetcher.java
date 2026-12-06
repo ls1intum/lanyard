@@ -6,6 +6,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.Locale;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -105,7 +106,9 @@ class ConductFetcher {
     }
 
     static String sanitize(String content, URI source, String mediaType) {
-        if (mediaType.startsWith("text/markdown")) {
+        // Raw file hosts such as raw.githubusercontent.com serve Markdown as text/plain.
+        String type = mediaType.toLowerCase(Locale.ROOT).strip();
+        if (type.startsWith("text/markdown") || type.startsWith("text/plain")) {
             var parser = Parser.builder().build();
             content = HtmlRenderer.builder().escapeHtml(true).build().render(parser.parse(content));
         }
