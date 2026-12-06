@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="001_platform_audit" author="lanyard">
+        <createTable tableName="audit_event">
+            <column name="id" type="bigint" autoIncrement="true" generationType="ALWAYS">
+                <constraints primaryKey="true" primaryKeyName="audit_event_pkey"/>
+            </column>
+            <column name="occurred_at" type="timestamptz"><constraints nullable="false"/></column>
+            <column name="actor_type" type="text"><constraints nullable="false"/></column>
+            <column name="actor_id" type="uuid"/>
+            <column name="affected_user_id" type="uuid"/>
+            <column name="action" type="text"><constraints nullable="false"/></column>
+            <column name="organization_id" type="uuid"/>
+            <column name="project_id" type="uuid"/>
+            <column name="subject" type="text"/>
+            <column name="old_value" type="text"/>
+            <column name="new_value" type="text"/>
+            <column name="details" type="text"/>
+        </createTable>
+        <sql>ALTER TABLE audit_event ADD CONSTRAINT audit_event_actor_type_check CHECK (actor_type IN ('SYSTEM', 'USER'))</sql>
+    </changeSet>
+</databaseChangeLog>

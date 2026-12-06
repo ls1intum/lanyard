@@ -19,7 +19,7 @@
 
 ## Phase 2: Foundational
 
-- [ ] T003 Write `V011__access_conduct.sql` (`conduct_acceptance`, `conduct_text_cache`)
+- [ ] T003 Write `011_access_conduct.xml` (`conduct_acceptance`, `conduct_text_cache`)
 - [ ] T004 [P] Create `access/internal/domain/ConductAcceptance.java` and `ConductText.java` with repositories
 - [ ] T005 Extend `access/PermissionCheck.java` and `PermissionService.java` with `canDecide(user, project)` and `canReadRequests(user, project)`; unit tests for maintainer, own request, platform admin, provisioning maintainer
 

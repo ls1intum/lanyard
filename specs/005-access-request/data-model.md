@@ -7,7 +7,7 @@
 
 ---
 
-## `conduct_acceptance` (access) — V011
+## `conduct_acceptance` (access) — 011
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
@@ -19,7 +19,7 @@
 
 Every requested grant has exactly one row (checked in code; a deferred constraint trigger is optional).
 
-## `conduct_text_cache` (access) — V011
+## `conduct_text_cache` (access) — 011
 
 | Column | Type | Null | Notes |
 |---|---|---|---|

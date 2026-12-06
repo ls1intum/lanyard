@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <include file="changes/001_platform_audit.xml" relativeToChangelogFile="true"/>
+    <include file="changes/002_identity_accounts.xml" relativeToChangelogFile="true"/>
+    <include file="changes/003_provisioning_outbox.xml" relativeToChangelogFile="true"/>
+    <include file="changes/004_organization_catalog.xml" relativeToChangelogFile="true"/>
+    <include file="changes/005_access_memberships.xml" relativeToChangelogFile="true"/>
+    <include file="changes/006_access_conduct.xml" relativeToChangelogFile="true"/>
+    <include file="changes/007_enforcement_reports.xml" relativeToChangelogFile="true"/>
+    <include file="changes/008_organization_repository_outcomes.xml" relativeToChangelogFile="true"/>
+    <include file="changes/009_identity_subject.xml" relativeToChangelogFile="true"/>
+    <include file="changes/010_provisioning_webhook_retries.xml" relativeToChangelogFile="true"/>
+    <include file="changes/011_platform_server_start.xml" relativeToChangelogFile="true"/>
+</databaseChangeLog>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <!-- One row per start of the application server, with the commit and the Lanyard version it was built from. -->
+    <changeSet id="011_platform_server_start" author="lanyard">
+        <createTable tableName="server_start">
+            <column name="id" type="bigint" autoIncrement="true" generationType="ALWAYS">
+                <constraints primaryKey="true" primaryKeyName="server_start_pkey"/>
+            </column>
+            <column name="started_at" type="timestamptz"><constraints nullable="false"/></column>
+            <column name="commit_hash" type="text"><constraints nullable="false"/></column>
+            <column name="version" type="text"><constraints nullable="false"/></column>
+        </createTable>
+        <sql>ALTER TABLE server_start
+            ADD CONSTRAINT server_start_commit_hash_check CHECK (commit_hash &lt;&gt; ''),
+            ADD CONSTRAINT server_start_version_check CHECK (version &lt;&gt; '')</sql>
+    </changeSet>
+</databaseChangeLog>

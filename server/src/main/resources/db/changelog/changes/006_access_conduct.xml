@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="006_access_conduct" author="lanyard">
+        <createTable tableName="conduct_copy">
+            <column name="singleton" type="boolean" defaultValueBoolean="true">
+                <constraints primaryKey="true" primaryKeyName="conduct_copy_pkey"/>
+            </column>
+            <column name="html" type="text"/>
+            <column name="source_url" type="text"><constraints nullable="false"/></column>
+            <column name="sha256" type="text"/>
+            <column name="fetched_at" type="timestamptz"/>
+            <column name="last_error" type="text"/>
+        </createTable>
+        <sql>ALTER TABLE conduct_copy ADD CONSTRAINT conduct_copy_singleton_check CHECK (singleton)</sql>
+        <createTable tableName="conduct_acceptance">
+            <column name="grant_id" type="uuid">
+                <constraints primaryKey="true" primaryKeyName="conduct_acceptance_pkey"
+                        foreignKeyName="conduct_acceptance_grant_id_fkey" references="access_grant(id)"/>
+            </column>
+            <column name="accepted_at" type="timestamptz"><constraints nullable="false"/></column>
+            <column name="source_url" type="text"><constraints nullable="false"/></column>
+            <column name="sha256" type="text"><constraints nullable="false"/></column>
+        </createTable>
+    </changeSet>
+</databaseChangeLog>

@@ -129,7 +129,7 @@ The server build writes `api/openapi.json`. `pnpm generate:api` runs Lanyard's o
 
 - **FR-002**: The server MUST build with Gradle (Kotlin DSL) on Java 25 and the Spring Boot 4.1 line, with every version pinned in a version catalog.
 - **FR-003**: The server MUST have the seven module packages of PROJECT_LAYOUT.md section 2 (`webapi`, `identity`, `organization`, `access`, `provisioning`, `enforcement`, `platform`), each with an `internal` package, and the ArchUnit test `ArchitectureTests` MUST enforce the five rules of that section from the first commit.
-- **FR-004**: Flyway MUST own the schema (`ddl-auto=validate`), migrations MUST live in `server/src/main/resources/db/migration` and follow `V<number>__<module>_<what>.sql`, and `open-in-view` MUST be off.
+- **FR-004**: Liquibase MUST own the schema (`ddl-auto=validate`), changelogs MUST live in `server/src/main/resources/db/changelog/changes`, follow `<number>_<module>_<what>.xml`, and be included from `db/changelog/db.changelog-master.xml`, and `open-in-view` MUST be off.
 - **FR-005**: Every use of the current time MUST go through an injected `java.time.Clock`.
 - **FR-006**: `Settings` in `platform` MUST read the configuration values of DESIGN.md DD-38 into validated `@ConfigurationProperties` records at start; a missing or invalid value MUST stop the start with a message that names it.
 - **FR-007**: Secrets MUST be read from files under `/run/secrets` through Spring's `configtree:` import, never from environment variables or the image.

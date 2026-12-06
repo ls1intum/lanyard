@@ -18,7 +18,7 @@
 
 ## Phase 2: Foundational
 
-- [ ] T002 Write `V008__organization_github_org.sql`, `V009__organization_project.sql`, `V010__access_grant_membership.sql` with the constraints of [data-model.md](data-model.md)
+- [ ] T002 Write `008_organization_github_org.xml`, `009_organization_project.xml`, `010_access_grant_membership.xml` with the constraints of [data-model.md](data-model.md)
 - [ ] T003 [P] Create the organization entities and repositories in `organization/internal/domain/` and `organization/internal/persistence/`
 - [ ] T004 [P] Create `access/internal/domain/Grant.java`, `Membership.java` and the enums, with repositories
 - [ ] T005 [P] Create `access/internal/service/EndDates.java` with unit tests (date → end of day Europe/Berlin, `P12M` from a start, caps, month ends, leap day, summer time)

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="008_organization_repository_outcomes" author="lanyard">
+        <addColumn tableName="github_repository">
+            <column name="developers_role_task_id" type="uuid"/>
+            <column name="maintainers_role_task_id" type="uuid"/>
+        </addColumn>
+        <createTable tableName="github_repository_name">
+            <column name="github_repo_id" type="bigint">
+                <constraints primaryKey="true" primaryKeyName="github_repository_name_pkey"/>
+            </column>
+            <column name="github_org_id" type="bigint"><constraints nullable="false"/></column>
+            <column name="full_name" type="text"><constraints nullable="false"/></column>
+        </createTable>
+    </changeSet>
+</databaseChangeLog>

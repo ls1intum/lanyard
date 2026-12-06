@@ -75,11 +75,11 @@ server/src/main/java/de/tum/cit/aet/lanyard/
     ├── JobRunner.java                      NEW
     └── internal/jobs/AdvisoryLockJobRunner.java, JobRunEntity.java  NEW
 
-server/src/main/resources/db/migration/
-├── V004__provisioning_task.sql             NEW
-├── V005__provisioning_webhook_delivery.sql NEW
-├── V006__provisioning_known_installation.sql NEW
-└── V007__platform_job_run.sql              NEW
+server/src/main/resources/db/changelog/changes/
+├── 004_provisioning_task.xml             NEW
+├── 005_provisioning_webhook_delivery.xml NEW
+├── 006_provisioning_known_installation.xml NEW
+└── 007_platform_job_run.xml              NEW
 
 server/src/integrationTest/java/.../provisioning/
 ├── ProvisioningWorkerIT.java               NEW  queue, lanes, retries, restart
@@ -98,7 +98,7 @@ deploy/test/github-stubs/mappings/          MODIFY  recorded from the staging Ap
 
 ### Phase A — Tables and JobRunner
 
-1. Migrations V004 to V007 ([data-model.md](data-model.md)).
+1. Changelogs 004 to 007 ([data-model.md](data-model.md)).
 2. `JobRunner` with `pg_try_advisory_lock` per job name and a `job_run` row per run.
 
 ### Phase B — GitHub access
