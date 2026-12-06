@@ -1,7 +1,7 @@
 package de.tum.cit.aet.lanyard;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -167,9 +167,11 @@ abstract class ServerIntegration {
         return request.cookie(access, csrf).header("X-CSRF-TOKEN", csrf.getValue());
     }
 
+    /** Sign-in issues the CSRF cookie; without one, the first rejected write issues it, as for the web client. */
     Cookie csrfCookie(Cookie access) {
         try {
-            return mvc.perform(get("/api/me").cookie(access)).andReturn().getResponse().getCookie(CSRF_COOKIE);
+            return mvc.perform(put("/api/me/picture-confirmation").cookie(access)).andReturn().getResponse()
+                    .getCookie(CSRF_COOKIE);
         }
         catch (Exception error) {
             throw new AssertionError("Could not read the session CSRF cookie", error);

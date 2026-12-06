@@ -23,7 +23,7 @@ WireMock mappings for GitHub's `login/oauth/authorize`, `login/oauth/access_toke
 3. `GET /api/me`. **Expect**: `tumId` in lower case, `github: null`, `openSteps: [LINK_GITHUB, CONFIRM_PICTURE]`, `roles.platformAdmin: false`.
 4. In the browser console, read `document.cookie`. **Expect**: `XSRF-TOKEN` only; no token cookie.
 5. Wait until the access token expires (5 minutes in the test realm, or shorten it), then reload. **Expect**: one `401 token_expired`, one `POST /api/session/refresh`, then success.
-6. Send `PUT /api/me/picture-confirmation` without the `X-XSRF-TOKEN` header. **Expect**: `403`, code `csrf`.
+6. Send `PUT /api/me/picture-confirmation` without the `X-CSRF-TOKEN` header. **Expect**: `403`, code `csrf`.
 7. Open `/login?returnTo=https://evil.example`. **Expect**: after sign-in, on `/`.
 8. Sign out. **Expect**: both token cookies gone; the Keycloak session ended (opening `/setup` asks for the password again).
 

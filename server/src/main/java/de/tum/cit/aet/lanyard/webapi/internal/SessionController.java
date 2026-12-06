@@ -53,7 +53,7 @@ class SessionController {
         state(response, SessionCookies.LOGIN, "", Duration.ZERO);
         try {
             var signIn = identity.finishSignIn(cookie, code, state);
-            sessions.set(response, signIn.session());
+            sessions.set(request, response, signIn.session());
             return redirect(URI.create(signIn.returnTo()));
         }
         catch (DomainProblem error) {
@@ -68,7 +68,7 @@ class SessionController {
     @Operation(operationId = "refreshSession")
     void refreshSession(HttpServletRequest request, HttpServletResponse response) {
         try {
-            sessions.set(response, identity.refresh(SessionCookies.read(request, SessionCookies.REFRESH)));
+            sessions.set(request, response, identity.refresh(SessionCookies.read(request, SessionCookies.REFRESH)));
         }
         catch (DomainProblem error) {
             if (error.status() == HttpStatus.UNAUTHORIZED.value()) {
@@ -132,7 +132,7 @@ class SessionController {
         }
         try {
             var session = identity.refresh(SessionCookies.read(request, SessionCookies.REFRESH));
-            sessions.set(response, session);
+            sessions.set(request, response, session);
             return identity.authenticate(session.accessToken());
         }
         catch (DomainProblem error) {

@@ -80,32 +80,42 @@ class IdentityIntegrationTest extends ServerIntegration {
         mvc.perform(get("/api/projects")
                 .cookie(token(person.tumId(), false, NOW.minusSeconds(1), "lanyard", UPSTREAM.issuer())))
                 .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("token_expired"));
-        mvc.perform(head("/api/projects").cookie(person.cookie(), new Cookie(CSRF_COOKIE, "invalid")))
-                .andExpect(status().isOk()).andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
-                .andExpect(cookie().value(CSRF_COOKIE, csrfCookie(person.cookie()).getValue()));
+        mvc.perform(head("/api/projects").cookie(person.cookie())).andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                .andExpect(cookie().doesNotExist(CSRF_COOKIE));
     }
 
     @Test
-    void fr008RejectsDuplicateCookiesAndRequiresTheCsrfHeader() throws Exception {
+    void fr008RequiresTheCsrfCookieAndAMatchingHeader() throws Exception {
         var person = person("student", 0, false, false);
-        var csrf = csrfCookie(person.cookie());
         mvc.perform(get("/api/me").cookie(person.cookie(), new Cookie(ACCESS_COOKIE, "duplicate")))
                 .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("not_signed_in"));
-        mvc.perform(signed(put("/api/me/picture-confirmation"), person.cookie(), csrf)
-                .cookie(new Cookie(CSRF_COOKIE, "duplicate"))).andExpect(status().isForbidden())
+        // A write without a CSRF cookie is rejected and issues one, so the web client can retry.
+        var csrf = mvc.perform(put("/api/me/picture-confirmation").cookie(person.cookie()))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("csrf"))
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                .andExpect(cookie().httpOnly(CSRF_COOKIE, false)).andExpect(cookie().secure(CSRF_COOKIE, true))
+                .andExpect(cookie().sameSite(CSRF_COOKIE, "Strict")).andExpect(cookie().path(CSRF_COOKIE, "/"))
+                .andReturn().getResponse().getCookie(CSRF_COOKIE);
+        mvc.perform(put("/api/me/picture-confirmation").cookie(person.cookie(), csrf)).andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("csrf"));
-        mvc.perform(
-                put("/api/me/picture-confirmation").cookie(person.cookie(), csrf).formField("_csrf", csrf.getValue()))
+        mvc.perform(put("/api/me/picture-confirmation").cookie(person.cookie(), csrf).header("X-CSRF-TOKEN", "wrong"))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("csrf"));
+        mvc.perform(signed(put("/api/me/picture-confirmation"), person.cookie(), csrf)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("github_not_linked"))
+                .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE));
+        // Signed-in reads keep the token; only sign-in, refresh and sign-out change it.
+        mvc.perform(get("/api/me").cookie(person.cookie(), csrf)).andExpect(status().isOk())
+                .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE));
+        mvc.perform(post("/logout").cookie(person.cookie(), csrf))
+                .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE));
     }
 
     @Test
-    void requiresTheCurrentSessionForCsrfAndTheRegisteredIdentityForAuthentication() throws Exception {
+    void requiresTheRegisteredIdentityForAuthentication() throws Exception {
         var first = person("first", 0, false, false);
         var second = person("second", 0, false, false);
         mvc.perform(get("/api/access-periods")).andExpect(status().isUnauthorized());
-        mvc.perform(signed(put("/api/me/picture-confirmation"), first.cookie(), csrfCookie(second.cookie())))
-                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("csrf"));
         UPSTREAM.subjectOverride = GitHubAndKeycloakStub.subject(second.tumId());
         mvc.perform(
                 get("/api/me").cookie(token(first.tumId(), false, NOW.plusSeconds(100), "lanyard", UPSTREAM.issuer())))

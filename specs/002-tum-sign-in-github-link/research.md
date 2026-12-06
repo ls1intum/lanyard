@@ -25,9 +25,9 @@
 | `lanyard_rt` | Keycloak refresh token | `Strict` | `/api/session` | refresh token lifetime |
 | `lanyard_login` | signed state for Keycloak | `Lax` | `/login` | 10 minutes |
 | `lanyard_gh_link` | signed state for GitHub, with the user ID | `Lax` | `/github` | 10 minutes |
-| `XSRF-TOKEN` | CSRF token, readable by the client | `Strict` | `/` | session |
+| `__Host-lanyard_csrf` | CSRF token, readable by the client | `Strict` | `/` | 8 hours, renewed at sign-in and refresh |
 
-All are `Secure`; all but `XSRF-TOKEN` are `HttpOnly`.
+All are `Secure`; all but `__Host-lanyard_csrf` are `HttpOnly`.
 
 **Rationale**: DESIGN.md sections 8.1 and 10. Both callbacks arrive as cross-site redirects, so `Strict` cookies are not sent there; the `Lax` state cookies are. The GitHub callback therefore identifies the user from `lanyard_gh_link`, which the server signed when the signed-in user started the link.
 
@@ -35,9 +35,9 @@ All are `Secure`; all but `XSRF-TOKEN` are `HttpOnly`.
 
 ## R3 — CSRF
 
-**Decision**: Spring Security's cookie CSRF token repository (`XSRF-TOKEN` cookie, `X-XSRF-TOKEN` header). `fetcher.ts` adds the header to `POST`, `PUT`, `PATCH` and `DELETE`.
+**Decision**: Spring Security's cookie CSRF token repository (`__Host-lanyard_csrf` cookie, `X-CSRF-TOKEN` header) with the unmasked request handler, because the web client reads the token from the cookie. Sign-in and refresh issue a new token. `fetcher.ts` adds the header to `POST`, `PUT`, `PATCH` and `DELETE`.
 
-**Rationale**: `SameSite=Strict` already blocks most cross-site requests; the token covers the rest (DESIGN.md section 10). The webhook endpoint (spec 003) is exempt, because it has its own signature check and no cookie.
+**Rationale**: `SameSite=Strict` already blocks most cross-site requests; the token covers the rest (DESIGN.md section 10). The webhook endpoint (spec 003) is exempt, because it has its own signature check and no cookie. A token signed for the access token was used before and dropped for Spring's standard protection: `__Host-`, `Secure` and `SameSite=Strict` already stop the cookie injection that the binding guarded against (issue #40).
 
 ---
 
