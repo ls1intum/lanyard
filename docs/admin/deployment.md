@@ -1,6 +1,6 @@
 ---
 title: Deploy and operate Lanyard
-sidebar_position: 4
+sidebar_position: 5
 ---
 
 # Deploy and operate Lanyard

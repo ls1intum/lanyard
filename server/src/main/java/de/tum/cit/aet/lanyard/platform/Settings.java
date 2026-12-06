@@ -5,13 +5,13 @@ import java.time.LocalDate;
 import java.time.Period;
 import java.util.List;
 
-/** The validated configuration values read at start (DESIGN.md DD-38). */
+/** The validated configuration values read at start (DD-38). */
 public interface Settings {
 
     Access access();
 
     record Access(List<Period> durationPresets, Period maxDuration, Period maxAppointment, List<Period> reminderOffsets,
-            Period invitationTimeout, Period acceptanceTimeout, URI conductSourceUrl, URI guidelinesSourceUrl) {
+            Period acceptanceTimeout, URI conductSourceUrl, URI guidelinesSourceUrl) {
 
         public Access {
             durationPresets = List.copyOf(durationPresets == null ? List.of() : durationPresets);
@@ -20,7 +20,6 @@ public interface Settings {
             reminderOffsets.forEach(period -> positive("reminder-offsets", period));
             capped("max-duration", maxDuration);
             capped("max-appointment", maxAppointment);
-            positive("invitation-timeout", invitationTimeout);
             positive("acceptance-timeout", acceptanceTimeout);
             https("conduct-source-url", conductSourceUrl);
             if (guidelinesSourceUrl != null) {

@@ -1,8 +1,8 @@
 # Lanyard MVP — implementation plan
 
-Status: draft, 2026-11-27. The first iteration of [MVP.md](../MVP.md) as six spec-kit features, in the order they are built. Each folder has the files of the spec-kit format: `spec.md` (what and why), `plan.md` (how, and which files), `research.md` (decisions), `data-model.md`, `contracts/`, `quickstart.md` (how to check it), `tasks.md` (the task list) and `checklists/requirements.md`.
+Status: draft, 2026-11-27. The first iteration of [MVP.md](https://outline.aet.cit.tum.de/collection/lanyard-GCbYYXv83D) as six spec-kit features, in the order they are built. Each folder has the files of the spec-kit format: `spec.md` (what and why), `plan.md` (how, and which files), `research.md` (decisions), `data-model.md`, `contracts/`, `quickstart.md` (how to check it), `tasks.md` (the task list) and `checklists/requirements.md`.
 
-The specs implement [REQUIREMENTS.md](../REQUIREMENTS.md), [DESIGN.md](../DESIGN.md), [GITHUB_APP.md](../GITHUB_APP.md) and [PROJECT_LAYOUT.md](../PROJECT_LAYOUT.md) and do not repeat them; they say what each step builds, how to test it and what is still open. The links assume that these documents sit at the repository root, as PROJECT_LAYOUT.md section 1 says; spec 001, task T001, copies them there.
+The specs implement [REQUIREMENTS.md](https://outline.aet.cit.tum.de/collection/lanyard-GCbYYXv83D), [DESIGN.md](https://outline.aet.cit.tum.de/collection/lanyard-GCbYYXv83D), [GITHUB_APP.md](https://outline.aet.cit.tum.de/collection/lanyard-GCbYYXv83D) and [PROJECT_LAYOUT.md](https://outline.aet.cit.tum.de/collection/lanyard-GCbYYXv83D) and do not repeat them; they say what each step builds, how to test it and what is still open. The links assume that these documents sit at the repository root, as PROJECT_LAYOUT.md section 1 says; spec 001, task T001, copies them there.
 
 ---
 
