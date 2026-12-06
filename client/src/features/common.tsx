@@ -49,17 +49,22 @@ export function Page({
   title,
   description,
   children,
+  action,
   narrow = false,
 }: {
   title: string;
   description?: string | undefined;
   children?: ReactNode;
+  action?: ReactNode;
   narrow?: boolean;
 }) {
   return (
     <div className={narrow ? 'container page narrow' : 'container page'}>
       <header className="page-heading">
-        <h1>{title}</h1>
+        <div className="page-title">
+          <h1>{title}</h1>
+          {action}
+        </div>
         {description && <p>{description}</p>}
       </header>
       {children}
@@ -68,7 +73,12 @@ export function Page({
 }
 
 export function Loading() {
-  return <p role="status">Loading…</p>;
+  return (
+    <p role="status" className="loading">
+      <span className="spinner" aria-hidden="true" />
+      Loading…
+    </p>
+  );
 }
 
 export function Blank({ title }: { title: string }) {
@@ -104,9 +114,9 @@ export function RequireAccount({
   const me = useGetMe();
   if (me.isPending)
     return (
-      <Page title="Lanyard">
+      <div className="container page">
         <Loading />
-      </Page>
+      </div>
     );
   if (me.error && ![401, 403].includes(me.error.status)) {
     return (

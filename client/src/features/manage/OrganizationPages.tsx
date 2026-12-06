@@ -52,14 +52,14 @@ function Organizations() {
               <Card>
                 <div className="stack">
                   <div className="split">
-                    <h2>
+                    <h2 className="card-title">
                       <Link to={`/manage/platform/orgs/${org.id}`}>{org.login}</Link>
                     </h2>
                     <Tag severity={org.state === 'READY' ? 'success' : 'warn'}>
                       {label(org.state)}
                     </Tag>
                   </div>
-                  <p>
+                  <p className="muted">
                     {org.projectCount} {org.projectCount === 1 ? 'project' : 'projects'}
                   </p>
                 </div>

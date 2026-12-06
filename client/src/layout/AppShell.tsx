@@ -10,6 +10,14 @@ import { ErrorMessage, signInPath } from '../features/common';
 import { Icon } from '../icons/Icon';
 import { BuildVersion } from './BuildVersion';
 
+/** The first letters of the first and last name, or the first two characters of a TUM ID. */
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/);
+  const first = parts[0] ?? '';
+  const last = parts.length > 1 ? (parts.at(-1) ?? '') : '';
+  return (last ? first.charAt(0) + last.charAt(0) : first.slice(0, 2)).toUpperCase();
+}
+
 function ThemeSwitch() {
   const [dark, setDark] = useState(document.documentElement.dataset.theme === 'dark');
   const name = dark ? 'Switch to light mode' : 'Switch to dark mode';
@@ -158,8 +166,11 @@ export function AppShell() {
               <Menu
                 placement="bottom-end"
                 trigger={
-                  <button className="header-action user-name" type="button">
-                    {me.data.name ?? me.data.tumId}
+                  <button className="header-action user-button" type="button">
+                    <span className="avatar" aria-hidden="true">
+                      {initials(me.data.name ?? me.data.tumId)}
+                    </span>
+                    <span className="user-name">{me.data.name ?? me.data.tumId}</span>
                   </button>
                 }
               >
@@ -172,7 +183,7 @@ export function AppShell() {
                   Sign out
                 </MenuItem>
               </Menu>
-            ) : (
+            ) : me.isPending ? null : (
               <a className="header-action" href={returnTo ? signInPath(returnTo) : '/login'}>
                 <Icon name="login-2" /> Sign in
               </a>

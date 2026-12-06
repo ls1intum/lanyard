@@ -1,10 +1,12 @@
 import { Card, ProgressBar, Tag, buttonAttributes, Message } from '@tumaet/ui-react';
 import { Link, useSearchParams } from 'react-router';
+import { useGetMe } from '../../api/generated/api/me-hooks';
 import { Icon } from '../../icons/Icon';
 import { Page } from '../common';
 
 export default function LandingPage() {
   const [query] = useSearchParams();
+  const me = useGetMe();
   return (
     <>
       <section className="hero">
@@ -23,9 +25,15 @@ export default function LandingPage() {
               </Message>
             )}
             <div className="actions">
-              <a href="/login" {...buttonAttributes({ size: 'large' })}>
-                <Icon name="login-2" /> Sign in with TUM
-              </a>
+              {me.data ? (
+                <Link to="/access" {...buttonAttributes({ size: 'large' })}>
+                  Go to your access <Icon name="arrow-right" />
+                </Link>
+              ) : (
+                <a href="/login" {...buttonAttributes({ size: 'large' })}>
+                  <Icon name="login-2" /> Sign in with TUM
+                </a>
+              )}
               <Link
                 to="/projects"
                 {...buttonAttributes({ size: 'large', variant: 'outlined', severity: 'secondary' })}
