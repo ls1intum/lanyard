@@ -3,5 +3,13 @@
   "extends": ["config:recommended", "group:allNonMajor", "helpers:pinGitHubActionDigests", "docker:pinDigests"],
   "enabledManagers": ["gradle", "gradle-wrapper", "npm", "dockerfile", "docker-compose", "github-actions"],
   "ignorePaths": ["docs/diagrams/**"],
-  "minimumReleaseAge": "1 day"
+  "minimumReleaseAge": "1 day",
+  "packageRules": [
+    {
+      "description": "stylelint-config-standard majors require the matching stylelint major, so update them together.",
+      "matchPackageNames": ["stylelint", "stylelint-config-standard"],
+      "matchUpdateTypes": ["major"],
+      "groupName": "stylelint"
+    }
+  ]
 }
