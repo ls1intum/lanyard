@@ -22,7 +22,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(properties = { "spring.datasource.url=jdbc:h2:mem:openapi", "spring.liquibase.enabled=false",
-        "spring.jpa.hibernate.ddl-auto=none", "lanyard.server-start.record=false", "project-members-api-secret=" })
+        "springdoc.api-docs.enabled=true", "spring.jpa.hibernate.ddl-auto=none", "lanyard.server-start.record=false",
+        "project-members-api-secret=" })
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class OpenApiDocumentTest {
