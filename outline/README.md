@@ -7,7 +7,7 @@ This folder holds the planning documents that left the repository (issue [#28](h
 1. Zip the `Lanyard` folder: `cd outline && zip -r lanyard-outline.zip Lanyard`.
 2. In Outline, open **Settings → Import**, choose **Markdown (zip)**, and upload the zip. Outline creates one document per Markdown file and uploads the screenshots that `mockups.md` references.
 3. Check that the diagrams on the design page, the screenshots on the mockups page and the links between the pages work.
-4. Put the collection's address into `AGENTS.md` and `docs/adr/0001-decisions-before-the-first-commit.md`, which name the collection without a link today.
+4. The collection is https://outline.aet.cit.tum.de/collection/lanyard-GCbYYXv83D; `AGENTS.md` and ADR 0001 link to it.
 5. Delete this folder in a pull request.
 
 ## Contents
