@@ -28,7 +28,17 @@ import type { CreateProject } from '../../api/generated/models/create-project';
 import type { OrgRepository } from '../../api/generated/models/org-repository';
 import type { OrganizationDetails } from '../../api/generated/models/organization-details';
 import type { ProjectSetupPreview } from '../../api/generated/models/project-setup-preview';
-import { Blank, ErrorMessage, Loading, Page, RequireAccount, date, label } from '../common';
+import {
+  BackLink,
+  Blank,
+  CancelLink,
+  ErrorMessage,
+  Loading,
+  Page,
+  RequireAccount,
+  date,
+  label,
+} from '../common';
 
 function Organizations() {
   const organizations = useListOrganizations();
@@ -120,7 +130,7 @@ function AddOrganization() {
             <Button type="submit" disabled={!login.trim() || link.isPending}>
               Link organization
             </Button>
-            <Link to="/manage/platform/orgs">Cancel</Link>
+            <CancelLink to="/manage/platform/orgs" />
           </div>
         </form>
       </Card>
@@ -163,12 +173,14 @@ function InstallationCard({ org }: { org: OrganizationDetails }) {
         {installation.lastCheckAt && (
           <p className="muted">Verification last changed {date(installation.lastCheckAt)}.</p>
         )}
-        <h3>Instructions for a GitHub organization owner</h3>
-        <ol className="numbered">
-          {installation.tutorial.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
+        <details className="disclosure" open={org.state !== 'READY'}>
+          <summary>Instructions for a GitHub organization owner</summary>
+          <ol className="numbered">
+            {installation.tutorial.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        </details>
         <FormField label="Installation link for the owner">
           <Input readOnly value={installation.installUrl} />
         </FormField>
@@ -197,7 +209,7 @@ function Organization({ id }: { id: string }) {
   return (
     <Page title={org.data?.login ?? 'Organization'}>
       <div className="stack">
-        <Link to="/manage/platform/orgs">Back to organizations</Link>
+        <BackLink to="/manage/platform/orgs">Organizations</BackLink>
         <ErrorMessage error={org.error ?? projects.error} />
         {(org.isPending || projects.isPending) && <Loading />}
         {org.data && <InstallationCard org={org.data} />}
@@ -215,10 +227,10 @@ function Organization({ id }: { id: string }) {
             <li key={project.id}>
               <Card>
                 <div className="stack">
-                  <h3>
+                  <h3 className="card-title">
                     <Link to={`/manage/projects/${project.id}/settings`}>{project.name}</Link>
                   </h3>
-                  <p>{project.description}</p>
+                  <p className="muted">{project.description}</p>
                 </div>
               </Card>
             </li>
@@ -322,7 +334,7 @@ function NewProject({ id }: { id: string }) {
       narrow
     >
       <div className="stack">
-        <Link to={`/manage/platform/orgs/${id}`}>Back to organization</Link>
+        <BackLink to={`/manage/platform/orgs/${id}`}>Back to organization</BackLink>
         <ErrorMessage error={org.error ?? repos.error ?? preview.error ?? create.error} />
         {org.isPending && <Loading />}
         {org.data && org.data.state !== 'READY' && (

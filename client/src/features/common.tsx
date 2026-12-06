@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { EmptyState, Message, buttonAttributes } from '@tumaet/ui-react';
 import { Link, useLocation } from 'react-router';
+import { Icon } from '../icons/Icon';
 import { useGetMe } from '../api/generated/api/me-hooks';
 import { errorCode } from '../api/fetcher';
 import type { Me } from '../api/generated/models/me';
@@ -81,8 +82,29 @@ export function Loading() {
   );
 }
 
-export function Blank({ title }: { title: string }) {
-  return <EmptyState title={title} />;
+export function Blank({ title, description }: { title: string; description?: string }) {
+  return <EmptyState className="blank" headingLevel={3} title={title} description={description} />;
+}
+
+/** A quiet link back to the parent page, shown above the page heading's content. */
+export function BackLink({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link className="back-link" to={to}>
+      <span className="back-icon">
+        <Icon name="arrow-right" />
+      </span>
+      {children}
+    </Link>
+  );
+}
+
+/** A secondary text button that cancels a form and goes back. */
+export function CancelLink({ to }: { to: string }) {
+  return (
+    <Link {...buttonAttributes({ variant: 'text', severity: 'secondary' })} to={to}>
+      Cancel
+    </Link>
+  );
 }
 
 export function signInPath(returnTo: string) {

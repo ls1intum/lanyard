@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Button, Card, Checkbox, Message, Tag, buttonAttributes } from '@tumaet/ui-react';
+import { Button, Card, Checkbox, Message, buttonAttributes } from '@tumaet/ui-react';
 import { Link, useSearchParams } from 'react-router';
 import {
   useConfirmPicture,
@@ -47,11 +47,21 @@ function Setup({ me }: { me: Me }) {
         </Message>
       )}
       <ol className="setup-steps" aria-label="Setup steps">
-        <li aria-current={!me.github ? 'step' : undefined}>
-          Link GitHub {me.github && <Tag severity="success">Done</Tag>}
+        <li aria-current={!me.github ? 'step' : undefined} data-done={Boolean(me.github)}>
+          <span className="step-marker" aria-hidden="true">
+            {me.github ? '✓' : '1'}
+          </span>
+          Link GitHub {me.github && <span className="visually-hidden">(done)</span>}
         </li>
-        <li aria-current={me.github && !me.pictureConfirmedAt ? 'step' : undefined}>
-          Check your picture {me.pictureConfirmedAt && <Tag severity="success">Done</Tag>}
+        <li
+          aria-current={me.github && !me.pictureConfirmedAt ? 'step' : undefined}
+          data-done={Boolean(me.pictureConfirmedAt)}
+        >
+          <span className="step-marker" aria-hidden="true">
+            {me.pictureConfirmedAt ? '✓' : '2'}
+          </span>
+          Check your picture{' '}
+          {me.pictureConfirmedAt && <span className="visually-hidden">(done)</span>}
         </li>
       </ol>
       <Card>

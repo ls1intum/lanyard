@@ -62,8 +62,17 @@ h3 {
   margin-inline: auto;
 }
 
-.narrow {
+.narrow > * {
   max-width: 50rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .page {
@@ -266,7 +275,7 @@ h3 {
 .card-grid,
 .step-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
   gap: var(--space-4);
 }
 
@@ -472,11 +481,103 @@ h3 {
   flex-wrap: wrap;
   gap: var(--space-5);
   margin: 0;
-  padding-inline-start: var(--space-5);
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-secondary);
+}
+
+.setup-steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.step-marker {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  font-size: 0.85rem;
+  font-weight: 700;
 }
 
 .setup-steps [aria-current='step'] {
+  color: var(--color-text-primary);
   font-weight: 700;
+}
+
+.setup-steps [aria-current='step'] .step-marker {
+  border-color: var(--color-primary);
+  color: var(--color-text-link);
+}
+
+.setup-steps [data-done='true'] .step-marker {
+  border-color: var(--color-success-border);
+  color: var(--color-success-fg);
+  background: var(--color-success-bg);
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: var(--color-text-link);
+}
+
+.back-icon {
+  display: inline-flex;
+  transform: scaleX(-1);
+}
+
+.external {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.blank {
+  padding: var(--space-6) var(--space-4);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+}
+
+.resource-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.resource-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.resource-list li:last-child {
+  border-block-end: 0;
+}
+
+.disclosure summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.disclosure[open] summary {
+  margin-block-end: var(--space-3);
 }
 
 .choice {

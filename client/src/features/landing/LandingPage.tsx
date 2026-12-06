@@ -110,8 +110,12 @@ export function InstalledPage() {
 
 export function NotFoundPage() {
   return (
-    <Page title="Page not found">
-      <Link to="/projects">Browse projects</Link>
+    <Page title="Page not found" description="The address may be mistyped, or the page has moved.">
+      <div className="actions">
+        <Link {...buttonAttributes()} to="/projects">
+          Browse projects
+        </Link>
+      </div>
     </Page>
   );
 }

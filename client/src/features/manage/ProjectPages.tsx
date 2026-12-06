@@ -198,19 +198,22 @@ function ProjectSettings({ id, me }: { id: string; me: Me }) {
                 </Tag>
               </div>
               <h3>Teams</h3>
-              <ul className="numbered">
+              <ul className="resource-list">
                 {resources.data.teams.map((team) => (
                   <li key={team.role}>
-                    {team.githubTeamId ? <a href={team.url}>{team.name}</a> : team.name} ·{' '}
-                    {label(team.role)}
+                    {team.githubTeamId ? <a href={team.url}>{team.name}</a> : team.name}
+                    <span className="muted">{label(team.role)}</span>
                   </li>
                 ))}
               </ul>
               <h3>Repositories</h3>
-              <ul className="numbered">
+              <ul className="resource-list">
                 {resources.data.repositories.map((repo) => (
                   <li key={repo.githubRepoId}>
-                    {repo.fullName} · {repo.rolesSet ? 'Roles set' : 'Roles pending'}
+                    {repo.fullName}
+                    <Tag severity={repo.rolesSet ? 'success' : 'warn'}>
+                      {repo.rolesSet ? 'Roles set' : 'Roles pending'}
+                    </Tag>
                   </li>
                 ))}
               </ul>

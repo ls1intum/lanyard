@@ -1,6 +1,14 @@
 import { useState } from 'react';
 import { skipToken, useQueryClient } from '@tanstack/react-query';
-import { Button, Card, Checkbox, ProgressBar, Tag, buttonAttributes } from '@tumaet/ui-react';
+import {
+  Button,
+  Card,
+  Checkbox,
+  Message,
+  ProgressBar,
+  Tag,
+  buttonAttributes,
+} from '@tumaet/ui-react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { errorCode } from '../../api/fetcher';
 import { useGetAccessPeriods, useGetConduct } from '../../api/generated/api/conduct-hooks';
@@ -16,7 +24,17 @@ import {
 import type { OwnMembership } from '../../api/generated/models/own-membership';
 import type { OwnRequest } from '../../api/generated/models/own-request';
 import { Icon } from '../../icons/Icon';
-import { Blank, ErrorMessage, Loading, Page, RequireAccount, date, label } from '../common';
+import {
+  BackLink,
+  Blank,
+  CancelLink,
+  ErrorMessage,
+  Loading,
+  Page,
+  RequireAccount,
+  date,
+  label,
+} from '../common';
 
 function range(period: string) {
   const iso = /^P(?:(\d+)Y)?(?:(\d+)M)?(?:(\d+)D)?$/.exec(period);
@@ -56,7 +74,7 @@ function RequestForm({ id }: { id: string }) {
   return (
     <Page title={project.data ? `Request access to ${project.data.name}` : 'Request access'} narrow>
       <div className="stack">
-        <Link to="/projects">Back to projects</Link>
+        <BackLink to="/projects">Projects</BackLink>
         <ErrorMessage error={project.error ?? conduct.error ?? periods.error ?? submit.error} />
         {(project.isPending || conduct.isPending || periods.isPending) && <Loading />}
         {text && duration && project.data && (
@@ -69,10 +87,12 @@ function RequestForm({ id }: { id: string }) {
                   submit.mutate({ id, body: { conductSha256: accepted } });
               }}
             >
-              <h2>AET code of conduct</h2>
-              <a href={text.sourceUrl} target="_blank" rel="noreferrer">
-                Read the original code of conduct
-              </a>
+              <div className="split">
+                <h2>Agree to the code of conduct</h2>
+                <a className="external" href={text.sourceUrl} target="_blank" rel="noreferrer">
+                  Read the original code of conduct <Icon name="external-link" />
+                </a>
+              </div>
               <div className="conduct-content" dangerouslySetInnerHTML={{ __html: text.html }} />
               <p>Access lasts {range(duration)} from the day you join the team on GitHub.</p>
               <label className="choice">
@@ -95,7 +115,7 @@ function RequestForm({ id }: { id: string }) {
                 >
                   Send request
                 </Button>
-                <Link to="/projects">Cancel</Link>
+                <CancelLink to="/projects" />
               </div>
             </form>
           </Card>
@@ -166,20 +186,20 @@ function StatusView({ id }: { id: string | undefined }) {
   return (
     <Page title="Request status" narrow>
       <div className="stack">
-        <Link to="/access">Back to your access</Link>
+        <BackLink to="/access">Back to your access</BackLink>
         <ErrorMessage error={request.error} />
         {request.isPending && <Loading />}
         {request.data && (
           <>
             <RequestCard request={request.data} />
             {request.data.status === 'PENDING' && (
-              <p>A project maintainer will review your request.</p>
+              <Message severity="info">A project maintainer will review your request.</Message>
             )}
             {request.data.status === 'APPROVED' && (
-              <p>
+              <Message severity="success">
                 Check <Link to="/access">your access</Link> for the GitHub invitation or team
                 membership.
-              </p>
+              </Message>
             )}
             {request.data.status === 'REJECTED' && (
               <Link to={`/projects/${request.data.projectId}/request`}>Request access again</Link>
@@ -308,7 +328,12 @@ function AccessView({ needsSetup }: { needsSetup: boolean }) {
         {(memberships.isPending || requests.isPending) && <Loading />}
         <section className="stack" aria-labelledby="memberships-heading">
           <h2 id="memberships-heading">Memberships</h2>
-          {memberships.data?.length === 0 && <Blank title="You have no memberships yet" />}
+          {memberships.data?.length === 0 && (
+            <Blank
+              title="You have no memberships yet"
+              description="A pass appears here once a maintainer approves your request."
+            />
+          )}
           <ul className="card-grid">
             {memberships.data?.map((member) => (
               <li key={member.id}>
