@@ -14,10 +14,6 @@ java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(25))
 }
 
-repositories {
-    mavenCentral()
-}
-
 val apiGenerator = configurations.create("apiGenerator")
 val generatorJar = providers.gradleProperty("reactGeneratorJar")
 val webClientDist = providers.gradleProperty("webClientDist")
