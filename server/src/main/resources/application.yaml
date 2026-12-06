@@ -61,7 +61,6 @@ lanyard:
     duration-presets: P1M,P4M,P6M,P9M,P12M
     max-duration: P12M
     max-appointment: P12M
-    invitation-timeout: P3D
     acceptance-timeout: P30D
   mail:
     port: 587

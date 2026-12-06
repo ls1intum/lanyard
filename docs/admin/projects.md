@@ -1,6 +1,6 @@
 ---
 title: Projects and maintainers
-sidebar_position: 3
+sidebar_position: 4
 ---
 
 # Projects and maintainers

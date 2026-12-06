@@ -11,6 +11,7 @@ Sign in with a TUM account whose Keycloak access token has the `lanyard-admin` c
 | Task | Guide |
 | --- | --- |
 | Register the GitHub App or link a GitHub organization | [GitHub App and organizations](./github-app.md) |
+| Understand what Lanyard does on GitHub, its retries, and its failure mail | [How Lanyard changes GitHub](./github-changes.md) |
 | Create projects, map repositories, or appoint maintainers | [Projects and maintainers](./projects.md) |
 | Configure, deploy, or troubleshoot the service | [Deploy and operate Lanyard](./deployment.md) |
 | Connect external tooling to current project memberships | [Project members API](./project-members-api.md) |

@@ -20,7 +20,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - name: Validate the release tag
@@ -34,7 +34,7 @@ jobs:
             echo '::error::The release tag must match the version in server/build.gradle.kts.'
             exit 1
           fi
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: "25"
@@ -53,7 +53,7 @@ jobs:
           git -C "$RUNNER_TEMP/lanyard-generator" fetch --depth 1 https://github.com/ls1intum/openapi-generator-react.git f017f98b350852b5df5a7a42b965e411c9d8c3f1
           git -C "$RUNNER_TEMP/lanyard-generator" checkout --detach FETCH_HEAD
           cd "$RUNNER_TEMP/lanyard-generator"
-          ./gradlew jar --no-daemon
+          ./gradlew jar --no-daemon --init-script "$GITHUB_WORKSPACE/.github/gradle/reposilite-mirror.init.gradle.kts"
           echo "ORG_GRADLE_PROJECT_reactGeneratorJar=$PWD/build/libs/openapi-generator-react-0.1.0.jar" >> "$GITHUB_ENV"
       - name: Install web client dependencies
         working-directory: client

@@ -1,6 +1,14 @@
 import { useState } from 'react';
 import { skipToken, useQueryClient } from '@tanstack/react-query';
-import { Button, Card, Checkbox, Tag, buttonAttributes } from '@tumaet/ui-react';
+import {
+  Button,
+  Card,
+  Checkbox,
+  Message,
+  ProgressBar,
+  Tag,
+  buttonAttributes,
+} from '@tumaet/ui-react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { errorCode } from '../../api/fetcher';
 import { useGetAccessPeriods, useGetConduct } from '../../api/generated/api/conduct-hooks';
@@ -15,7 +23,18 @@ import {
 } from '../../api/generated/api/requests-hooks';
 import type { OwnMembership } from '../../api/generated/models/own-membership';
 import type { OwnRequest } from '../../api/generated/models/own-request';
-import { Blank, ErrorMessage, Loading, Page, RequireAccount, date, label } from '../common';
+import { Icon } from '../../icons/Icon';
+import {
+  BackLink,
+  Blank,
+  CancelLink,
+  ErrorMessage,
+  Loading,
+  Page,
+  RequireAccount,
+  date,
+  label,
+} from '../common';
 
 function range(period: string) {
   const iso = /^P(?:(\d+)Y)?(?:(\d+)M)?(?:(\d+)D)?$/.exec(period);
@@ -55,7 +74,7 @@ function RequestForm({ id }: { id: string }) {
   return (
     <Page title={project.data ? `Request access to ${project.data.name}` : 'Request access'} narrow>
       <div className="stack">
-        <Link to="/projects">Back to projects</Link>
+        <BackLink to="/projects">Projects</BackLink>
         <ErrorMessage error={project.error ?? conduct.error ?? periods.error ?? submit.error} />
         {(project.isPending || conduct.isPending || periods.isPending) && <Loading />}
         {text && duration && project.data && (
@@ -68,10 +87,12 @@ function RequestForm({ id }: { id: string }) {
                   submit.mutate({ id, body: { conductSha256: accepted } });
               }}
             >
-              <h2>AET code of conduct</h2>
-              <a href={text.sourceUrl} target="_blank" rel="noreferrer">
-                Read the original code of conduct
-              </a>
+              <div className="split">
+                <h2>Agree to the code of conduct</h2>
+                <a className="external" href={text.sourceUrl} target="_blank" rel="noreferrer">
+                  Read the original code of conduct <Icon name="external-link" />
+                </a>
+              </div>
               <div className="conduct-content" dangerouslySetInnerHTML={{ __html: text.html }} />
               <p>Access lasts {range(duration)} from the day you join the team on GitHub.</p>
               <label className="choice">
@@ -94,7 +115,7 @@ function RequestForm({ id }: { id: string }) {
                 >
                   Send request
                 </Button>
-                <Link to="/projects">Cancel</Link>
+                <CancelLink to="/projects" />
               </div>
             </form>
           </Card>
@@ -133,7 +154,7 @@ function RequestCard({ request }: { request: OwnRequest }) {
     <Card>
       <div className="stack">
         <div className="split">
-          <h2>
+          <h2 className="card-title">
             <Link to={`/requests/${request.id}`}>{request.projectName}</Link>
           </h2>
           <Tag
@@ -148,7 +169,7 @@ function RequestCard({ request }: { request: OwnRequest }) {
             {request.status === 'PENDING' ? 'In review' : label(request.status)}
           </Tag>
         </div>
-        <p>Requested {date(request.requestedAt)}.</p>
+        <p className="muted">Requested {date(request.requestedAt)}</p>
         {request.rejectionComment && (
           <div>
             <strong>Comment from a maintainer</strong>
@@ -165,20 +186,20 @@ function StatusView({ id }: { id: string | undefined }) {
   return (
     <Page title="Request status" narrow>
       <div className="stack">
-        <Link to="/access">Back to your access</Link>
+        <BackLink to="/access">Back to your access</BackLink>
         <ErrorMessage error={request.error} />
         {request.isPending && <Loading />}
         {request.data && (
           <>
             <RequestCard request={request.data} />
             {request.data.status === 'PENDING' && (
-              <p>A project maintainer will review your request.</p>
+              <Message severity="info">A project maintainer will review your request.</Message>
             )}
             {request.data.status === 'APPROVED' && (
-              <p>
+              <Message severity="success">
                 Check <Link to="/access">your access</Link> for the GitHub invitation or team
                 membership.
-              </p>
+              </Message>
             )}
             {request.data.status === 'REJECTED' && (
               <Link to={`/projects/${request.data.projectId}/request`}>Request access again</Link>
@@ -203,30 +224,79 @@ const githubStates: Record<OwnMembership['github']['state'], string> = {
   FAILED: 'GitHub could not complete the change',
 };
 
+const day = 24 * 60 * 60 * 1000;
+
+function remaining(member: OwnMembership) {
+  if (!member.startsAt || !member.endsAt || member.status !== 'ACTIVE') return undefined;
+  const start = new Date(member.startsAt).getTime();
+  const end = new Date(member.endsAt).getTime();
+  const now = Date.now();
+  const days = Math.max(0, Math.ceil((end - now) / day));
+  const percent = end > start ? Math.min(100, Math.max(0, ((end - now) / (end - start)) * 100)) : 0;
+  return { days, percent };
+}
+
 function MembershipCard({ member }: { member: OwnMembership }) {
+  const left = remaining(member);
+  const daysLeft = left && left.days <= 14 ? left.days : undefined;
+  const endingSoon = daysLeft !== undefined;
   return (
-    <Card>
+    <Card className={endingSoon ? 'pass pass-warn' : 'pass'}>
       <div className="stack">
-        <div className="split">
-          <div>
+        <div className="split pass-head">
+          <span className="pass-avatar" aria-hidden="true">
+            {member.projectName.charAt(0).toUpperCase()}
+          </span>
+          <div className="card-title">
             <h3>{member.projectName}</h3>
-            <p className="muted">
+            <span className="muted">
               {member.github.orgLogin} · {label(member.role)}
-            </p>
+            </span>
           </div>
-          <Tag severity={member.status === 'ACTIVE' ? 'success' : 'secondary'}>
-            {label(member.status)}
+          <Tag
+            severity={endingSoon ? 'warn' : member.status === 'ACTIVE' ? 'success' : 'secondary'}
+          >
+            {daysLeft !== undefined
+              ? `Ends in ${String(daysLeft)} ${daysLeft === 1 ? 'day' : 'days'}`
+              : label(member.status)}
           </Tag>
         </div>
-        <p>
-          {githubStates[member.github.state]}
-          {member.endReason ? ` · ${label(member.endReason)}` : ''}
-        </p>
-        {member.startsAt && <p>Joined {date(member.startsAt)}.</p>}
-        {member.endsAt && <p>Valid until {date(member.endsAt, true)}.</p>}
+        {member.endsAt && (
+          <div className="pass-validity">
+            <span className="muted small">
+              {member.status === 'ENDED' ? 'Access ended on' : 'Valid until'}
+            </span>
+            <strong className="pass-date">{date(member.endsAt, true)}</strong>
+            {left && (
+              <>
+                <ProgressBar
+                  value={left.percent}
+                  showValue={false}
+                  aria-label="Access time remaining"
+                />
+                <span className="muted small">
+                  {left.days} {left.days === 1 ? 'day' : 'days'} left
+                </span>
+              </>
+            )}
+          </div>
+        )}
+        <ul className="pass-facts">
+          <li>
+            <Icon name="brand-github" />
+            {githubStates[member.github.state]}
+            {member.endReason ? ` · ${label(member.endReason)}` : ''}
+          </li>
+          {member.startsAt && (
+            <li>
+              <Icon name="calendar-event" />
+              Joined {date(member.startsAt)}
+            </li>
+          )}
+        </ul>
         {member.github.invitationUrl && (
           <a {...buttonAttributes()} href={member.github.invitationUrl}>
-            Open GitHub invitation
+            Open GitHub invitation <Icon name="external-link" />
           </a>
         )}
       </div>
@@ -238,20 +308,32 @@ function AccessView({ needsSetup }: { needsSetup: boolean }) {
   const requests = useListOwnRequests();
   const memberships = useListOwnMemberships({ refetchInterval: 30_000 });
   return (
-    <Page title="Your access" description="Track your requests and GitHub team memberships.">
+    <Page
+      title="Your access"
+      description="One pass for each project you can work in, and the requests you sent."
+      action={
+        needsSetup ? (
+          <Link {...buttonAttributes()} to="/setup">
+            Finish account setup
+          </Link>
+        ) : (
+          <Link {...buttonAttributes()} to="/projects">
+            Request access to a project
+          </Link>
+        )
+      }
+    >
       <div className="stack">
-        {needsSetup && (
-          <div className="actions">
-            <Link {...buttonAttributes()} to="/setup">
-              Finish account setup
-            </Link>
-          </div>
-        )}
         <ErrorMessage error={memberships.error ?? requests.error} />
         {(memberships.isPending || requests.isPending) && <Loading />}
         <section className="stack" aria-labelledby="memberships-heading">
           <h2 id="memberships-heading">Memberships</h2>
-          {memberships.data?.length === 0 && <Blank title="You have no memberships yet" />}
+          {memberships.data?.length === 0 && (
+            <Blank
+              title="You have no memberships yet"
+              description="A pass appears here once a maintainer approves your request."
+            />
+          )}
           <ul className="card-grid">
             {memberships.data?.map((member) => (
               <li key={member.id}>
@@ -271,7 +353,6 @@ function AccessView({ needsSetup }: { needsSetup: boolean }) {
             ))}
           </ul>
         </section>
-        <Link to="/projects">Browse projects</Link>
       </div>
     </Page>
   );

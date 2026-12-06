@@ -237,10 +237,22 @@ describe('project and account navigation', () => {
   it.each([
     ['/about', 'About Lanyard'],
     ['/installed', 'Installation received'],
+    ['/legal-notice', 'Legal notice'],
+    ['/privacy', 'Privacy policy'],
     ['/unknown', 'Page not found'],
   ])('renders %s', async (path, title) => {
     mount(path, 'guest');
     expect(await screen.findByRole('heading', { name: title })).toBeTruthy();
+  });
+
+  it('links the legal notice and privacy policy from the footer without signing in (#25)', async () => {
+    mount('/', 'guest');
+    const footer = within(await screen.findByRole('navigation', { name: 'Footer' }));
+    expect(footer.getByRole('link', { name: 'Legal notice' }).getAttribute('href')).toBe(
+      '/legal-notice',
+    );
+    fireEvent.click(footer.getByRole('link', { name: 'Privacy policy' }));
+    expect(await screen.findByRole('heading', { name: 'Privacy policy' })).toBeTruthy();
   });
 
   it('shows an incomplete setup and callback errors', async () => {
@@ -330,6 +342,13 @@ describe('developer requests', () => {
     expect(button.hasAttribute('disabled')).toBe(true);
   });
 });
+
+/** Rows of the GitHub setup repository list that show the repository with its roles set. */
+function rowsWithRolesSet(fullName: string) {
+  return screen
+    .queryAllByRole('listitem')
+    .filter((row) => within(row).queryByText(fullName) && within(row).queryByText('Roles set'));
+}
 
 describe('project management', () => {
   it('enforces read-only review for platform admins', async () => {
@@ -479,7 +498,7 @@ describe('project management', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Apply changes' }));
     expect(await screen.findByText('Repository changes queued.')).toBeTruthy();
     await waitFor(() => {
-      expect(screen.getAllByText(/sandbox\/docs · Roles set/)).toHaveLength(1);
+      expect(rowsWithRolesSet('sandbox/docs')).toHaveLength(1);
     });
     expect(
       transport.mock.calls.filter(([url]) => url === '/api/projects/project/resources').length,
@@ -507,7 +526,9 @@ describe('project management', () => {
     fireEvent.click(code);
     mapped = [other];
     await cache.invalidateQueries({ queryKey: ['projects'] });
-    await screen.findByText(/sandbox\/docs · Roles set/);
+    await waitFor(() => {
+      expect(rowsWithRolesSet('sandbox/docs')).toHaveLength(1);
+    });
     expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'sandbox/code' }).checked).toBe(
       false,
     );

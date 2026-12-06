@@ -41,6 +41,6 @@ Later specs, the agent files and the skills rely on these names. Changing one is
 2. Client: `pnpm install --frozen-lockfile`, `format:check`, `lint`, `lint:css`, `typecheck`, `test`, `build`.
 3. API client drift: `pnpm generate:api` and `git diff --exit-code client/src/api/generated api/openapi.json`.
 4. Build the `lanyard` image for `compose.test.yaml`, start the test stack and run `pnpm test:e2e`.
-5. On `main`, version tags and eligible same-repository pull requests, call the pinned shared Docker workflow to build and publish from the CI commit after the checks pass. See [PROJECT_LAYOUT.md](../../../PROJECT_LAYOUT.md#4-deployment-files-and-ci) for publication and attestation details.
+5. On `main`, version tags and eligible same-repository pull requests, call the pinned shared Docker workflow to build and publish from the CI commit after the checks pass. See [PROJECT_LAYOUT.md](https://outline.aet.cit.tum.de/collection/lanyard-GCbYYXv83D) for publication and attestation details.
 
 `nightly.yml` scans the lockfiles on `main` with OSV, so a new advisory does not block unrelated pull requests.

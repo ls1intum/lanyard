@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { EmptyState, Message, buttonAttributes } from '@tumaet/ui-react';
 import { Link, useLocation } from 'react-router';
+import { Icon } from '../icons/Icon';
 import { useGetMe } from '../api/generated/api/me-hooks';
 import { errorCode } from '../api/fetcher';
 import type { Me } from '../api/generated/models/me';
@@ -49,17 +50,22 @@ export function Page({
   title,
   description,
   children,
+  action,
   narrow = false,
 }: {
   title: string;
   description?: string | undefined;
   children?: ReactNode;
+  action?: ReactNode;
   narrow?: boolean;
 }) {
   return (
     <div className={narrow ? 'container page narrow' : 'container page'}>
       <header className="page-heading">
-        <h1>{title}</h1>
+        <div className="page-title">
+          <h1>{title}</h1>
+          {action}
+        </div>
         {description && <p>{description}</p>}
       </header>
       {children}
@@ -68,11 +74,37 @@ export function Page({
 }
 
 export function Loading() {
-  return <p role="status">Loading…</p>;
+  return (
+    <p role="status" className="loading">
+      <span className="spinner" aria-hidden="true" />
+      Loading…
+    </p>
+  );
 }
 
-export function Blank({ title }: { title: string }) {
-  return <EmptyState title={title} />;
+export function Blank({ title, description }: { title: string; description?: string }) {
+  return <EmptyState className="blank" headingLevel={3} title={title} description={description} />;
+}
+
+/** A quiet link back to the parent page, shown above the page heading's content. */
+export function BackLink({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link className="back-link" to={to}>
+      <span className="back-icon">
+        <Icon name="arrow-right" />
+      </span>
+      {children}
+    </Link>
+  );
+}
+
+/** A secondary text button that cancels a form and goes back. */
+export function CancelLink({ to }: { to: string }) {
+  return (
+    <Link {...buttonAttributes({ variant: 'text', severity: 'secondary' })} to={to}>
+      Cancel
+    </Link>
+  );
 }
 
 export function signInPath(returnTo: string) {
@@ -104,9 +136,9 @@ export function RequireAccount({
   const me = useGetMe();
   if (me.isPending)
     return (
-      <Page title="Lanyard">
+      <div className="container page">
         <Loading />
-      </Page>
+      </div>
     );
   if (me.error && ![401, 403].includes(me.error.status)) {
     return (

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, Card, Dialog, FormField, Input, Tag, ToggleSwitch } from '@tumaet/ui-react';
-import { Link, useParams } from 'react-router';
+import { Link, NavLink, useParams } from 'react-router';
 import {
   listMaintainersQueryKey,
   useAppointMaintainer,
@@ -33,10 +33,10 @@ function projectRole(me: Me, id: string) {
 function ProjectNav({ id }: { id: string }) {
   const path = `/manage/projects/${id}`;
   return (
-    <nav aria-label="Project management" className="actions page-nav">
-      <Link to={`${path}/review`}>Review requests</Link>
-      <Link to={`${path}/maintainers`}>Maintainers</Link>
-      <Link to={`${path}/settings`}>Project settings</Link>
+    <nav aria-label="Project management" className="page-nav">
+      <NavLink to={`${path}/review`}>Review requests</NavLink>
+      <NavLink to={`${path}/maintainers`}>Maintainers</NavLink>
+      <NavLink to={`${path}/settings`}>Project settings</NavLink>
     </nav>
   );
 }
@@ -198,19 +198,22 @@ function ProjectSettings({ id, me }: { id: string; me: Me }) {
                 </Tag>
               </div>
               <h3>Teams</h3>
-              <ul className="numbered">
+              <ul className="resource-list">
                 {resources.data.teams.map((team) => (
                   <li key={team.role}>
-                    {team.githubTeamId ? <a href={team.url}>{team.name}</a> : team.name} ·{' '}
-                    {label(team.role)}
+                    {team.githubTeamId ? <a href={team.url}>{team.name}</a> : team.name}
+                    <span className="muted">{label(team.role)}</span>
                   </li>
                 ))}
               </ul>
               <h3>Repositories</h3>
-              <ul className="numbered">
+              <ul className="resource-list">
                 {resources.data.repositories.map((repo) => (
                   <li key={repo.githubRepoId}>
-                    {repo.fullName} · {repo.rolesSet ? 'Roles set' : 'Roles pending'}
+                    {repo.fullName}
+                    <Tag severity={repo.rolesSet ? 'success' : 'warn'}>
+                      {repo.rolesSet ? 'Roles set' : 'Roles pending'}
+                    </Tag>
                   </li>
                 ))}
               </ul>

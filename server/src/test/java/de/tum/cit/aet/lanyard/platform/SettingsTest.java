@@ -26,16 +26,14 @@ class SettingsTest {
     @Test
     void validatesSettingsAndCopiesLists() {
         var presets = new ArrayList<>(List.of(Period.ofMonths(1)));
-        var access = new Settings.Access(presets, Period.ofMonths(12), Period.ofMonths(12), null, Period.ofDays(3),
-                Period.ofDays(30), URI.create("https://example.test/conduct"), null);
+        var access = new Settings.Access(presets, Period.ofMonths(12), Period.ofMonths(12), null, Period.ofDays(30),
+                URI.create("https://example.test/conduct"), null);
         presets.clear();
         assertThat(access.durationPresets()).containsExactly(Period.ofMonths(1));
         assertThat(access.reminderOffsets()).isEmpty();
         assertThatThrownBy(() -> new Settings.Access(null, Period.ofMonths(13), Period.ofMonths(12), null,
-                Period.ofDays(3), Period.ofDays(30), URI.create("https://example.test"), null))
-                .hasMessageContaining("max-duration");
+                Period.ofDays(30), URI.create("https://example.test"), null)).hasMessageContaining("max-duration");
         assertThatThrownBy(() -> new Settings.Access(null, Period.ofMonths(12), Period.ofMonths(12), null,
-                Period.ofDays(3), Period.ofDays(30), URI.create("http://example.test"), null))
-                .hasMessageContaining("conduct-source-url");
+                Period.ofDays(30), URI.create("http://example.test"), null)).hasMessageContaining("conduct-source-url");
     }
 }
