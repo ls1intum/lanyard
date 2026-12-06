@@ -22,10 +22,6 @@ RUN --mount=type=cache,target=/root/.gradle ./gradlew bootJar --no-daemon --warn
     -PwebClientDist=/client-dist -PgitCommit="$GIT_COMMIT"
 RUN java -Djarmode=tools -jar build/libs/lanyard.jar extract --layers --destination /server/layers
 
-# Only the executable JAR, for release downloads: docker buildx build --target jar --output type=local,dest=out .
-FROM scratch AS jar
-COPY --from=server /server/build/libs/lanyard.jar /lanyard.jar
-
 FROM eclipse-temurin:25-jre@sha256:9d77fb5aea608a432ba5d27f56955e785b8f7f2f646672f702d1c662d4de556c
 WORKDIR /app
 COPY --from=server /server/layers/dependencies/ ./
