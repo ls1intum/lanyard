@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Button, Card, Checkbox, Dialog, FormField, Textarea, Tag } from '@tumaet/ui-react';
+import { Button, Card, Checkbox, FormField, Textarea, Tag } from '@tumaet/ui-react';
+import { ModalDialog } from '../../layout/Overlays';
 import { useParams } from 'react-router';
 import { useGetProject } from '../../api/generated/api/projects-hooks';
 import {
@@ -71,8 +72,13 @@ function ReviewCard({
         {canDecide && request.status === 'PENDING' && (
           <>
             <label className="choice">
-              <Checkbox checked={confirmed} onChange={setConfirmed} /> I confirm this GitHub picture
-              shows the requester’s face.
+              <Checkbox
+                checked={confirmed}
+                onChange={(event) => {
+                  setConfirmed(event.currentTarget.checked);
+                }}
+              />{' '}
+              I confirm this GitHub picture shows the requester’s face.
             </label>
             <ErrorMessage error={approve.error} />
             <div className="actions">
@@ -98,11 +104,10 @@ function ReviewCard({
           </>
         )}
         {rejecting && (
-          <Dialog
-            open
+          <ModalDialog
             header={`Reject the request from ${person.name ?? person.tumId}?`}
-            onOpenChange={(open) => {
-              if (!open) setRejecting(false);
+            onClose={() => {
+              setRejecting(false);
             }}
           >
             <form
@@ -114,15 +119,18 @@ function ReviewCard({
               }}
             >
               <FormField label="Comment" hint="The requester will see this comment." required>
-                <Textarea
-                  required
-                  rows={4}
-                  maxLength={500}
-                  value={comment}
-                  onChange={(event) => {
-                    setComment(event.currentTarget.value);
-                  }}
-                />
+                {(field) => (
+                  <Textarea
+                    {...field}
+                    required
+                    rows={4}
+                    maxLength={500}
+                    value={comment}
+                    onChange={(event) => {
+                      setComment(event.currentTarget.value);
+                    }}
+                  />
+                )}
               </FormField>
               <ErrorMessage error={reject.error} />
               <div className="actions">
@@ -143,7 +151,7 @@ function ReviewCard({
                 </Button>
               </div>
             </form>
-          </Dialog>
+          </ModalDialog>
         )}
       </div>
     </Card>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Button, Card, Dialog, FormField, Input, Tag, ToggleSwitch } from '@tumaet/ui-react';
+import { Button, Card, FormField, Input, Tag, ToggleSwitch } from '@tumaet/ui-react';
+import { ModalDialog } from '../../layout/Overlays';
 import { Link, NavLink, useParams } from 'react-router';
 import {
   listMaintainersQueryKey,
@@ -170,8 +171,8 @@ function ProjectSettings({ id, me }: { id: string; me: Me }) {
                 <label className="choice">
                   <ToggleSwitch
                     checked={project.data.acceptsRequests}
-                    onChange={(acceptsRequests) => {
-                      update.mutate({ id, body: { acceptsRequests } });
+                    onChange={(event) => {
+                      update.mutate({ id, body: { acceptsRequests: event.currentTarget.checked } });
                     }}
                     disabled={update.isPending}
                   />
@@ -332,11 +333,10 @@ function MaintainerItem({
           </div>
         )}
         {action === 'renew' && (
-          <Dialog
-            open
+          <ModalDialog
             header={`Renew ${name}’s appointment`}
-            onOpenChange={(open) => {
-              if (!open) setAction(undefined);
+            onClose={() => {
+              setAction(undefined);
             }}
           >
             <form
@@ -347,14 +347,17 @@ function MaintainerItem({
               }}
             >
               <FormField label="New end date" required>
-                <Input
-                  type="date"
-                  value={end}
-                  onChange={(event) => {
-                    setEnd(event.currentTarget.value);
-                  }}
-                  required
-                />
+                {(field) => (
+                  <Input
+                    {...field}
+                    type="date"
+                    value={end}
+                    onChange={(event) => {
+                      setEnd(event.currentTarget.value);
+                    }}
+                    required
+                  />
+                )}
               </FormField>
               <ErrorMessage error={renew.error} />
               <div className="actions">
@@ -371,14 +374,13 @@ function MaintainerItem({
                 </Button>
               </div>
             </form>
-          </Dialog>
+          </ModalDialog>
         )}
         {action === 'remove' && (
-          <Dialog
-            open
+          <ModalDialog
             header={`Remove ${name} as maintainer?`}
-            onOpenChange={(open) => {
-              if (!open) setAction(undefined);
+            onClose={() => {
+              setAction(undefined);
             }}
           >
             <div className="stack">
@@ -404,7 +406,7 @@ function MaintainerItem({
                 </Button>
               </div>
             </div>
-          </Dialog>
+          </ModalDialog>
         )}
       </div>
     </Card>
@@ -446,23 +448,29 @@ function Maintainers({ id, me }: { id: string; me: Me }) {
               <h2>Appoint a maintainer</h2>
               <div className="form-grid">
                 <FormField label="TUM ID" required>
-                  <Input
-                    required
-                    value={tumId}
-                    onChange={(event) => {
-                      setTumId(event.currentTarget.value);
-                    }}
-                  />
+                  {(field) => (
+                    <Input
+                      {...field}
+                      required
+                      value={tumId}
+                      onChange={(event) => {
+                        setTumId(event.currentTarget.value);
+                      }}
+                    />
+                  )}
                 </FormField>
                 <FormField label="Appointment ends on" required>
-                  <Input
-                    required
-                    type="date"
-                    value={end}
-                    onChange={(event) => {
-                      setEnd(event.currentTarget.value);
-                    }}
-                  />
+                  {(field) => (
+                    <Input
+                      {...field}
+                      required
+                      type="date"
+                      value={end}
+                      onChange={(event) => {
+                        setEnd(event.currentTarget.value);
+                      }}
+                    />
+                  )}
                 </FormField>
               </div>
               <ErrorMessage error={appoint.error} />

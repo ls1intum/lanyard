@@ -73,8 +73,13 @@ function Setup({ me }: { me: Me }) {
               Choose the account you use for your work. The link is permanent.
             </Message>
             <label className="choice">
-              <Checkbox checked={agreed} onChange={setAgreed} /> I understand that this link is
-              permanent.
+              <Checkbox
+                checked={agreed}
+                onChange={(event) => {
+                  setAgreed(event.currentTarget.checked);
+                }}
+              />{' '}
+              I understand that this link is permanent.
             </label>
             <div className="actions">
               <Button
@@ -114,8 +119,13 @@ function Setup({ me }: { me: Me }) {
                   <a href="https://github.com/settings/profile">GitHub profile settings</a>.
                 </p>
                 <label className="choice">
-                  <Checkbox checked={picture} onChange={setPicture} /> My GitHub picture shows my
-                  face.
+                  <Checkbox
+                    checked={picture}
+                    onChange={(event) => {
+                      setPicture(event.currentTarget.checked);
+                    }}
+                  />{' '}
+                  My GitHub picture shows my face.
                 </label>
                 <div className="actions">
                   <Button

@@ -1,60 +1,63 @@
-* {
-  box-sizing: border-box;
-}
+/* Element defaults sit below the UI library layers (layers.css), so its component classes win over them. */
+@layer app-base {
+  * {
+    box-sizing: border-box;
+  }
 
-html {
-  color: var(--color-text-primary);
-  background: var(--color-bg-page);
-  font-family: var(--font);
-  line-height: 1.5;
-}
+  html {
+    color: var(--color-text-primary);
+    background: var(--color-bg-page);
+    font-family: var(--font);
+    line-height: 1.5;
+  }
 
-body,
-h1,
-h2,
-h3,
-p,
-figure {
-  margin: 0;
-}
+  body,
+  h1,
+  h2,
+  h3,
+  p,
+  figure {
+    margin: 0;
+  }
 
-a {
-  color: var(--color-text-link);
-  text-underline-offset: 0.18em;
-}
+  a {
+    color: var(--color-text-link);
+    text-underline-offset: 0.18em;
+  }
 
-:focus-visible {
-  outline: var(--focus-ring) solid var(--color-focus);
-  outline-offset: 2px;
-}
+  :focus-visible {
+    outline: var(--focus-ring) solid var(--color-focus);
+    outline-offset: 2px;
+  }
 
-#root {
-  display: flex;
-  flex-direction: column;
-  min-height: 100dvh;
-}
+  #root {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+  }
 
-main {
-  flex: 1;
-}
+  main {
+    flex: 1;
+  }
 
-h1,
-h2,
-h3 {
-  line-height: 1.16;
-  overflow-wrap: anywhere;
-}
+  h1,
+  h2,
+  h3 {
+    line-height: 1.16;
+    overflow-wrap: anywhere;
+  }
 
-h1 {
-  font-size: clamp(1.95rem, 4vw, 2.8rem);
-}
+  h1 {
+    font-size: clamp(1.95rem, 4vw, 2.8rem);
+  }
 
-h2 {
-  font-size: 1.35rem;
-}
+  h2 {
+    font-size: 1.35rem;
+  }
 
-h3 {
-  font-size: 1.08rem;
+  h3 {
+    font-size: 1.08rem;
+  }
 }
 
 .container {
