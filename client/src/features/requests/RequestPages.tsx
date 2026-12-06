@@ -98,8 +98,8 @@ function RequestForm({ id }: { id: string }) {
               <label className="choice">
                 <Checkbox
                   checked={accepted === text.sha256}
-                  onChange={(checked) => {
-                    setAccepted(checked ? text.sha256 : '');
+                  onChange={(event) => {
+                    setAccepted(event.currentTarget.checked ? text.sha256 : '');
                   }}
                 />
                 I have read and agree to follow the code of conduct.

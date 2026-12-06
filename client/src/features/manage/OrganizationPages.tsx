@@ -116,14 +116,17 @@ function AddOrganization() {
             hint="Enter the name as it appears in the GitHub address."
             required
           >
-            <Input
-              value={login}
-              onChange={(event) => {
-                setLogin(event.currentTarget.value);
-              }}
-              required
-              maxLength={39}
-            />
+            {(field) => (
+              <Input
+                {...field}
+                value={login}
+                onChange={(event) => {
+                  setLogin(event.currentTarget.value);
+                }}
+                required
+                maxLength={39}
+              />
+            )}
           </FormField>
           <ErrorMessage error={link.error} />
           <div className="actions">
@@ -182,7 +185,7 @@ function InstallationCard({ org }: { org: OrganizationDetails }) {
           </ol>
         </details>
         <FormField label="Installation link for the owner">
-          <Input readOnly value={installation.installUrl} />
+          {(field) => <Input {...field} readOnly value={installation.installUrl} />}
         </FormField>
         <div className="actions">
           <a {...buttonAttributes({ variant: 'outlined' })} href={installation.installUrl}>
@@ -263,9 +266,9 @@ export function RepositoryPicker({
         <label className="choice" key={repo.githubRepoId}>
           <Checkbox
             checked={selected.includes(repo.githubRepoId)}
-            onChange={(checked) => {
+            onChange={(event) => {
               onChange(
-                checked
+                event.currentTarget.checked
                   ? [...selected, repo.githubRepoId]
                   : selected.filter((id) => id !== repo.githubRepoId),
               );
@@ -350,25 +353,31 @@ function NewProject({ id }: { id: string }) {
               }}
             >
               <FormField label="Project name" required>
-                <Input
-                  value={name}
-                  onChange={(event) => {
-                    setName(event.currentTarget.value);
-                  }}
-                  maxLength={100}
-                  required
-                />
+                {(field) => (
+                  <Input
+                    {...field}
+                    value={name}
+                    onChange={(event) => {
+                      setName(event.currentTarget.value);
+                    }}
+                    maxLength={100}
+                    required
+                  />
+                )}
               </FormField>
               <FormField label="Description" required>
-                <Textarea
-                  value={description}
-                  onChange={(event) => {
-                    setDescription(event.currentTarget.value);
-                  }}
-                  maxLength={2000}
-                  rows={4}
-                  required
-                />
+                {(field) => (
+                  <Textarea
+                    {...field}
+                    value={description}
+                    onChange={(event) => {
+                      setDescription(event.currentTarget.value);
+                    }}
+                    maxLength={2000}
+                    rows={4}
+                    required
+                  />
+                )}
               </FormField>
               {repos.isPending ? (
                 <Loading />
@@ -383,38 +392,52 @@ function NewProject({ id }: { id: string }) {
                 label="Developers team name"
                 hint="Leave blank to use the project slug followed by -developers."
               >
-                <Input
-                  value={developers}
-                  onChange={(event) => {
-                    setDevelopers(event.currentTarget.value);
-                  }}
-                  maxLength={100}
-                />
+                {(field) => (
+                  <Input
+                    {...field}
+                    value={developers}
+                    onChange={(event) => {
+                      setDevelopers(event.currentTarget.value);
+                    }}
+                    maxLength={100}
+                  />
+                )}
               </FormField>
               <FormField
                 label="Maintainers team name"
                 hint="Leave blank to use the project slug followed by -maintainers."
               >
-                <Input
-                  value={maintainers}
-                  onChange={(event) => {
-                    setMaintainers(event.currentTarget.value);
-                  }}
-                  maxLength={100}
-                />
+                {(field) => (
+                  <Input
+                    {...field}
+                    value={maintainers}
+                    onChange={(event) => {
+                      setMaintainers(event.currentTarget.value);
+                    }}
+                    maxLength={100}
+                  />
+                )}
               </FormField>
               <FormField label="Parent team slug">
-                <Input
-                  value={parent}
-                  onChange={(event) => {
-                    setParent(event.currentTarget.value);
-                  }}
-                  maxLength={100}
-                />
+                {(field) => (
+                  <Input
+                    {...field}
+                    value={parent}
+                    onChange={(event) => {
+                      setParent(event.currentTarget.value);
+                    }}
+                    maxLength={100}
+                  />
+                )}
               </FormField>
               <label className="choice">
-                <Checkbox checked={open} onChange={setOpen} /> Accept requests when setup is
-                complete
+                <Checkbox
+                  checked={open}
+                  onChange={(event) => {
+                    setOpen(event.currentTarget.checked);
+                  }}
+                />{' '}
+                Accept requests when setup is complete
               </label>
               <div className="actions">
                 <Button

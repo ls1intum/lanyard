@@ -1,5 +1,6 @@
 package de.tum.cit.aet.lanyard.identity.internal;
 
+import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Clock;
@@ -10,7 +11,6 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
@@ -24,9 +24,12 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestOperations;
-import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
+
+import com.nimbusds.jose.jwk.source.JWKSource;
+import com.nimbusds.jose.jwk.source.JWKSourceBuilder;
+import com.nimbusds.jose.proc.SecurityContext;
+import com.nimbusds.jose.util.DefaultResourceRetriever;
 
 import tools.jackson.databind.JsonNode;
 
@@ -70,8 +73,7 @@ class Keycloak {
                 HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build());
         factory.setReadTimeout(Duration.ofSeconds(10));
         http = RestClient.builder().baseUrl(config.issuerUri().toString()).requestFactory(factory).build();
-        NimbusJwtDecoder signer = NimbusJwtDecoder.withJwkSetUri(this.internalIssuer + OIDC + "/certs")
-                .restOperations(restOperations()).build();
+        NimbusJwtDecoder signer = NimbusJwtDecoder.withJwkSource(keys(this.internalIssuer)).build();
         var timestamps = new JwtTimestampValidator(Duration.ZERO);
         timestamps.setClock(clock);
         signer.setJwtValidator(new DelegatingOAuth2TokenValidator<>(timestamps,
@@ -85,11 +87,15 @@ class Keycloak {
         decoder = signer;
     }
 
-    private static RestOperations restOperations() {
-        var factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(Duration.ofSeconds(5));
-        factory.setReadTimeout(Duration.ofSeconds(10));
-        return new RestTemplate(factory);
+    private static JWKSource<SecurityContext> keys(URI issuer) {
+        var retriever = new DefaultResourceRetriever((int) Duration.ofSeconds(5).toMillis(),
+                (int) Duration.ofSeconds(10).toMillis(), JWKSourceBuilder.DEFAULT_HTTP_SIZE_LIMIT);
+        try {
+            return JWKSourceBuilder.create(URI.create(issuer + OIDC + "/certs").toURL(), retriever).build();
+        }
+        catch (MalformedURLException error) {
+            throw new IllegalArgumentException("Invalid Keycloak issuer URI: " + issuer, error);
+        }
     }
 
     String randomNonce() {

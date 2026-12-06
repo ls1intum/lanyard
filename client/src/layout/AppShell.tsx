@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
-import { Button, Menu, MenuItem } from '@tumaet/ui-react';
-import { Link, NavLink, Outlet, useHref, useLocation, useNavigate } from 'react-router';
+import { Button, MenuItem } from '@tumaet/ui-react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useGetMe } from '../api/generated/api/me-hooks';
 import { listProjectRequestsQueryOptions } from '../api/generated/api/requests-hooks';
 import { useSignOut } from '../api/generated/api/session-hooks';
@@ -9,6 +9,7 @@ import type { Me } from '../api/generated/models/me';
 import { ErrorMessage, signInPath } from '../features/common';
 import { Icon } from '../icons/Icon';
 import { BuildVersion } from './BuildVersion';
+import { DropdownMenu, RouteMenuItem } from './Overlays';
 
 /** The first letters of the first and last name, or the first two characters of a TUM ID. */
 function initials(name: string) {
@@ -44,35 +45,6 @@ function ThemeSwitch() {
   );
 }
 
-/**
- * A `MenuItem` link that navigates inside the web client, so the query cache survives. It keeps the native `<a>` for
- * screen readers, Enter, and modified clicks that open a new tab or window.
- */
-function RouteMenuItem({ to, children }: { to: string; children: ReactNode }) {
-  const navigate = useNavigate();
-  const href = useHref(to);
-  return (
-    <MenuItem
-      href={href}
-      onClick={(event) => {
-        if (
-          event.defaultPrevented ||
-          event.button !== 0 ||
-          event.metaKey ||
-          event.altKey ||
-          event.ctrlKey ||
-          event.shiftKey
-        )
-          return;
-        event.preventDefault();
-        void navigate(to);
-      }}
-    >
-      {children}
-    </MenuItem>
-  );
-}
-
 function ManageMenu({ me }: { me: Me }) {
   const projects = me.roles.maintainerOf.filter((membership) => membership.status === 'ACTIVE');
   const counts = useQueries({
@@ -82,7 +54,7 @@ function ManageMenu({ me }: { me: Me }) {
   });
   if (!me.roles.platformAdmin && projects.length === 0) return null;
   return (
-    <Menu
+    <DropdownMenu
       trigger={
         <button type="button" className="header-action">
           Manage
@@ -98,7 +70,7 @@ function ManageMenu({ me }: { me: Me }) {
           {counts[index]?.data ? ` (${String(counts[index].data.total)})` : ''}
         </RouteMenuItem>
       ))}
-    </Menu>
+    </DropdownMenu>
   );
 }
 
@@ -163,8 +135,8 @@ export function AppShell() {
           <div className="header-end">
             <ThemeSwitch />
             {me.data ? (
-              <Menu
-                placement="bottom-end"
+              <DropdownMenu
+                align="end"
                 trigger={
                   <button className="header-action user-button" type="button">
                     <span className="avatar" aria-hidden="true">
@@ -182,7 +154,7 @@ export function AppShell() {
                 >
                   Sign out
                 </MenuItem>
-              </Menu>
+              </DropdownMenu>
             ) : me.isPending ? null : (
               <a className="header-action" href={returnTo ? signInPath(returnTo) : '/login'}>
                 <Icon name="login-2" /> Sign in

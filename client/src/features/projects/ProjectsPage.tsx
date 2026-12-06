@@ -27,14 +27,17 @@ export default function ProjectsPage() {
     >
       <div className="filter-bar">
         <FormField label="Search projects">
-          <Input
-            type="search"
-            placeholder="Project, organization or description"
-            value={search}
-            onChange={(event) => {
-              setSearch(event.currentTarget.value);
-            }}
-          />
+          {(field) => (
+            <Input
+              {...field}
+              type="search"
+              placeholder="Project, organization or description"
+              value={search}
+              onChange={(event) => {
+                setSearch(event.currentTarget.value);
+              }}
+            />
+          )}
         </FormField>
       </div>
       <ErrorMessage error={projects.error ?? memberships.error ?? requests.error} />
