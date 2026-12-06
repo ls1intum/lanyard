@@ -53,7 +53,7 @@ jobs:
           git -C "$RUNNER_TEMP/lanyard-generator" fetch --depth 1 https://github.com/ls1intum/openapi-generator-react.git f017f98b350852b5df5a7a42b965e411c9d8c3f1
           git -C "$RUNNER_TEMP/lanyard-generator" checkout --detach FETCH_HEAD
           cd "$RUNNER_TEMP/lanyard-generator"
-          ./gradlew jar --no-daemon
+          ./gradlew jar --no-daemon --init-script "$GITHUB_WORKSPACE/.github/gradle/reposilite-mirror.init.gradle.kts"
           echo "ORG_GRADLE_PROJECT_reactGeneratorJar=$PWD/build/libs/openapi-generator-react-0.1.0.jar" >> "$GITHUB_ENV"
       - name: Install web client dependencies
         working-directory: client

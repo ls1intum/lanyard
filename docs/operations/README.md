@@ -26,7 +26,7 @@ Readiness includes PostgreSQL. Run `docker compose -f deploy/compose.yaml logs s
 
 ## Regenerate the API client
 
-Check out [the pinned TUM React generator revision](https://github.com/ls1intum/openapi-generator-react/tree/f017f98b350852b5df5a7a42b965e411c9d8c3f1) and run `./gradlew jar` in that checkout. Point Gradle at the built JAR and regenerate the client.
+Check out [the pinned TUM React generator revision](https://github.com/ls1intum/openapi-generator-react/tree/f017f98b350852b5df5a7a42b965e411c9d8c3f1) and run `./gradlew jar` in that checkout. If Maven Central or the Gradle Plugin Portal answers with HTTP 429, add `--init-script /path/to/lanyard/.github/gradle/reposilite-mirror.init.gradle.kts` to resolve through the AET Reposilite mirror. Point Gradle at the built JAR and regenerate the client.
 
 ```sh
 (cd server && ./gradlew updateApi)
