@@ -52,6 +52,9 @@ management:
       exposure:
         include: health
 springdoc:
+  # Only OpenApiDocumentTest reads the document (./gradlew updateApi); api/openapi.json is the contract.
+  api-docs:
+    enabled: false
   paths-to-match: /api/**
   default-produces-media-type: application/json
   override-with-generic-response: false
