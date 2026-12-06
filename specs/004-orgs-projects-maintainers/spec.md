@@ -16,7 +16,7 @@ Without setup there is nothing to request. A platform admin links a GitHub org; 
 
 This spec also sets up the membership lifecycle that spec 005 reuses: a membership becomes active when the person is in the team of their role on GitHub, and ends (with the removal from the team and, if no longer needed, from the org) when it is removed or, from spec 006 on, when it expires.
 
-Out of scope (MVP.md, "Was in dieser Iteration bewusst fehlt"): org admins read from GitHub and their appointments, taking over existing teams with a diff, legacy teams, enforcement settings, archiving and deleting projects, project Slack channels.
+Out of scope (MVP.md, "Was in dieser Iteration bewusst fehlt"): org admins read from GitHub and their appointments, taking over existing teams with a diff, legacy teams, enforcement settings (the MVP deletes no team and removes no access it did not create; see [enforcement](../README.md#after-the-mvp-enforcement-prj-6)), archiving and deleting projects, project Slack channels.
 
 ---
 
@@ -224,7 +224,7 @@ A maintainer of the project switches requests on or off. A project is open for r
 
 ## Open Decisions
 
-- **OD-401 — Existing team names.** Taking over a team with a diff (PRJ-3, DD-7) comes after the MVP. Default: the MVP refuses a team name that exists in the org; the platform admin picks another name. Existing teams stay as they are, and nobody loses access when the MVP goes live.
+- **OD-401 — Existing team names.** Taking over a team with a diff (PRJ-3, DD-7) comes after the MVP. Default: the MVP refuses a team name that exists in the org; the platform admin picks another name. Existing teams stay as they are, and nobody loses access when the MVP goes live. Once enforcement is switched on for the org, teams that Lanyard did not create are deleted unless exempt ([enforcement](../README.md#after-the-mvp-enforcement-prj-6)).
 - **OD-402 — Unaccepted invitations in the MVP.** Lanyard's own 3-day timeout (DD-15) comes after the MVP. Default: the MVP ends a membership when GitHub itself drops the invitation (after 7 days, found among the failed invitations); the person can then request again (developers) or be appointed again (maintainers).
 - **OD-403 — One call to create a project.** DESIGN.md section 6.3 has separate calls for the project, its repositories and the team preview and apply, because the preview there shows a takeover diff. Default for the MVP: one `POST /api/organizations/{id}/projects` with `preview`, and the separate `teams/preview` and `teams/apply` calls come with takeover. DESIGN.md section 6.3 should be updated to match.
 - **OD-404 — Default of the requests switch.** Default: on at creation, because the project is open only once it also has teams and a maintainer.
