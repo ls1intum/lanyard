@@ -79,10 +79,10 @@ server/src/main/java/de/tum/cit/aet/lanyard/
 │       └── job/OutcomeCatchUpJob.java               NEW  every 5 minutes
 └── identity/UserDirectory.java            MODIFY  findOrCreatePlaceholder(tumId)
 
-server/src/main/resources/db/migration/
-├── V008__organization_github_org.sql      NEW
-├── V009__organization_project.sql         NEW  project, resource, github_resource, github_team, github_repository
-└── V010__access_grant_membership.sql      NEW
+server/src/main/resources/db/changelog/changes/
+├── 008_organization_github_org.xml      NEW
+├── 009_organization_project.xml         NEW  project, resource, github_resource, github_team, github_repository
+└── 010_access_grant_membership.xml      NEW
 
 client/src/features/
 ├── projects/ProjectsPage.tsx              NEW  from mockups projects.html (request button disabled until spec 005)
@@ -102,7 +102,7 @@ client/src/features/
 
 ### Phase A — Tables and domain
 
-1. Migrations V008 to V010 ([data-model.md](data-model.md)).
+1. Changelogs 008 to 010 ([data-model.md](data-model.md)).
 2. Entities and repositories in `organization` and `access`; `EndDates` with unit tests (research.md R3).
 
 ### Phase B — Orgs and the installation check

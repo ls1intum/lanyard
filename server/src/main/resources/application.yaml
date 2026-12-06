@@ -9,6 +9,8 @@ spring:
     password: ${db-password:}
     hikari:
       maximum-pool-size: 16
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.xml
   jpa:
     hibernate:
       ddl-auto: validate

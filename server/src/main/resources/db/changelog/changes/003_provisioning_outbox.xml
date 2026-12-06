@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="003_provisioning_outbox" author="lanyard">
+        <createTable tableName="job_run">
+            <column name="id" type="bigint" autoIncrement="true" generationType="ALWAYS">
+                <constraints primaryKey="true" primaryKeyName="job_run_pkey"/>
+            </column>
+            <column name="name" type="text"><constraints nullable="false"/></column>
+            <column name="started_at" type="timestamptz"><constraints nullable="false"/></column>
+            <column name="finished_at" type="timestamptz"/>
+            <column name="succeeded" type="boolean"/>
+        </createTable>
+        <createTable tableName="github_installation">
+            <column name="id" type="bigint"><constraints primaryKey="true" primaryKeyName="github_installation_pkey"/></column>
+            <column name="github_org_id" type="bigint"><constraints nullable="false"/></column>
+            <column name="login" type="text"/>
+            <column name="paused" type="boolean" defaultValueBoolean="false"><constraints nullable="false"/></column>
+        </createTable>
+        <sql>CREATE UNIQUE INDEX github_active_installation ON github_installation(github_org_id) WHERE NOT paused</sql>
+        <createTable tableName="provisioning_task">
+            <column name="id" type="uuid"><constraints primaryKey="true" primaryKeyName="provisioning_task_pkey"/></column>
+            <column name="position" type="bigint" autoIncrement="true" generationType="ALWAYS">
+                <constraints unique="true" uniqueConstraintName="provisioning_task_position_key"/>
+            </column>
+            <column name="type" type="text"><constraints nullable="false"/></column>
+            <column name="dedupe_key" type="text"><constraints nullable="false"/></column>
+            <column name="lane" type="text"><constraints nullable="false"/></column>
+            <column name="membership_id" type="uuid"/>
+            <column name="project_id" type="uuid"/>
+            <column name="payload" type="jsonb"><constraints nullable="false"/></column>
+            <column name="status" type="text"><constraints nullable="false"/></column>
+            <column name="attempts" type="integer" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="next_attempt_at" type="timestamptz"><constraints nullable="false"/></column>
+            <column name="last_error" type="text"/>
+            <column name="failure_kind" type="text"/>
+            <column name="outcome" type="text"/>
+            <column name="outcome_details" type="jsonb"/>
+            <column name="outcome_at" type="timestamptz"/>
+            <column name="outcome_applied_at" type="timestamptz"/>
+            <column name="last_requeued_at" type="timestamptz"/>
+            <column name="last_reported_at" type="timestamptz"/>
+        </createTable>
+        <sql>ALTER TABLE provisioning_task ADD CONSTRAINT provisioning_task_status_check
+            CHECK (status IN ('PENDING','DONE','FAILED'))</sql>
+        <sql>CREATE UNIQUE INDEX provisioning_open_key ON provisioning_task(dedupe_key) WHERE status IN ('PENDING','FAILED')</sql>
+        <sql>CREATE INDEX provisioning_pending_lane ON provisioning_task(lane, position) WHERE status = 'PENDING'</sql>
+        <sql>CREATE INDEX provisioning_due ON provisioning_task(next_attempt_at, position) WHERE status = 'PENDING'</sql>
+        <createIndex tableName="provisioning_task" indexName="provisioning_membership">
+            <column name="membership_id"/>
+            <column name="position"/>
+        </createIndex>
+        <createTable tableName="github_delivery">
+            <column name="id" type="text"><constraints primaryKey="true" primaryKeyName="github_delivery_pkey"/></column>
+            <column name="received_at" type="timestamptz"><constraints nullable="false"/></column>
+            <column name="event" type="text"><constraints nullable="false"/></column>
+            <column name="body" type="jsonb"><constraints nullable="false"/></column>
+            <column name="processed_at" type="timestamptz"/>
+        </createTable>
+    </changeSet>
+</databaseChangeLog>

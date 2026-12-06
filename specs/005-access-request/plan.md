@@ -67,8 +67,8 @@ server/src/main/java/de/tum/cit/aet/lanyard/
 │       └── service/DecisionService.java   NEW  approve and reject, membership, tasks, audit
 └── access/internal/service/MembershipLifecycle.java   (from spec 004; developer duration rule tested here)
 
-server/src/main/resources/db/migration/
-└── V011__access_conduct.sql               NEW
+server/src/main/resources/db/changelog/changes/
+└── 011_access_conduct.xml               NEW
 
 client/src/features/
 ├── projects/ProjectsPage.tsx              MODIFY  request button and state per project
@@ -87,7 +87,7 @@ client/src/features/
 
 ### Phase A — Conduct
 
-1. Migration V011 ([data-model.md](data-model.md)).
+1. Changelog 011 ([data-model.md](data-model.md)).
 2. `ConductFetcher` (HTTPS only, 10 s timeout, 1 MB limit, redirects only to HTTPS), `ConductSanitizer`, `ConductService` (hash over the sanitized HTML), `ConductRefreshJob`.
 3. `ConductController` with `GET /api/conduct` and `GET /api/access-periods`.
 

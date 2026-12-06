@@ -7,7 +7,7 @@
 
 ---
 
-## `provisioning_task` (provisioning) — V004
+## `provisioning_task` (provisioning) — 004
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
@@ -57,7 +57,7 @@ DONE/INVITED ──watcher: failed───────▶ DONE   (outcome INVIT
 FAILED ──daily re-queue (spec 006)───▶ PENDING (attempts = 0, last_requeued_at = now)
 ```
 
-## `webhook_delivery` (provisioning) — V005
+## `webhook_delivery` (provisioning) — 005
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
@@ -69,7 +69,7 @@ FAILED ──daily re-queue (spec 006)───▶ PENDING (attempts = 0, last_r
 | `received_at` | `timestamptz` | no | deleted after 7 days |
 | `processed_at` | `timestamptz` | yes | |
 
-## `known_installation` (provisioning) — V006
+## `known_installation` (provisioning) — 006
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
@@ -80,7 +80,7 @@ FAILED ──daily re-queue (spec 006)───▶ PENDING (attempts = 0, last_r
 
 Organization Management registers a row after it verified the installation (spec 004).
 
-## `job_run` (platform) — V007
+## `job_run` (platform) — 007
 
 | Column | Type | Null | Notes |
 |---|---|---|---|

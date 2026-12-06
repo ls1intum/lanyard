@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="005_access_memberships" author="lanyard">
+        <createTable tableName="access_grant">
+            <column name="id" type="uuid"><constraints primaryKey="true" primaryKeyName="access_grant_pkey"/></column>
+            <column name="user_id" type="uuid"><constraints nullable="false"/></column>
+            <column name="project_id" type="uuid"><constraints nullable="false"/></column>
+            <column name="origin" type="text"><constraints nullable="false"/></column>
+            <column name="kind" type="text"><constraints nullable="false"/></column>
+            <column name="status" type="text"><constraints nullable="false"/></column>
+            <column name="requested_at" type="timestamptz"><constraints nullable="false"/></column>
+            <column name="decided_at" type="timestamptz"/>
+            <column name="decided_by" type="uuid"/>
+            <column name="rejection_comment" type="text"/>
+            <column name="duration" type="text"/>
+            <column name="ends_at" type="timestamptz"/>
+        </createTable>
+        <sql>ALTER TABLE access_grant
+            ADD CONSTRAINT access_grant_origin_check CHECK (origin IN ('REQUESTED','ASSIGNED')),
+            ADD CONSTRAINT access_grant_kind_check CHECK (kind IN ('NEW','RENEW')),
+            ADD CONSTRAINT access_grant_status_check CHECK (status IN ('PENDING','APPROVED','REJECTED'))</sql>
+        <sql>CREATE UNIQUE INDEX one_pending_request ON access_grant (project_id, user_id)
+            WHERE status = 'PENDING' AND origin = 'REQUESTED'</sql>
+        <createTable tableName="membership">
+            <column name="id" type="uuid"><constraints primaryKey="true" primaryKeyName="membership_pkey"/></column>
+            <column name="user_id" type="uuid"><constraints nullable="false"/></column>
+            <column name="organization_id" type="uuid"><constraints nullable="false"/></column>
+            <column name="project_id" type="uuid"><constraints nullable="false"/></column>
+            <column name="role" type="text"><constraints nullable="false"/></column>
+            <column name="status" type="text"><constraints nullable="false"/></column>
+            <column name="grant_id" type="uuid">
+                <constraints nullable="false" foreignKeyName="membership_grant_id_fkey" references="access_grant(id)"/>
+            </column>
+            <column name="starts_at" type="timestamptz"/>
+            <column name="ends_at" type="timestamptz"/>
+            <column name="ended_at" type="timestamptz"/>
+            <column name="end_reason" type="text"/>
+        </createTable>
+        <sql>ALTER TABLE membership
+            ADD CONSTRAINT membership_role_check CHECK (role IN ('DEVELOPER','MAINTAINER')),
+            ADD CONSTRAINT membership_status_check CHECK (status IN ('PROVISIONING','ACTIVE','ENDED'))</sql>
+        <sql>CREATE UNIQUE INDEX one_open_membership ON membership (project_id, user_id, role) WHERE status &lt;&gt; 'ENDED'</sql>
+        <sql>CREATE INDEX membership_organization_user ON membership (organization_id, user_id) WHERE status &lt;&gt; 'ENDED'</sql>
+        <sql>CREATE INDEX membership_expiry ON membership (ends_at, id) WHERE status &lt;&gt; 'ENDED'</sql>
+    </changeSet>
+</databaseChangeLog>

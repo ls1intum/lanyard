@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="004_organization_catalog" author="lanyard">
+        <createTable tableName="github_org">
+            <column name="id" type="uuid"><constraints primaryKey="true" primaryKeyName="github_org_pkey"/></column>
+            <column name="github_id" type="bigint">
+                <constraints nullable="false" unique="true" uniqueConstraintName="github_org_github_id_key"/>
+            </column>
+            <column name="login" type="text"><constraints nullable="false"/></column>
+            <column name="installation_id" type="bigint"/>
+            <column name="state" type="text"><constraints nullable="false"/></column>
+            <column name="last_check_at" type="timestamptz"/>
+            <column name="problem" type="text"/>
+        </createTable>
+        <sql>ALTER TABLE github_org ADD CONSTRAINT github_org_state_check
+            CHECK (state IN ('WAITING_FOR_INSTALLATION','READY','PROBLEM'))</sql>
+        <createTable tableName="project">
+            <column name="id" type="uuid"><constraints primaryKey="true" primaryKeyName="project_pkey"/></column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" foreignKeyName="project_organization_id_fkey" references="github_org(id)"/>
+            </column>
+            <column name="name" type="text"><constraints nullable="false"/></column>
+            <column name="description" type="text"><constraints nullable="false"/></column>
+            <column name="accepts_requests" type="boolean" defaultValueBoolean="true"><constraints nullable="false"/></column>
+        </createTable>
+        <sql>CREATE UNIQUE INDEX project_org_name ON project(organization_id, lower(name))</sql>
+        <createTable tableName="github_resource">
+            <column name="project_id" type="uuid">
+                <constraints primaryKey="true" primaryKeyName="github_resource_pkey"
+                        foreignKeyName="github_resource_project_id_fkey" references="project(id)"/>
+            </column>
+            <column name="parent_team_id" type="bigint"/>
+        </createTable>
+        <createTable tableName="github_team">
+            <column name="project_id" type="uuid">
+                <constraints nullable="false" foreignKeyName="github_team_project_id_fkey"
+                        references="github_resource(project_id)"/>
+            </column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" foreignKeyName="github_team_organization_id_fkey" references="github_org(id)"/>
+            </column>
+            <column name="role" type="text"><constraints nullable="false"/></column>
+            <column name="name" type="text"><constraints nullable="false"/></column>
+            <column name="slug" type="text"><constraints nullable="false"/></column>
+            <column name="github_team_id" type="bigint">
+                <constraints unique="true" uniqueConstraintName="github_team_github_team_id_key"/>
+            </column>
+        </createTable>
+        <sql>ALTER TABLE github_team ADD CONSTRAINT github_team_role_check CHECK (role IN ('DEVELOPER','MAINTAINER'))</sql>
+        <addPrimaryKey tableName="github_team" columnNames="project_id, role" constraintName="github_team_pkey"/>
+        <addUniqueConstraint tableName="github_team" columnNames="organization_id, slug"
+                constraintName="github_team_organization_id_slug_key"/>
+        <createTable tableName="github_repository">
+            <column name="project_id" type="uuid">
+                <constraints nullable="false" foreignKeyName="github_repository_project_id_fkey"
+                        references="github_resource(project_id)"/>
+            </column>
+            <column name="github_repo_id" type="bigint"><constraints nullable="false"/></column>
+            <column name="full_name" type="text"><constraints nullable="false"/></column>
+            <column name="developers_role_set" type="boolean" defaultValueBoolean="false"><constraints nullable="false"/></column>
+            <column name="maintainers_role_set" type="boolean" defaultValueBoolean="false"><constraints nullable="false"/></column>
+        </createTable>
+        <addPrimaryKey tableName="github_repository" columnNames="project_id, github_repo_id"
+                constraintName="github_repository_pkey"/>
+    </changeSet>
+</databaseChangeLog>

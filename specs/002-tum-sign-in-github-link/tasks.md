@@ -20,7 +20,7 @@
 
 ## Phase 2: Foundational — tables and shared parts
 
-- [ ] T004 Write `V001__identity_user_account.sql`, `V002__identity_linked_account.sql`, `V003__platform_audit_event.sql` in `server/src/main/resources/db/migration/`
+- [ ] T004 Write `001_identity_user_account.xml`, `002_identity_linked_account.xml`, `003_platform_audit_event.xml` in `server/src/main/resources/db/changelog/changes/`
 - [ ] T005 [P] Create `identity/internal/domain/UserAccount.java`, `LinkedAccount.java`, `AccountProvider.java` and their repositories in `identity/internal/persistence/`
 - [ ] T006 [P] Create `platform/AuditLog.java` and `platform/internal/audit/` (entity, repository, service)
 - [ ] T007 [P] Create `identity/internal/keycloak/TokenClaims.java` (configured claim names; TUM ID trimmed and lower case) with unit tests

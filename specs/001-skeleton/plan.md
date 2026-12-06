@@ -6,7 +6,7 @@
 
 ## Summary
 
-Set up the repository so that every later spec only adds features: a Spring Boot server with the seven module packages and the ArchUnit rules, Flyway, the `Clock` and the `Settings`; a React client on `@tumaet/ui-react` with the Lanyard shell; the generated API client; the Compose stacks for production and for end-to-end tests; the three CI workflows; and the agent files.
+Set up the repository so that every later spec only adds features: a Spring Boot server with the seven module packages and the ArchUnit rules, Liquibase, the `Clock` and the `Settings`; a React client on `@tumaet/ui-react` with the Lanyard shell; the generated API client; the Compose stacks for production and for end-to-end tests; the three CI workflows; and the agent files.
 
 ---
 
@@ -15,7 +15,7 @@ Set up the repository so that every later spec only adds features: a Spring Boot
 **Language/Version**: Java 25 (server), TypeScript 6.0 (client)
 
 **Primary Dependencies**:
-- Server: Spring Boot 4.1 (web, security, data JPA, validation, actuator), Flyway, springdoc-openapi, PostgreSQL driver
+- Server: Spring Boot 4.1 (web, security, data JPA, validation, actuator), Liquibase, springdoc-openapi, PostgreSQL driver
 - Client: React 19, Vite 8, React Router 8, TanStack Query 5, `@tumaet/ui-react`
 - Build: Gradle 9 with a version catalog; pnpm 12; OpenAPI Generator 7.18 with `de.tum.cit.aet:openapi-generator-react`
 
@@ -86,7 +86,7 @@ server/
     │           └── time/ClockConfig.java                                 NEW  Clock bean; MutableClock in the e2e profile
     ├── main/resources/
     │   ├── application.yaml                                              NEW  DD-38 values, configtree import
-    │   └── db/migration/                                                 NEW  empty
+    │   └── db/changelog/                                                 NEW  master changelog only
     ├── test/java/.../ArchitectureTests.java                              NEW  the five rules
     └── integrationTest/java/.../OpenApiDocumentIT.java                   NEW  writes api/openapi.json
 
@@ -130,7 +130,7 @@ docs/adr/0001-decisions-before-the-first-commit.md                        NEW
 3. `ArchitectureTests` with the five rules of PROJECT_LAYOUT.md section 2; the allowed dependencies per module as a table in the test.
 4. `ClockConfig`: a `Clock.systemUTC()` bean; in the `e2e` profile a `MutableClock` and a test-only controller `POST /test/clock` (`research.md` R3).
 5. `LanyardProperties` with `AccessSettings` and `RetentionSettings` (see [data-model.md](data-model.md)); `Settings` exposes them as records.
-6. Flyway with an empty migration folder; `ddl-auto=validate`; `open-in-view=false`; `configtree:/run/secrets/` import.
+6. Liquibase with a master changelog that includes nothing yet; `ddl-auto=validate`; `open-in-view=false`; `configtree:/run/secrets/` import.
 7. Actuator health groups for liveness and readiness.
 8. `OpenApiDocumentIT` writes `api/openapi.json`; the Gradle task `updateApi` runs it; `check` compares the file.
 

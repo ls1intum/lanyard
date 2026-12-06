@@ -21,7 +21,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import tools.jackson.databind.json.JsonMapper;
 
-@SpringBootTest(properties = { "spring.datasource.url=jdbc:h2:mem:openapi", "spring.flyway.enabled=false",
+@SpringBootTest(properties = { "spring.datasource.url=jdbc:h2:mem:openapi", "spring.liquibase.enabled=false",
         "springdoc.api-docs.enabled=true", "spring.jpa.hibernate.ddl-auto=none", "lanyard.server-start.record=false",
         "project-members-api-secret=" })
 @AutoConfigureMockMvc

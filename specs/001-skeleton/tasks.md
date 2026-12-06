@@ -27,7 +27,7 @@
 - [ ] T006 [US1] Write `server/src/test/java/de/tum/cit/aet/lanyard/ArchitectureTests.java` with the five rules and the dependency table of PROJECT_LAYOUT.md section 2
 - [ ] T007 [P] [US1] Create `platform/internal/time/ClockConfig.java` (system UTC clock; `MutableClock` and `TestClockController` in the `e2e` profile)
 - [ ] T008 [P] [US1] Create `platform/Settings.java` and `platform/internal/settings/LanyardProperties.java` with the keys and validation of [data-model.md](data-model.md)
-- [ ] T009 [US1] Write `server/src/main/resources/application.yaml` (Flyway, `ddl-auto=validate`, `open-in-view=false`, `configtree:` import, actuator health groups, the `lanyard.*` defaults)
+- [ ] T009 [US1] Write `server/src/main/resources/application.yaml` (Liquibase, `ddl-auto=validate`, `open-in-view=false`, `configtree:` import, actuator health groups, the `lanyard.*` defaults)
 - [ ] T010 [US1] Add a test that the server refuses to start without `lanyard.access.conduct-source-url`, and one that `/test/clock` does not exist outside the `e2e` profile
 
 ---

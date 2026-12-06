@@ -19,7 +19,7 @@
 
 ## Phase 2: Foundational
 
-- [ ] T003 Write `V004__provisioning_task.sql`, `V005__provisioning_webhook_delivery.sql`, `V006__provisioning_known_installation.sql`, `V007__platform_job_run.sql`
+- [ ] T003 Write `004_provisioning_task.xml`, `005_provisioning_webhook_delivery.xml`, `006_provisioning_known_installation.xml`, `007_platform_job_run.xml`
 - [ ] T004 [P] Create `platform/JobRunner.java` and `platform/internal/jobs/AdvisoryLockJobRunner.java` with `job_run` records; integration test that two runs of one job do not overlap
 - [ ] T005 [P] Create `provisioning/ProvisioningCommands.java`, `ProvisioningEvents.java`, `TaskType.java`, `TaskRequest.java` and the `TaskRequests` factories (dedupe keys and lanes of research.md R2 and R3)
 - [ ] T006 [P] Create `provisioning/internal/domain/ProvisioningTask.java`, `WebhookDelivery.java`, `KnownInstallation.java` and their repositories, including the due-task query with lanes and `SKIP LOCKED`
