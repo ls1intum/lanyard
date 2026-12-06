@@ -331,6 +331,13 @@ describe('developer requests', () => {
   });
 });
 
+/** Rows of the GitHub setup repository list that show the repository with its roles set. */
+function rowsWithRolesSet(fullName: string) {
+  return screen
+    .queryAllByRole('listitem')
+    .filter((row) => within(row).queryByText(fullName) && within(row).queryByText('Roles set'));
+}
+
 describe('project management', () => {
   it('enforces read-only review for platform admins', async () => {
     mount('/manage/projects/project/review', 'admin');
@@ -479,7 +486,7 @@ describe('project management', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Apply changes' }));
     expect(await screen.findByText('Repository changes queued.')).toBeTruthy();
     await waitFor(() => {
-      expect(screen.getAllByText(/sandbox\/docs · Roles set/)).toHaveLength(1);
+      expect(rowsWithRolesSet('sandbox/docs')).toHaveLength(1);
     });
     expect(
       transport.mock.calls.filter(([url]) => url === '/api/projects/project/resources').length,
@@ -507,7 +514,9 @@ describe('project management', () => {
     fireEvent.click(code);
     mapped = [other];
     await cache.invalidateQueries({ queryKey: ['projects'] });
-    await screen.findByText(/sandbox\/docs · Roles set/);
+    await waitFor(() => {
+      expect(rowsWithRolesSet('sandbox/docs')).toHaveLength(1);
+    });
     expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'sandbox/code' }).checked).toBe(
       false,
     );

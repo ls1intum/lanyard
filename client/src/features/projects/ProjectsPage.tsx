@@ -22,13 +22,14 @@ export default function ProjectsPage() {
 
   return (
     <Page
-      title="Projects you can request access to"
-      description="Find the AET project you work on."
+      title="Projects"
+      description="Find the AET project you work on. Each card shows whether you have access or a request in review."
     >
       <div className="filter-bar">
         <FormField label="Search projects">
           <Input
             type="search"
+            placeholder="Project, organization or description"
             value={search}
             onChange={(event) => {
               setSearch(event.currentTarget.value);
@@ -53,31 +54,42 @@ export default function ProjectsPage() {
           return (
             <li key={project.id}>
               <Card className="project-card">
-                <div className="stack project-body">
-                  <div className="split">
-                    <div>
-                      <h2>{project.name}</h2>
-                      <span className="muted">{project.organizationLogin}</span>
-                    </div>
-                    <Tag severity={project.openForRequests.open ? 'success' : 'secondary'}>
-                      {project.openForRequests.open ? 'Open' : 'Closed'}
-                    </Tag>
+                <div className="project-body">
+                  <div className="card-title">
+                    <h2>{project.name}</h2>
+                    <span className="muted">{project.organizationLogin}</span>
                   </div>
                   <p>{project.description}</p>
                   {!!project.maintainerNames.length && (
-                    <p className="muted">Maintained by {project.maintainerNames.join(', ')}</p>
+                    <p className="muted small">
+                      {project.maintainerNames.length === 1 ? 'Maintainer' : 'Maintainers'}:{' '}
+                      {project.maintainerNames.join(', ')}
+                    </p>
                   )}
-                  <div className="actions project-actions">
+                </div>
+                <div className="project-footer">
+                  {membership ? (
+                    <Tag severity={membership.status === 'ACTIVE' ? 'success' : 'info'}>
+                      {membership.status === 'ACTIVE' ? 'You have access' : 'Access in progress'}
+                    </Tag>
+                  ) : request ? (
+                    <Tag severity="info">Request in review</Tag>
+                  ) : (
+                    <Tag severity={project.openForRequests.open ? 'success' : 'secondary'}>
+                      {project.openForRequests.open ? 'Open for requests' : 'Closed for requests'}
+                    </Tag>
+                  )}
+                  <div className="actions">
                     {membership ? (
                       <Link {...buttonAttributes({ variant: 'outlined' })} to="/access">
-                        {membership.status === 'ACTIVE' ? 'Member' : 'Access in progress'}
+                        View your access
                       </Link>
                     ) : request ? (
                       <Link
                         {...buttonAttributes({ variant: 'outlined' })}
                         to={`/requests/${request.id}`}
                       >
-                        Requested
+                        View request
                       </Link>
                     ) : project.openForRequests.open ? (
                       me.data ? (
@@ -94,7 +106,12 @@ export default function ProjectsPage() {
                       )
                     ) : null}
                     {me.data?.roles.platformAdmin && (
-                      <Link to={`/manage/projects/${project.id}/settings`}>Manage project</Link>
+                      <Link
+                        {...buttonAttributes({ variant: 'text', severity: 'secondary' })}
+                        to={`/manage/projects/${project.id}/settings`}
+                      >
+                        Manage project
+                      </Link>
                     )}
                   </div>
                 </div>
