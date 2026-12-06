@@ -15,7 +15,7 @@ The application server runs the Keycloak sign-in and stores the access and refre
 **Language/Version**: Java 25, TypeScript 6.0
 
 **Primary Dependencies**:
-- Application server uses Spring Security 7 for request authorization and JWT decoding, Spring `RestClient` for token exchanges, and a signed CSRF token bound to the access cookie (FR-008).
+- Application server uses Spring Security 7 for request authorization and JWT decoding, Spring `RestClient` for token exchanges, and Spring Security's cookie CSRF token repository (FR-008).
 - Client: React Router 8 (route guard), TanStack Query 5 (`GET /api/me` is the session), the generated API client
 
 **Storage**: PostgreSQL 18; tables `user_account`, `linked_account`, `audit_event`
@@ -111,7 +111,7 @@ client/src/
 4. `SignedStateCookie`: HMAC-SHA256 over the JSON payload with `cookie-signing-key`; 10-minute expiry; `SameSite=Lax`; path `/login` for Keycloak, `/github` for GitHub.
 5. `KeycloakSignIn`: authorization URL with `state`, nonce and PKCE (S256); code exchange as a confidential client; ID token check (nonce); refresh; end-session URL.
 6. `LoginController`: `GET /login` sets the state cookie and redirects; `GET /login/callback` checks it, exchanges the code, calls `SignInService`, sets the token cookies, redirects to `returnTo`.
-7. `ApiSecurity` configures the stateless Spring Security filter chain and the public routes. Its cookie filter validates the signed CSRF cookie and header before authenticating writes. It passes the verified caller to Spring Security and returns `401 token_expired` for expired access tokens, including on public catalog reads. Refresh and sign-out validate CSRF and use the refresh cookie after access expires (FR-006 to FR-009).
+7. `ApiSecurity` configures the stateless Spring Security filter chain and the public routes. Spring Security's CSRF filter compares the CSRF cookie and header before writes are authenticated. The cookie filter passes the verified caller to Spring Security and returns `401 token_expired` for expired access tokens, including on public catalog reads. Refresh and sign-out validate CSRF and use the refresh cookie after access expires (FR-006 to FR-009).
 8. `SessionController`: refresh and sign-out.
 
 ### Phase C — GitHub link and picture

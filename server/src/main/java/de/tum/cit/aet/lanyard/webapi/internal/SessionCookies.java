@@ -1,22 +1,16 @@
 package de.tum.cit.aet.lanyard.webapi.internal;
 
-import java.nio.charset.StandardCharsets;
-import java.security.GeneralSecurityException;
-import java.security.MessageDigest;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.HexFormat;
 
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
-
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.stereotype.Component;
 
 import de.tum.cit.aet.lanyard.identity.Authentication;
@@ -26,11 +20,15 @@ class SessionCookies {
 
     private final Clock clock;
 
-    private final SecretKeySpec signingKey;
+    private final CookieCsrfTokenRepository csrfTokens = CookieCsrfTokenRepository.withHttpOnlyFalse();
 
-    SessionCookies(Clock clock, @Value("${cookie-signing-key:}") String secret) {
+    SessionCookies(Clock clock) {
         this.clock = clock;
-        signingKey = new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
+        // FR-008: Spring Security's cookie CSRF token, readable by the web client and echoed in a header.
+        csrfTokens.setCookieName(CSRF);
+        csrfTokens.setHeaderName(CSRF_HEADER);
+        csrfTokens.setCookiePath("/");
+        csrfTokens.setCookieCustomizer(cookie -> cookie.secure(true).sameSite("Strict").maxAge(Duration.ofHours(8)));
     }
 
     static final String ACCESS = "__Host-lanyard_at";
@@ -43,42 +41,24 @@ class SessionCookies {
 
     static final String LINK = "__Host-lanyard_gh_link";
 
-    void set(HttpServletResponse response, Authentication.Session session) {
+    static final String CSRF_HEADER = "X-CSRF-TOKEN";
+
+    void set(HttpServletRequest request, HttpServletResponse response, Authentication.Session session) {
         set(response, ACCESS, session.accessToken(), true, "Strict",
                 Duration.between(clock.instant(), session.accessExpiresAt()).plusHours(8));
         set(response, REFRESH, session.refreshToken(), true, "Strict", Duration.ofHours(8));
-        setCsrf(response, session.accessToken());
+        // A new or refreshed session gets a new CSRF token, so a token from before sign-in is never reused.
+        csrfTokens.saveToken(csrfTokens.generateToken(request), request, response);
+    }
+
+    CsrfTokenRepository csrfTokens() {
+        return csrfTokens;
     }
 
     void clear(HttpServletResponse response) {
         set(response, ACCESS, "", true, "Strict", Duration.ZERO);
         set(response, REFRESH, "", true, "Strict", Duration.ZERO);
         set(response, CSRF, "", false, "Strict", Duration.ZERO);
-    }
-
-    void setCsrf(HttpServletResponse response, String access) {
-        set(response, CSRF, csrfFor(access), false, "Strict", Duration.ofHours(8));
-    }
-
-    boolean validCsrf(String access, String csrf) {
-        return access != null && csrf != null && csrf.length() == 64 && sameToken(csrfFor(access), csrf);
-    }
-
-    static boolean sameToken(String expected, String supplied) {
-        return supplied != null && MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8),
-                supplied.getBytes(StandardCharsets.UTF_8));
-    }
-
-    private String csrfFor(String access) {
-        try {
-            Mac mac = Mac.getInstance("HmacSHA256");
-            mac.init(signingKey);
-            mac.update("lanyard/csrf:".getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(mac.doFinal(access.getBytes(StandardCharsets.UTF_8)));
-        }
-        catch (GeneralSecurityException error) {
-            throw new IllegalStateException(error);
-        }
     }
 
     static void set(HttpServletResponse response, String name, String value, boolean httpOnly, String sameSite,

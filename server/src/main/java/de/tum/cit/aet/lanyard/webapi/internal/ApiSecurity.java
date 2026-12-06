@@ -28,8 +28,11 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.authentication.preauth.PreAuthenticatedAuthenticationToken;
+import org.springframework.security.web.csrf.CsrfException;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
@@ -46,6 +49,8 @@ import de.tum.cit.aet.lanyard.platform.DomainProblem;
 class ApiSecurity {
 
     private static final PathPatternRequestMatcher.Builder PATH = PathPatternRequestMatcher.withDefaults();
+
+    private static final System.Logger LOG = System.getLogger(ApiSecurity.class.getName());
 
     /** Everything else is the web client's static build, which needs neither a session nor CSRF checks. */
     private static final RequestMatcher SERVER_ROUTES = paths(
@@ -87,16 +92,32 @@ class ApiSecurity {
         }
         RequestMatcher publicRequests = anyOf(not(SERVER_ROUTES), publicRoutes);
         RequestMatcher sessionRequests = not(anyOf(publicRequests, PROJECT_MEMBERS));
-        return http.csrf(csrf -> csrf.disable()).requestCache(cache -> cache.disable())
+        var otherDenials = new AccessDeniedHandlerImpl();
+        // FR-008: Spring Security checks the cookie token in the header of every state-changing session request.
+        // The web client reads the raw token from the cookie, so the request handler does not mask it.
+        return http
+                .csrf(csrf -> csrf.csrfTokenRepository(sessions.csrfTokens())
+                        .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
+                        .ignoringRequestMatchers(publicRequests, PROJECT_MEMBERS))
+                .requestCache(cache -> cache.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .headers(head -> head
                         .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; script-src 'self'; "
                                 + "style-src 'self'; img-src 'self' https://avatars.githubusercontent.com; "
                                 + "object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"))
                         .referrerPolicy(policy -> policy.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER)))
-                .addFilterBefore(new ApiSessionFilter(authentication, sessions, json, sessionRequests),
+                .addFilterBefore(new ApiSessionFilter(authentication, json, sessionRequests),
                         AnonymousAuthenticationFilter.class)
-                .exceptionHandling(errors -> errors.authenticationEntryPoint((request, response, error) -> {
+                .exceptionHandling(errors -> errors.accessDeniedHandler((request, response, error) -> {
+                    if (error instanceof CsrfException) {
+                        response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
+                        warn(request, "csrf");
+                        ApiErrors.write(response, json, 403, "csrf");
+                    }
+                    else {
+                        otherDenials.handle(request, response, error);
+                    }
+                }).authenticationEntryPoint((request, response, error) -> {
                     if (PROJECT_MEMBERS.matches(request)) {
                         response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
                         ApiErrors.write(response, json, 401, "invalid_project_members_token");
@@ -129,22 +150,23 @@ class ApiSecurity {
         return anyOf(Arrays.stream(patterns).map(PATH::matcher).toArray(RequestMatcher[]::new));
     }
 
+    private static void warn(HttpServletRequest request, String reason) {
+        // Log only the route pattern. Paths and query strings may contain personal data or OAuth codes.
+        Object route = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+        LOG.log(System.Logger.Level.WARNING, "Request rejected: {0}, remote={1}, route={2}", reason,
+                request.getRemoteAddr(), route == null ? "protected endpoint" : route);
+    }
+
     private static class ApiSessionFilter extends OncePerRequestFilter {
 
-        private static final System.Logger LOG = System.getLogger(ApiSessionFilter.class.getName());
-
         private final Authentication authentication;
-
-        private final SessionCookies sessions;
 
         private final JsonMapper json;
 
         private final RequestMatcher sessionRequests;
 
-        ApiSessionFilter(Authentication authentication, SessionCookies sessions, JsonMapper json,
-                RequestMatcher sessionRequests) {
+        ApiSessionFilter(Authentication authentication, JsonMapper json, RequestMatcher sessionRequests) {
             this.authentication = authentication;
-            this.sessions = sessions;
             this.json = json;
             this.sessionRequests = sessionRequests;
         }
@@ -158,16 +180,7 @@ class ApiSecurity {
         protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
                 throws IOException, ServletException {
             String access = SessionCookies.read(request, SessionCookies.ACCESS);
-            boolean safe = SAFE.matches(request);
-            String csrf = SessionCookies.read(request, SessionCookies.CSRF);
             response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
-            // FR-008: require both the signed cookie for this access token and the matching header.
-            if (!safe && (!sessions.validCsrf(access, csrf)
-                    || !SessionCookies.sameToken(csrf, request.getHeader("X-CSRF-TOKEN")))) {
-                warn(request, "csrf");
-                ApiErrors.write(response, json, 403, "csrf");
-                return;
-            }
             // FR-007 and FR-009: refresh and sign-out can use the refresh cookie after access expires.
             if (!REFRESH_OR_SIGN_OUT.matches(request)) {
                 try {
@@ -176,9 +189,6 @@ class ApiSecurity {
                     context.setAuthentication(
                             new PreAuthenticatedAuthenticationToken(caller, null, AuthorityUtils.NO_AUTHORITIES));
                     SecurityContextHolder.setContext(context);
-                    if (safe && !sessions.validCsrf(access, csrf)) {
-                        sessions.setCsrf(response, access);
-                    }
                 }
                 catch (DomainProblem error) {
                     boolean expired = "token_expired".equals(error.code());
@@ -196,13 +206,6 @@ class ApiSecurity {
             if (response.getStatus() == 403) {
                 warn(request, "forbidden");
             }
-        }
-
-        private static void warn(HttpServletRequest request, String reason) {
-            // Log only the route pattern. Paths and query strings may contain personal data or OAuth codes.
-            Object route = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
-            LOG.log(System.Logger.Level.WARNING, "Request rejected: {0}, remote={1}, route={2}", reason,
-                    request.getRemoteAddr(), route == null ? "protected endpoint" : route);
         }
     }
 }
