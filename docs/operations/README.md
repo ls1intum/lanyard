@@ -1,6 +1,6 @@
 # Operate Lanyard
 
-Run `docker compose --env-file deploy/.env -f deploy/compose.yaml up -d` on the Linux VM. Set the public HTTPS URL, Keycloak issuer/client ID, GitHub App client ID/slug, HTTPS code of conduct URL, and mail relay/sender in `deploy/.env`. See [secret files](../../deploy/secrets/README.md) and the [GitHub App registration and staging checks](../../GITHUB_APP.md).
+Run `docker compose --env-file deploy/.env -f deploy/compose.yaml up -d` on the Linux VM. Set the public HTTPS URL, Keycloak issuer/client ID, GitHub App client ID/slug, HTTPS code of conduct URL, and mail relay/sender in `deploy/.env`. See [secret files](../../deploy/secrets/README.md) and [GitHub App and organizations](../admin/github-app.md).
 
 Set the Keycloak redirect URI to `https://<host>/login/callback` and the post-logout redirect to `https://<host>/`. Include the Lanyard client in the access token audience and expose the configured TUM ID, name, email, and client roles. Set the GitHub App callback to `/github/callback`, setup URL to `/github/installed`, and webhook URL to `/webhooks/github`, all on the public host.
 

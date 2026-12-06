@@ -1,6 +1,10 @@
 # Lanyard – Design
 
-Status: draft, 2026-11-26, aligned with REQUIREMENTS.md, with the owner's decisions of 2026-11-04 and with the simplified data model of 2026-11-26 (section 13). Implements [REQUIREMENTS.md](REQUIREMENTS.md); the GitHub App has its own specification in [GITHUB_APP.md](GITHUB_APP.md); the repository, server and client structure and the build order are in [PROJECT_LAYOUT.md](PROJECT_LAYOUT.md); requirement IDs (ORG-1, PRJ-6, MEM-2, TEC-5 and so on) refer to REQUIREMENTS.md. Diagrams are Apollon models in [docs/diagrams](docs/diagrams): open the `.apollon` files with the Apollon VS Code extension (`aet-tum.apollon-extension`), edit them there, and export the SVG next to them (command *Apollon: Export Diagram as Image*, or set `apollon.autoExport` to `svg`).
+How Lanyard meets its [requirements](requirements.md): architecture, modules, API, data model, security and the design decisions `DD-1` to `DD-44`, which code comments in the repository cite. The GitHub App has its own [GitHub App design](github-app-design.md); the repository structure and build order are in [project layout](project-layout.md). Requirement IDs (ORG-1, PRJ-6, MEM-2, TEC-5 and so on) refer to the requirements page.
+
+The diagrams are Apollon models kept in the repository under [`docs/diagrams`](https://github.com/ls1intum/lanyard/tree/main/docs/diagrams). Edit the `.apollon` files with the Apollon VS Code extension (`aet-tum.apollon-extension`), export the SVG next to them (*Apollon: Export Diagram as Image*), and replace the image on this page.
+
+*History:* draft of 2026-11-26, with the owner's decisions of 2026-11-04 and the simplified data model of 2026-11-26 (section 13). Where the code and this page disagree, the code is current; the open write-backs from the specs are listed in the repository's `specs/README.md`.
 
 ## 1. Summary
 
@@ -34,12 +38,12 @@ Three ideas carry the design:
 | DD-16 | Audit events are kept for a configurable time, one year by default. A daily job deletes older ones. | Same one-year default as other personal data, and the time can be set (NFR Privacy). Older removals cannot be traced. | MEM-5, NFR Privacy |
 | DD-17 | Notification mails go through the TUM mail relay with an AET sender address. | Reuses an existing relay; the credentials are one more secret. | REQ-6, REQ-10, MEM-4 |
 | DD-18 | For project Slack channels the app only links an existing channel and manages its members. | Needs fewer Slack permissions than creating channels. | ACC-6 |
-| DD-19 | One GitHub App serves both purposes, with the settings in [GITHUB_APP.md](GITHUB_APP.md). It is owned by a new AET platform organization with at least two owners. Production and staging are separate Apps; staging is installed only in a sandbox organization. | One set of credentials. No personal ownership: a personal account can leave or be compromised, and two owners keep the App manageable. GitHub behavior is tried out before production. | ACC-2, ORG-3 |
+| DD-19 | One GitHub App serves both purposes, with the settings in [GitHub App design](github-app-design.md). It is owned by a new AET platform organization with at least two owners. Production and staging are separate Apps; staging is installed only in a sandbox organization. | One set of credentials. No personal ownership: a personal account can leave or be compromised, and two owners keep the App manageable. GitHub behavior is tried out before production. | ACC-2, ORG-3 |
 | DD-20 | Every installation token is created for one task with only the permissions and repositories that task needs. Repository administration is only in tokens for team setup and for removals. | Least privilege: a leaked token can do little. | NFR Credential hygiene |
 | DD-21 | New members are invited with `POST /orgs/{org}/invitations` (user ID, team ID), and the invitation ID is stored on the provisioning task that sent it (`ProvisioningTask.githubInvitationId`). | DD-15 needs the ID to cancel an unaccepted invitation. | MEM-1, REQ-4 |
 | DD-22 | Both project teams are created visible (closed). | Every member of an organization can see all members anyway, so a secret team would only hide which project someone is in. | PRJ-3 |
 | DD-23 | The private key is a secret file on the VM. A key vault that only signs is a later hardening step. | The VM is the only deployment; simplicity first, rotation when staff change. | NFR Credential hygiene |
-| DD-24 | The React client (React 19) uses TUM AET UI for React (`@tumaet/ui-react`, on npm, plain CSS with `--tumaet-ui-*` tokens) for components, styles and the `data-theme` dark mode, and follows the AET UI/UX guidelines. Lanyard's own stylesheet maps the library tokens to semantic tokens and overrides three of them (input border, muted text, dark header); `mockups/src/styles/app-tokens.css` records them and why. Missing parts (header and sidebar shell, access pass, period picker, timeline, project card) are Lanyard components built on the same tokens. Gaps are reported to the library. | The library is the AET house style, with the design tokens and accessible components of the Angular library `@tumaet/ui-angular`. Overrides stay few and visible, so Lanyard keeps WCAG 2.2 AA. | TEC-3, TEC-8, NFR Accessibility |
+| DD-24 | The React client (React 19) uses TUM AET UI for React (`@tumaet/ui-react`, on npm, plain CSS with `--tumaet-ui-*` tokens) for components, styles and the `data-theme` dark mode, and follows the AET UI/UX guidelines. Lanyard's own stylesheet maps the library tokens to semantic tokens and overrides three of them (input border, muted text, dark header); `client/src/styles/tokens.css` records them and why. Missing parts (header and sidebar shell, access pass, period picker, timeline, project card) are Lanyard components built on the same tokens. Gaps are reported to the library. | The library is the AET house style, with the design tokens and accessible components of the Angular library `@tumaet/ui-angular`. Overrides stay few and visible, so Lanyard keeps WCAG 2.2 AA. | TEC-3, TEC-8, NFR Accessibility |
 | DD-25 | One repository holds server, client, deployment files and documents. The server is plain Spring Boot with Spring Data JPA and Hibernate in Java, base package `de.tum.cit.aet.lanyard`. The subsystem boundaries of section 5 are checked by ArchUnit tests in the build, not by a module framework. | One team deploys both parts together. A framework for module checks adds a dependency for rules that a few tests express. | TEC-1, TEC-2, DD-1 |
 | DD-26 | The React API client is generated from the server's OpenAPI description by our own OpenAPI generator for React, a separate project modelled on `ls1intum/openapi-generator-angular22` (PROJECT_LAYOUT.md section 3, PL-1). It emits readonly models, unions for `oneOf`, a function per operation, TanStack Query hooks for reads and mutation hooks for writes. The generated client is checked in, and the build fails when it differs from a fresh generation. The first choice, `openapi-typescript` with its companion libraries, is dropped. | Generated code that reads like hand-written code, in one style, with no runtime magic. A changed API shows up as a small, readable diff in the client. The Angular generator itself does not apply to React, but its approach does. | TEC-3 |
 | DD-27 | One image, `lanyard`, contains the application server and the web client's static build; the application server serves both. A stock nginx container in front of it only terminates TLS and rate-limits. Changed on 2026-11-30. | One artifact to build, scan, version and deploy; the web client and the API can never run at different versions. nginx terminates TLS and limits rates with a few lines of configuration. | TEC-5 |
@@ -63,13 +67,13 @@ Three ideas carry the design:
 
 ## 3. System context
 
-![System context as a use case diagram](docs/diagrams/01-context.svg)
+![System context as a use case diagram](diagrams/01-context.svg)
 
 The diagram shows the four roles and the external systems. The generalization arrows say that an org admin can do everything a maintainer can, in every project of the org, and a maintainer everything a student can. The platform admin has no such arrow: they link orgs, set up projects, appoint maintainers, manage users and see everything, but decide on no request unless also appointed maintainer (ORG-7, DD-42). Org admins and platform admins both appoint maintainers; maintainers do not (DD-30). An org admin is an owner of the GitHub org (DD-31). AET Keycloak (sign-in and the platform admin role), GitHub, the code of conduct source and the mail relay are external actors, and Slack and Keycloak groups follow later. GitHub also calls the server (webhooks), so the proxy must be reachable from GitHub.
 
 ## 4. Deployment
 
-![Deployment diagram](docs/diagrams/02-deployment.svg)
+![Deployment diagram](diagrams/02-deployment.svg)
 
 - One VM runs one Docker Compose project with three containers: `proxy`, `server` (the `lanyard` image), `db`. Only the proxy publishes ports (TEC-5).
 - The proxy (stock nginx, DD-27) terminates TLS, rate-limits and forwards requests to the server, which serves the built React files and the API. It also forwards the metrics path `/actuator/prometheus`, but only to the AET monitoring host.
@@ -80,7 +84,7 @@ The diagram shows the four roles and the external systems. The generalization ar
 
 ## 5. Subsystem decomposition
 
-![Subsystem decomposition](docs/diagrams/03-subsystems.svg)
+![Subsystem decomposition](diagrams/03-subsystems.svg)
 
 The server is one deployable with seven subsystems, each a larger module with its own package and its own tables. Subsystems talk to each other only through the interfaces in the table below, which are plain Java interfaces owned by the providing subsystem. An arrow in the diagram means "depends on"; the table names the interface behind each arrow. Left out of the diagram for readability: calls from every subsystem to Platform Services (`AuditLog`, `Notifier`, `Settings`) and to Identity (`Authentication`, `UserDirectory`), the Web API's calls to `PermissionCheck` in Access Management, Enforcement's read of `OrganizationCatalog`, the event subscriptions (`IdentityEvents`, `OrganizationEvents`, `ProvisioningEvents`), and GitHub's webhook calls into Provisioning.
 
@@ -233,19 +237,19 @@ The data model implements the entities of REQUIREMENTS.md section 8. Its first d
 
 ### 7.1 The data model
 
-![Class diagram: Lanyard data model](docs/diagrams/04a-class-organizations.svg)
+![Class diagram: Lanyard data model](diagrams/04a-class-organizations.svg)
 
 ### 7.2 Provisioning, audit and notifications
 
-![Class diagram: provisioning, audit and notifications](docs/diagrams/04b-class-access.svg)
+![Class diagram: provisioning, audit and notifications](diagrams/04b-class-access.svg)
 
 ### 7.3 Enforcement, after the MVP
 
-![Class diagram: enforcement after the MVP](docs/diagrams/04c-class-enforcement.svg)
+![Class diagram: enforcement after the MVP](diagrams/04c-class-enforcement.svg)
 
 ### 7.4 Enumerations
 
-![Enumerations](docs/diagrams/04d-enumerations.svg)
+![Enumerations](diagrams/04d-enumerations.svg)
 
 The diagram holds 18 enumerations. Values marked as phase 2 or phase 3 come with those phases.
 
@@ -347,7 +351,7 @@ A rejection needs a comment. The student sees the comment, but not who decided, 
 
 ### 8.4 Extension
 
-Extensions come after the MVP (MVP.md).
+Extensions come after the MVP ([MVP](mvp.md)).
 
 1. The student asks for an extension of an `ACTIVE` developer membership with a preset or a new end date, may add a justification, and accepts the code of conduct and the guidelines again. The server checks the hashes, that the project is not archived, that no grant is open and that the new end date is within the cap (DD-6). A preset is added to the current end date. It stores a `Grant` (`REQUESTED`, `RENEW`, `PENDING`) for the membership, with the resulting end date and its `ConductAcceptance`.
 2. A maintainer approves with `pictureConfirmed` set to true, and may set another end date within the cap, or rejects with a comment. Nobody can approve an end date beyond the cap (DD-6). If the membership is still `ACTIVE`, in one transaction the grant becomes `APPROVED`, `endsAt` moves out and an `AuditEvent` is written. No GitHub call is needed, because the student is already in the team.
@@ -389,7 +393,7 @@ A direct extension (`POST /api/memberships/{id}/extend`) is an assigned `RENEW` 
 
 ### 9.1 The GitHub App
 
-[GITHUB_APP.md](GITHUB_APP.md) is the specification of the App: the registration settings, the permission and event list, how the server authenticates (App JWT, task-scoped installation tokens, student sign-in), the installation and verification steps, the webhook handling, the checks for access outside Lanyard, rate limits, key rotation, the checklist for the GitHub org owner, and a list of details to verify when registering. This section keeps only what the other parts of the design depend on.
+[GitHub App design](github-app-design.md) is the specification of the App: the registration settings, the permission and event list, how the server authenticates (App JWT, task-scoped installation tokens, student sign-in), the installation and verification steps, the webhook handling, the checks for access outside Lanyard, rate limits, key rotation, the checklist for the GitHub org owner, and a list of details to verify when registering. This section keeps only what the other parts of the design depend on.
 
 - One GitHub App for all orgs, installed per org by the GitHub org owner on all repositories (DD-13). The in-app tutorial (ORG-6), written for the org owner, walks through it.
 - An org is usable only after the installation was read with the App JWT and checked: right organization, not suspended, all repositories, all required permissions (ORG-3). The same check reads the org owners, who are the org admins (DD-31). After the MVP a new org starts in `DRY_RUN` (DD-8).
@@ -522,7 +526,7 @@ Open items. These need an answer or a check:
 - **GitHub details.** Nine small points of the GitHub App are not settled by GitHub's documentation, for example which permission the team repository call needs. They are listed in GITHUB_APP.md section 13 and are checked once, on the staging App.
 - **Keycloak.** Whether AET Keycloak can deliver the role `lanyard-admin` in the access token, and which claims hold the TUM ID, name and email (open question in REQUIREMENTS.md section 9). The client also needs an audience for the access token and a short access-token lifetime. All are set with the Keycloak administrators before slice 1.
 - **Org owners.** Whether the GitHub App may manage org owners (REQUIREMENTS.md section 9; GITHUB_APP.md section 13, item 9). Until verified on the staging App, owners are only reported.
-- **IT group.** Whether nested groups are needed, that org admins are the GitHub org owners, and the agreement to the stricter maximum without a later date for maintainers (REQUIREMENTS.md sections 9 and 12, ITG_ABSTIMMUNG.md). On GitHub a project's teams can sit under a parent team (`GitHubResource.parentTeamId`); deeper nesting is not modelled.
+- **IT group.** Whether nested groups are needed, that org admins are the GitHub org owners, and the agreement to the stricter maximum without a later date for maintainers (REQUIREMENTS.md sections 9 and 12, and the [ITG alignment](itg-alignment.md)). On GitHub a project's teams can sit under a parent team (`GitHubResource.parentTeamId`); deeper nesting is not modelled.
 - **Diagrams.** The `.apollon` files were generated with the Apollon library version that the VS Code extension release 5.4.0 is built from, and the SVGs were exported from that library. The four class diagrams were generated again on 2026-11-26 by a script in the same format. None of them has been opened in the VS Code extension itself. Opening them there is the first check.
 
 Details left for the build, none of which changes the design:
@@ -612,31 +616,31 @@ All 52 requirements of REQUIREMENTS.md section 4, then the technology constraint
 
 ## 16. User interface
 
-The screens are working mockups in [mockups](mockups/README.md): 26 pages for guests, developers, maintainers, org admins and platform admins, in light and dark mode and on a phone. They are built with React and `@tumaet/ui-react`, the library the client uses (DD-24), and follow the AET UI/UX guidelines, so the pages can become the first screens of the client. The mockup README lists every screen with its requirement IDs and the checks run on it, among them axe-core in both modes without violations.
+The screens started as working mockups: 26 pages for guests, developers, maintainers, org admins and platform admins, in light and dark mode and on a phone. They were built with React and `@tumaet/ui-react`, the library the client uses (DD-24), and follow the AET UI/UX guidelines; the web client took over their pages. The mockup source left the repository; the screen list with requirement IDs and the screenshots are on the [mockups](mockups.md) page. The mockup names below identify those screenshots.
 
 | Role | Screen | Mockup | API (section 6) |
 | --- | --- | --- | --- |
-| Everyone | Landing page, projects, about | [index](mockups/index.html), [projects](mockups/projects.html), [about](mockups/about.html) | `GET /api/organizations`, `GET /api/projects` |
-| Everyone | Overview of all screens | [overview](mockups/overview.html) | none |
-| Developer | First sign-in, account setup | [home-new](mockups/home-new.html), [setup](mockups/setup.html) | `GET /api/me`, `POST /api/me/github/link`, `PUT /api/me/picture-confirmation` |
-| Developer | Settings | [settings](mockups/settings.html) | `GET`, `PUT /api/me/email-settings` (for maintainers with the weekly digest), `POST /api/me/deletion-request` |
-| Developer | Your access | [home](mockups/home.html) | `GET /api/me/memberships`, `GET /api/me/requests`, `extension-requests`, `withdraw`, `acceptance` of a direct grant |
-| Developer | Projects, signed in | [projects-signed-in](mockups/projects-signed-in.html) | `GET /api/projects` with the user's own status |
-| Developer | Request access | [request](mockups/request.html) | `GET /api/access-periods`, `GET /api/conduct`, `POST /api/projects/{id}/requests` with the hashes (DD-10) |
-| Developer | Request status, rejected | [request-status](mockups/request-status.html), [request-rejected](mockups/request-rejected.html) | `GET /api/me/requests`, `withdraw` |
-| Maintainer | Requests | [review](mockups/review.html) | `GET /api/projects/{id}/requests` with the other memberships and the offboarding flag, `approve` within the cap, `reject` with a comment |
-| Maintainer | Members and maintainers | [members](mockups/members.html) | `GET /api/projects/{id}/memberships` (including "Waiting for acceptance"), `extend`, `revoke`, `grant-candidates` and direct grant, `GET` on `maintainers`; `POST`, `PUT`, `DELETE` on `maintainers` for org admins and platform admins (a mockup switch shows the org admin's view) |
-| Maintainer | Project settings | [project-settings](mockups/project-settings.html) | `accepts-requests`, `GET /api/projects/{id}/resources`; archive and delete for platform admins |
-| Org admin | Projects of the org | [org](mockups/org.html) | `GET /api/organizations/{id}/projects`, `GET /api/projects/{id}/maintainers`, `GET /api/organizations/{id}/admins` |
-| Platform admin | New project | [project-new](mockups/project-new.html) | `POST /api/organizations/{id}/projects`, `repositories` with `preview`, `teams/preview`, `teams/apply`, `maintainers` |
-| Org admin | Access checks | [enforcement](mockups/enforcement.html) | `enforcement`, `reconciliation-runs`, `findings`, `reconcile` (exempts only that team), `legacy-exemptions`, `cleanup-list` |
-| Org admin | Audit log | [audit](mockups/audit.html) | `GET /api/audit-events` with filters and export |
-| Org admin | Organization settings | [org-settings](mockups/org-settings.html) | `cleanup-mode`, `GET /api/access-periods` (presets read-only, set by the platform configuration); the guidelines come from the configuration (DD-9) |
-| Platform admin | Organizations, add organization | [platform-orgs](mockups/platform-orgs.html), [add-org](mockups/add-org.html) | `POST /api/organizations`, `verification`, `GET /github/installed` |
-| Platform admin | Organization admins | [org-admins](mockups/org-admins.html) | `GET /api/organizations/{id}/admins` (the owners read from GitHub) |
-| Platform admin | Platform admins | [platform-admins](mockups/platform-admins.html) | `GET /api/platform-admins` |
-| Platform admin | Users | [users](mockups/users.html) | `GET /api/users`, `offboard`, `DELETE /api/users/{id}` |
-| Platform admin | Audit log | [audit-platform](mockups/audit-platform.html) | `GET /api/audit-events` across orgs |
+| Everyone | Landing page, projects, about | `index`, `projects`, `about` | `GET /api/organizations`, `GET /api/projects` |
+| Everyone | Overview of all screens | `overview` | none |
+| Developer | First sign-in, account setup | `home-new`, `setup` | `GET /api/me`, `POST /api/me/github/link`, `PUT /api/me/picture-confirmation` |
+| Developer | Settings | `settings` | `GET`, `PUT /api/me/email-settings` (for maintainers with the weekly digest), `POST /api/me/deletion-request` |
+| Developer | Your access | `home` | `GET /api/me/memberships`, `GET /api/me/requests`, `extension-requests`, `withdraw`, `acceptance` of a direct grant |
+| Developer | Projects, signed in | `projects-signed-in` | `GET /api/projects` with the user's own status |
+| Developer | Request access | `request` | `GET /api/access-periods`, `GET /api/conduct`, `POST /api/projects/{id}/requests` with the hashes (DD-10) |
+| Developer | Request status, rejected | `request-status`, `request-rejected` | `GET /api/me/requests`, `withdraw` |
+| Maintainer | Requests | `review` | `GET /api/projects/{id}/requests` with the other memberships and the offboarding flag, `approve` within the cap, `reject` with a comment |
+| Maintainer | Members and maintainers | `members` | `GET /api/projects/{id}/memberships` (including "Waiting for acceptance"), `extend`, `revoke`, `grant-candidates` and direct grant, `GET` on `maintainers`; `POST`, `PUT`, `DELETE` on `maintainers` for org admins and platform admins (a mockup switch shows the org admin's view) |
+| Maintainer | Project settings | `project-settings` | `accepts-requests`, `GET /api/projects/{id}/resources`; archive and delete for platform admins |
+| Org admin | Projects of the org | `org` | `GET /api/organizations/{id}/projects`, `GET /api/projects/{id}/maintainers`, `GET /api/organizations/{id}/admins` |
+| Platform admin | New project | `project-new` | `POST /api/organizations/{id}/projects`, `repositories` with `preview`, `teams/preview`, `teams/apply`, `maintainers` |
+| Org admin | Access checks | `enforcement` | `enforcement`, `reconciliation-runs`, `findings`, `reconcile` (exempts only that team), `legacy-exemptions`, `cleanup-list` |
+| Org admin | Audit log | `audit` | `GET /api/audit-events` with filters and export |
+| Org admin | Organization settings | `org-settings` | `cleanup-mode`, `GET /api/access-periods` (presets read-only, set by the platform configuration); the guidelines come from the configuration (DD-9) |
+| Platform admin | Organizations, add organization | `platform-orgs`, `add-org` | `POST /api/organizations`, `verification`, `GET /github/installed` |
+| Platform admin | Organization admins | `org-admins` | `GET /api/organizations/{id}/admins` (the owners read from GitHub) |
+| Platform admin | Platform admins | `platform-admins` | `GET /api/platform-admins` |
+| Platform admin | Users | `users` | `GET /api/users`, `offboard`, `DELETE /api/users/{id}` |
+| Platform admin | Audit log | `audit-platform` | `GET /api/audit-events` across orgs |
 
 Where the mockups and this design differ:
 

@@ -1,6 +1,8 @@
 # Lanyard: project layout and build order
 
-Status: draft, 2026-11-04, aligned with REQUIREMENTS.md and with the owner's decisions of 2026-11-04 (DESIGN section 13). Turns [DESIGN.md](DESIGN.md) into a repository, a server structure, a client structure, CI, documentation and a build order. Section 8 lists the decisions: those confirmed on 2026-10-22 that still hold, and the new ones of 2026-11-04 (PL-1 to PL-11). The owner decided PL-1 and PL-7 on 2026-11-04; the others wait for the owner's review.
+The plan for the [Lanyard repository](https://github.com/ls1intum/lanyard): its folders, the server and client structure, CI, documentation and the build order of the MVP. It turns the [design](design.md) into code. The repository was built from this plan in December 2026; where they now differ, the repository and its `AGENTS.md` files are current. Section 8 lists the layout decisions `PL-1` to `PL-11`.
+
+*History:* draft of 2026-11-04, with the owner's decisions of that day. The owner decided PL-1 and PL-7; the others were accepted by building them.
 
 ## 1. Repository
 
@@ -19,18 +21,14 @@ lanyard/
 │   ├── admin/           for org admins and platform admins
 │   ├── operations/      for the people who run the VM and the GitHub App
 │   └── diagrams/        Apollon models and their SVG exports
-├── mockups/             the React mockups (26 pages), kept as the visual reference
 ├── .github/workflows/   CI: build, test, lint, publish images (TEC-7)
 ├── .claude/skills/      skills for coding agents (TEC-10)
 ├── AGENTS.md            instructions for coding agents (TEC-10); CLAUDE.md imports it
 ├── README.md            what Lanyard is, how to build and run it, links to the rest
-├── REQUIREMENTS.md      requirements
-├── DESIGN.md            design
-├── GITHUB_APP.md        GitHub App specification
-└── PROJECT_LAYOUT.md    this file
+└── specs/             spec-kit features, one folder per step
 ```
 
-The documents stay at the repository root, as they are now, so that their relative links keep working. Nothing is taken over from v2 (TEC-1). The first static mockups (`mockups-v0-static/`) are not carried over. The repository is public (`ls1intum/lanyard`), so it holds no secrets and no real personal data; the mockups use sample data.
+The requirements, the design, the GitHub App design and this layout were planned for the repository root; since December 2026 they are kept here in Outline, and the repository keeps only what belongs next to the code. Nothing is taken over from v2 (TEC-1). The first static mockups (`mockups-v0-static/`) are not carried over. The repository is public (`ls1intum/lanyard`), so it holds no secrets and no real personal data; the mockups use sample data.
 
 The OpenAPI generator for the React client lives in its own repository, `openapi-generator-react` (working name), next to `openapi-generator-angular22` (section 3).
 
@@ -154,11 +152,11 @@ client/
 | `platform-admins.html` | `/manage/platform/admins` | platform | ORG-7 |
 | `users.html` | `/manage/platform/users` | platform | ACC-7, ACC-8, NFR Privacy |
 | `audit-platform.html` | `/manage/platform/audit` | audit | MEM-5, OVW-5 |
-| `overview.html` | none | | The index of the mockups; it stays in `mockups/` |
+| `overview.html` | none | | The index of the mockups |
 
 That is 26 mockup files: 22 routes, three files that are a second state of a route, and the overview. `/installed` has no mockup yet.
 
-- **From the mockups.** The pages in `mockups/src/pages/` are React components on the library already. They move feature by feature: the sample data in `mockups/src/data.ts` and `mockups/src/components/*-data.ts` is replaced by API queries, `shell.tsx` becomes `layout/`, the shared parts in `mockups/src/components/` become `components/` or stay with their feature, and `styles/app-tokens.css`, `shell.css` and the page stylesheets carry over. The static build of the mockups (`build.mjs`, server rendering and hydration) is replaced by Vite.
+- **From the mockups.** The mockups have since left the repository (their screenshots are on the [mockups](mockups.md) page). The pages in `mockups/src/pages/` are React components on the library already. They move feature by feature: the sample data in `mockups/src/data.ts` and `mockups/src/components/*-data.ts` is replaced by API queries, `shell.tsx` becomes `layout/`, the shared parts in `mockups/src/components/` become `components/` or stay with their feature, and `styles/app-tokens.css`, `shell.css` and the page stylesheets carry over. The static build of the mockups (`build.mjs`, server rendering and hydration) is replaced by Vite.
 - **Routing.** React Router 8 in data mode (`createBrowserRouter`), one lazy-loaded route module per feature. No framework mode and no server rendering (PL-2). Route guards read the roles and permissions from `GET /api/me`; a page that needs a sign-in sends the browser to `/login?returnTo=<path>` (DESIGN section 8).
 - **Data fetching.** TanStack Query 5 for every server read and change: caching, loading and error states, and fresh data after a change (PL-3). There is no other global state; the session is the query of `GET /api/me`.
 - **API client.** Generated from `api/openapi.json` by our own OpenAPI generator for React (PL-1, described below) into `src/api/generated/`, which is checked in and never edited by hand. Features import the generated query hooks for reads and mutation hooks for writes and the generated models; there is no hand-written API layer per feature. The generated code calls one small hand-written function, `src/api/fetcher.ts`: it adds the CSRF header to every call that changes state and, after a `401` with the code `token_expired`, calls `POST /api/session/refresh` once and repeats the call (DESIGN section 8). `pnpm generate:api` regenerates the folder; CI fails when it differs from a fresh generation, so a changed API shows up as a diff in the client. Regenerating needs Java, which the repository has for the server anyway; other client work does not.
@@ -168,7 +166,7 @@ That is 26 mockup files: 22 routes, three files that are a second state of a rou
 - **Dark mode.** `data-theme="dark"` on `<html>`, remembered per browser, default from `prefers-color-scheme`, set by a small inline script before the first paint, as in the mockups.
 - **Accessibility.** Every screen meets WCAG 2.2 AA in light and dark mode, works with the keyboard alone and on a phone (NFR Accessibility). Where the library's tokens fall short, `styles/app-tokens.css` overrides them; today that is the input border, the muted text colour and the dark header, with the reason next to each value. Each deviation is recorded in an ADR and reported to the library (TEC-8).
 - **Presets.** The presets and the maximum are global configuration only (NFR Configuration, DESIGN DD-38). The organization settings page reads them from `GET /api/access-periods` and shows them read-only, with a note that the platform configuration sets them; org admins cannot change them (PL-7).
-- **Icons.** `<Icon name="…">` with the SVG files of `mockups/assets/icons`. Their paths are Font Awesome Free solid icons, like the library's own icons. Font Awesome Free licenses its icons under CC BY 4.0, which needs an attribution, for example on the About page.
+- **Icons.** `<Icon name="…">` with the SVG files in `client/src/icons/`, taken from the mockups. Their paths are Font Awesome Free solid icons, like the library's own icons. Font Awesome Free licenses its icons under CC BY 4.0, which needs an attribution, for example on the About page.
 - **No server-side rendering.** The client is a static build that the application server serves from its JAR.
 
 **Tooling.** pnpm 12 with a lockfile and the same pnpm settings as the library repository. Node.js 26, the current LTS, in `.nvmrc` and `engines`. TypeScript 6.0 with `strict` and `noUncheckedIndexedAccess`. ESLint 9 with typescript-eslint `strictTypeChecked` and `stylisticTypeChecked`, the React and React hooks rules, `jsx-a11y` strict, import cycle checks, and the Vitest, Testing Library and TanStack Query rules, taken from the library's `eslint.config.js`; warnings fail the build. stylelint with `stylelint-config-standard`, `stylelint-config-clean-order` and `stylelint-declaration-strict-value`, taken from the library's `stylelint.config.mjs`: colours only from tokens, no hex values outside `styles/app-tokens.css`, no `!important`. Lanyard's own class names (prefixed with the page or component name, as in `mockups/AGENTS.md`) and its `--color-*` and `--space-*` tokens replace the library's `tumaet-ui-` name patterns. Prettier formats. TypeScript 7 and ESLint 10 are out, but typescript-eslint supports TypeScript only below 6.1, and the React and `jsx-a11y` plugins support ESLint only up to 9; the library pins the same versions. Commands: `pnpm dev`, `pnpm build`, `pnpm test`, `pnpm test:e2e`, `pnpm lint`, `pnpm lint:css`, `pnpm typecheck`, `pnpm format:check`, `pnpm generate:api`. The generated folder is formatted by Prettier like the rest and must pass the same lint and type checks.

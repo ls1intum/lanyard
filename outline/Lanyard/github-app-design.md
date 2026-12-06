@@ -1,6 +1,8 @@
 # Lanyard – GitHub App
 
-Status: draft, 2026-11-26, aligned with REQUIREMENTS.md, with the owner's decisions of 2026-11-04 and with the simplified data model of 2026-11-26 (DESIGN section 13). This is the specification of the one GitHub App that Lanyard uses: how to register it, what it may do, how the server authenticates, and how installations, webhooks and checks work. It refines the GitHub part of [DESIGN.md](DESIGN.md) (section 9). Requirement IDs refer to [REQUIREMENTS.md](REQUIREMENTS.md).
+The design record of the one GitHub App that Lanyard uses: the decisions `GA-1` to `GA-16`, the permissions and why, how the server authenticates, how installations, webhooks and access checks are meant to work, and the points to verify on the staging App. It refines the GitHub part of the [design](design.md) (section 9); requirement IDs refer to the [requirements](requirements.md). How to register, install and run the App is in the public admin guide, [GitHub App and organizations](https://docs.lanyard.aet.cit.tum.de/admin/github-app).
+
+*History:* draft of 2026-11-26, with the owner's decisions of 2026-11-04 and 2026-11-26. Parts of it, such as the access checks of section 8, are not built yet.
 
 Facts about GitHub come from GitHub's documentation, read on 2026-10-21 and checked again on 2026-11-04 (sources at the end). Things the documentation does not settle are marked **unverified** and collected in section 13. They need a quick check when the App is registered in the staging org.
 

@@ -1,30 +1,12 @@
 # Lanyard UI mockups
 
-Clickable mockups of every Lanyard screen, with sample data. They are **built with the real React component library** [`@tumaet/ui-react`](https://github.com/ls1intum/tum-aet-ui-react) (the React version of TUM AET UI), so what you see is what the client will look like, and the pages can become the first screens of the client. They follow the [AET UI/UX guidelines](https://github.com/ls1intum/ui-ux-guidelines). Requirement IDs refer to [REQUIREMENTS.md](../REQUIREMENTS.md) (state 2026-11-27, after the proposed compromise with the IT group, which has not confirmed it yet).
+Clickable mockups of every Lanyard screen, with sample data, made before the web client existed. They were built with the React component library [`@tumaet/ui-react`](https://github.com/ls1intum/tum-aet-ui-react) and follow the [AET UI/UX guidelines](https://github.com/ls1intum/ui-ux-guidelines). The web client took over their shell, tokens, icons and pages, so the mockup source code was removed from the repository; this page keeps the screen list and the screenshots as the visual record. Requirement IDs refer to the [requirements](requirements.md) (state 2026-11-27, after the proposed compromise with the IT group). Everything is sample data, and the date is fixed to **21 October 2026**.
 
-## Open the mockups
-
-- Open `overview.html` in a browser. It lists every screen by role. The files work straight from disk.
-- The moon icon in the header switches between light and dark mode; `?theme=dark` in the address does the same. `add-org.html` and the other wizards accept `?step=2`.
-- Dialogs, menus, selects, tabs, the date picker and the wizards work; nothing is saved.
-- Resize the window to see the phone layout: below 52 rem the sidebar becomes a drawer behind the burger button.
-- Everything is sample data. The date in the mockups is fixed to **21 October 2026** so the screenshots are repeatable.
-
-## Build
-
-```sh
-pnpm install          # installs @tumaet/ui-react from npm
-node build.mjs        # writes <page>.html and assets/
-pnpm exec tsc         # type check
-```
-
-If `node build.mjs` stops with an esbuild error about the wrong platform, the binary in `node_modules` is gone: this folder sits in the iCloud-synced Documents folder, which can drop native binaries. Run `pnpm install` again, or build from a copy outside iCloud.
-
-Pages are React components in `src/pages/`, server-rendered to static HTML and hydrated by `assets/app.js` (a classic script, so it works from `file://`). How to add or change a page, the sample data and the checks to run are in [AGENTS.md](AGENTS.md). The first version of the mockups (static HTML from a Python script) is kept in `../mockups-v0-static/`; delete it when you no longer need it.
+The mockup source is in the repository history: [wiki/context/mockups at eefc9ef](https://github.com/ls1intum/lanyard/tree/eefc9ef/wiki/context/mockups).
 
 ## Screens
 
-The screens follow the roles of the data model of 2026-11-26 (DESIGN.md section 7), updated on 2026-11-27. Developers request access. Maintainers decide on requests and see the maintainers of their project read only. Organization admins are the owners of the GitHub organization, read from GitHub, with no end date; they are maintainers of every project and appoint its maintainers. Platform admins link organizations, create and set up projects and appoint maintainers. The AET guidelines are one set for all projects, and a rejection needs a comment. The period presets in the request are the version after the MVP; the MVP has no choice (DESIGN.md DD-6).
+The screens follow the roles of the data model of 2026-11-26 ([design](design.md) section 7), updated on 2026-11-27. Developers request access. Maintainers decide on requests and see the maintainers of their project read only. Organization admins are the owners of the GitHub organization, read from GitHub, with no end date; they are maintainers of every project and appoint its maintainers. Platform admins link organizations, create and set up projects and appoint maintainers. The AET guidelines are one set for all projects, and a rejection needs a comment. The period presets in the request are the version after the MVP; the MVP has no choice (DESIGN.md DD-6).
 
 | Role | Screen | File | What it shows |
 | --- | --- | --- | --- |
@@ -54,8 +36,218 @@ The screens follow the roles of the data model of 2026-11-26 (DESIGN.md section 
 | Platform admin | Users | `users.html` | Offboard and delete a user, idle accounts (ACC-7, ACC-8, DD-28, ACC-3, OVW-1) |
 | Platform admin | Audit log | `audit-platform.html` | The audit log across organizations |
 
-`screenshots/` has a PNG of every screen in light mode (`<page>.png`), dark mode (`<page>-dark.png`) and on a phone (`<page>-phone.png`).
+The screenshots below show every screen in light mode, dark mode and on a phone.
 
 ## Checked
 
 Every page was loaded in Chromium in light and dark mode at 1200 and 390 px width: no console errors, no horizontal scrolling, one `h1`, no dead links, and no axe-core violations (including colour contrast). Keyboard operation beyond what the library provides, screen readers and real phones were not tested. After the role update of 2026-11-27 every page was loaded again in headless Chrome in light and dark mode at 1200 and 390 px width, with no console errors or hydration warnings and no horizontal scrolling, and the screenshots were taken again; axe-core was not run again.
+
+## Screenshots
+
+### index
+
+![index, light](mockups/screenshots/index.png)
+
+![index, dark](mockups/screenshots/index-dark.png)
+
+![index, phone](mockups/screenshots/index-phone.png)
+
+### projects
+
+![projects, light](mockups/screenshots/projects.png)
+
+![projects, dark](mockups/screenshots/projects-dark.png)
+
+![projects, phone](mockups/screenshots/projects-phone.png)
+
+### about
+
+![about, light](mockups/screenshots/about.png)
+
+![about, dark](mockups/screenshots/about-dark.png)
+
+![about, phone](mockups/screenshots/about-phone.png)
+
+### overview
+
+![overview, light](mockups/screenshots/overview.png)
+
+![overview, dark](mockups/screenshots/overview-dark.png)
+
+![overview, phone](mockups/screenshots/overview-phone.png)
+
+### home-new
+
+![home-new, light](mockups/screenshots/home-new.png)
+
+![home-new, dark](mockups/screenshots/home-new-dark.png)
+
+![home-new, phone](mockups/screenshots/home-new-phone.png)
+
+### setup
+
+![setup, light](mockups/screenshots/setup.png)
+
+![setup, dark](mockups/screenshots/setup-dark.png)
+
+![setup, phone](mockups/screenshots/setup-phone.png)
+
+### settings
+
+![settings, light](mockups/screenshots/settings.png)
+
+![settings, dark](mockups/screenshots/settings-dark.png)
+
+![settings, phone](mockups/screenshots/settings-phone.png)
+
+### home
+
+![home, light](mockups/screenshots/home.png)
+
+![home, dark](mockups/screenshots/home-dark.png)
+
+![home, phone](mockups/screenshots/home-phone.png)
+
+### projects-signed-in
+
+![projects-signed-in, light](mockups/screenshots/projects-signed-in.png)
+
+![projects-signed-in, dark](mockups/screenshots/projects-signed-in-dark.png)
+
+![projects-signed-in, phone](mockups/screenshots/projects-signed-in-phone.png)
+
+### request
+
+![request, light](mockups/screenshots/request.png)
+
+![request, dark](mockups/screenshots/request-dark.png)
+
+![request, phone](mockups/screenshots/request-phone.png)
+
+### request-status
+
+![request-status, light](mockups/screenshots/request-status.png)
+
+![request-status, dark](mockups/screenshots/request-status-dark.png)
+
+![request-status, phone](mockups/screenshots/request-status-phone.png)
+
+### request-rejected
+
+![request-rejected, light](mockups/screenshots/request-rejected.png)
+
+![request-rejected, dark](mockups/screenshots/request-rejected-dark.png)
+
+![request-rejected, phone](mockups/screenshots/request-rejected-phone.png)
+
+### review
+
+![review, light](mockups/screenshots/review.png)
+
+![review, dark](mockups/screenshots/review-dark.png)
+
+![review, phone](mockups/screenshots/review-phone.png)
+
+### members
+
+![members, light](mockups/screenshots/members.png)
+
+![members, dark](mockups/screenshots/members-dark.png)
+
+![members, phone](mockups/screenshots/members-phone.png)
+
+### project-settings
+
+![project-settings, light](mockups/screenshots/project-settings.png)
+
+![project-settings, dark](mockups/screenshots/project-settings-dark.png)
+
+![project-settings, phone](mockups/screenshots/project-settings-phone.png)
+
+### org
+
+![org, light](mockups/screenshots/org.png)
+
+![org, dark](mockups/screenshots/org-dark.png)
+
+![org, phone](mockups/screenshots/org-phone.png)
+
+### enforcement
+
+![enforcement, light](mockups/screenshots/enforcement.png)
+
+![enforcement, dark](mockups/screenshots/enforcement-dark.png)
+
+![enforcement, phone](mockups/screenshots/enforcement-phone.png)
+
+### audit
+
+![audit, light](mockups/screenshots/audit.png)
+
+![audit, dark](mockups/screenshots/audit-dark.png)
+
+![audit, phone](mockups/screenshots/audit-phone.png)
+
+### org-settings
+
+![org-settings, light](mockups/screenshots/org-settings.png)
+
+![org-settings, dark](mockups/screenshots/org-settings-dark.png)
+
+![org-settings, phone](mockups/screenshots/org-settings-phone.png)
+
+### platform-orgs
+
+![platform-orgs, light](mockups/screenshots/platform-orgs.png)
+
+![platform-orgs, dark](mockups/screenshots/platform-orgs-dark.png)
+
+![platform-orgs, phone](mockups/screenshots/platform-orgs-phone.png)
+
+### add-org
+
+![add-org, light](mockups/screenshots/add-org.png)
+
+![add-org, dark](mockups/screenshots/add-org-dark.png)
+
+![add-org, phone](mockups/screenshots/add-org-phone.png)
+
+### project-new
+
+![project-new, light](mockups/screenshots/project-new.png)
+
+![project-new, dark](mockups/screenshots/project-new-dark.png)
+
+![project-new, phone](mockups/screenshots/project-new-phone.png)
+
+### org-admins
+
+![org-admins, light](mockups/screenshots/org-admins.png)
+
+![org-admins, dark](mockups/screenshots/org-admins-dark.png)
+
+![org-admins, phone](mockups/screenshots/org-admins-phone.png)
+
+### platform-admins
+
+![platform-admins, light](mockups/screenshots/platform-admins.png)
+
+![platform-admins, dark](mockups/screenshots/platform-admins-dark.png)
+
+![platform-admins, phone](mockups/screenshots/platform-admins-phone.png)
+
+### users
+
+![users, light](mockups/screenshots/users.png)
+
+![users, dark](mockups/screenshots/users-dark.png)
+
+![users, phone](mockups/screenshots/users-phone.png)
+
+### audit-platform
+
+![audit-platform, light](mockups/screenshots/audit-platform.png)
+
+![audit-platform, dark](mockups/screenshots/audit-platform-dark.png)
+
+![audit-platform, phone](mockups/screenshots/audit-platform-phone.png)

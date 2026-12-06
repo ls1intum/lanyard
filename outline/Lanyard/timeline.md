@@ -1,6 +1,6 @@
 # Lanyard: MVP timeline
 
-Status: draft, 2026-11-09, adjusted on 2026-11-26 to the simplified data model (no choice of period in the MVP). Plans the first iteration of [MVP.md](MVP.md) (core steps C0 to C4 of [PROJECT_LAYOUT.md](PROJECT_LAYOUT.md), section 6) up to the switch-over around the holidays (24.12.2026 to 06.01.2027).
+Status: draft, 2026-11-09, adjusted on 2026-11-26 to the simplified data model (no choice of period in the MVP). Plans the first iteration of [MVP](mvp.md) (core steps C0 to C4 of [project layout](project-layout.md), section 6) up to the switch-over around the holidays (24.12.2026 to 06.01.2027).
 
 ## Assumptions
 

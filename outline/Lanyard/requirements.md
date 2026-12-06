@@ -1,6 +1,8 @@
 # Lanyard – Requirements
 
-Status: draft, 2026-11-26. Merges the requirements of 2026-10-22 with the design of the IT group (ITG document of 2026-10-28, see section 12), applies the owner's decisions of 2026-11-04 on the open design points and the simplified data model of 2026-11-26 (section 9). Items marked *proposed* go beyond the original notes and the review answers.
+What Lanyard has to do and why. Every requirement has a stable ID (`ACC-…`, `ORG-…`, `PRJ-…`, `REQ-…`, `MEM-…`, `COC-…`, `TEC-…`, and the named NFRs); the [design](design.md), the specs in the repository and comments in the code cite these IDs, so keep them when you edit this page and never reuse a retired one. The [MVP](mvp.md) built the core version of section 10 in December 2026; everything else is still open.
+
+*History:* draft of 2026-11-26. It merges the requirements of 2026-10-22 with the IT group's design of 2026-10-28 (section 12), the owner's decisions of 2026-11-04 and the simplified data model of 2026-11-26 (section 9). Items marked *proposed* go beyond the original notes and the review answers.
 
 ## 1. Background and purpose
 
@@ -366,7 +368,7 @@ Field lists are a first cut, not a schema; DESIGN.md section 7 has the class dia
 ### Open questions
 
 - The address of the public AET page with the code of conduct (COC-2). The owner provides it; it is needed before the request flow goes live, because without a stored copy requests are blocked.
-- Questions to the ITG (ITG_ABSTIMMUNG.md): Are organization and project enough, or are nested groups needed (not built; see section 12)? Is it acceptable that the org admins are the GitHub org owners, managed on GitHub? Does the ITG accept that nobody can approve access beyond 12 months, which is stricter than its draft (section 12)?
+- Questions to the ITG ([ITG alignment](itg-alignment.md)): Are organization and project enough, or are nested groups needed (not built; see section 12)? Is it acceptable that the org admins are the GitHub org owners, managed on GitHub? Does the ITG accept that nobody can approve access beyond 12 months, which is stricter than its draft (section 12)?
 - Can the AET Keycloak provide the role `lanyard-admin` in the access token, and which claim holds the TUM ID, name and email?
 - Can the GitHub App change org owners (GITHUB_APP.md section 13, item 9)? GitHub's documentation lists the calls for Apps but says that only owners may change roles. Lanyard does not change owners either way; the answer matters for the security assessment of the App key.
 
@@ -512,4 +514,4 @@ The IT group (ITG) wrote a requirements and architecture document on 2026-10-28 
 
 Lanyard adds to the ITG design (the ITG document has no counterpart): the code of conduct and guidelines (COC), also before a direct grant starts, the picture check (ACC-4), GitHub repo roles and team mapping (PRJ-2 to PRJ-4), the handling of pending GitHub invitations, the dry-run mode and legacy exemptions (PRJ-6, LEG-1), the cap on extensions, archiving a project (PRJ-9), the weekly digest for maintainers (MEM-4), and the deletion of idle accounts.
 
-**Stricter than the ITG draft.** The ITG lets a maintainer set a longer duration than the presets allow (AN-06) and grant unlimited access (AN-11), and it does not cap extensions. Lanyard allows none of this: nobody, not a maintainer and not a platform admin, can approve an end date more than 12 months after the day of the request or of the extension request (REQ-2, REQ-3, MEM-3). Longer access needs an extension. This also changes the earlier version of the one-page summary for the ITG (ITG_ABSTIMMUNG.md), which still allowed a later date with an audit entry. The ITG has to accept this deviation; ITG_ABSTIMMUNG.md now asks for it.
+**Stricter than the ITG draft.** The ITG lets a maintainer set a longer duration than the presets allow (AN-06) and grant unlimited access (AN-11), and it does not cap extensions. Lanyard allows none of this: nobody, not a maintainer and not a platform admin, can approve an end date more than 12 months after the day of the request or of the extension request (REQ-2, REQ-3, MEM-3). Longer access needs an extension. This also changes the earlier version of the one-page summary for the ITG ([ITG alignment](itg-alignment.md)), which still allowed a later date with an audit entry. The ITG has to accept this deviation; the ITG alignment now asks for it.
