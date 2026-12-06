@@ -101,6 +101,18 @@ export const appRoutes: RouteObject[] = [
         }),
       },
       {
+        path: 'legal-notice',
+        lazy: async () => ({
+          Component: (await import('./features/legal/LegalPages')).LegalNoticePage,
+        }),
+      },
+      {
+        path: 'privacy',
+        lazy: async () => ({
+          Component: (await import('./features/legal/LegalPages')).PrivacyPolicyPage,
+        }),
+      },
+      {
         path: '*',
         lazy: async () => ({
           Component: (await import('./features/landing/LandingPage')).NotFoundPage,

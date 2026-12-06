@@ -237,10 +237,22 @@ describe('project and account navigation', () => {
   it.each([
     ['/about', 'About Lanyard'],
     ['/installed', 'Installation received'],
+    ['/legal-notice', 'Legal notice'],
+    ['/privacy', 'Privacy policy'],
     ['/unknown', 'Page not found'],
   ])('renders %s', async (path, title) => {
     mount(path, 'guest');
     expect(await screen.findByRole('heading', { name: title })).toBeTruthy();
+  });
+
+  it('links the legal notice and privacy policy from the footer without signing in (#25)', async () => {
+    mount('/', 'guest');
+    const footer = within(await screen.findByRole('navigation', { name: 'Footer' }));
+    expect(footer.getByRole('link', { name: 'Legal notice' }).getAttribute('href')).toBe(
+      '/legal-notice',
+    );
+    fireEvent.click(footer.getByRole('link', { name: 'Privacy policy' }));
+    expect(await screen.findByRole('heading', { name: 'Privacy policy' })).toBeTruthy();
   });
 
   it('shows an incomplete setup and callback errors', async () => {

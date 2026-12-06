@@ -191,6 +191,8 @@ export function AppShell() {
           </span>
           <nav aria-label="Footer">
             <Link to="/about">About</Link>
+            <Link to="/legal-notice">Legal notice</Link>
+            <Link to="/privacy">Privacy policy</Link>
             <a href="https://github.com/ls1intum/lanyard/issues">Report a bug</a>
           </nav>
         </div>
