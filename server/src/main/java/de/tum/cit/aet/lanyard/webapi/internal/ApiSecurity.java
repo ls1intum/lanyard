@@ -31,6 +31,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.authentication.preauth.PreAuthenticatedAuthenticationToken;
+import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
@@ -98,8 +99,14 @@ class ApiSecurity {
         return http
                 .csrf(csrf -> csrf.csrfTokenRepository(sessions.csrfTokens())
                         .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
+                        // The cookie filter authenticates every request, which Spring's session management would treat
+                        // as a new sign-in and delete the token. SessionCookies renews it at sign-in and refresh
+                        // instead.
+                        .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy())
                         .ignoringRequestMatchers(publicRequests, PROJECT_MEMBERS))
                 .requestCache(cache -> cache.disable())
+                // Sign-out is DELETE /api/session; Spring's default POST /logout would also delete the CSRF cookie.
+                .logout(logout -> logout.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .headers(head -> head
                         .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; script-src 'self'; "

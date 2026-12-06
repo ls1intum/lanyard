@@ -102,7 +102,13 @@ class IdentityIntegrationTest extends ServerIntegration {
         mvc.perform(put("/api/me/picture-confirmation").cookie(person.cookie(), csrf).header("X-CSRF-TOKEN", "wrong"))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("csrf"));
         mvc.perform(signed(put("/api/me/picture-confirmation"), person.cookie(), csrf)).andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("github_not_linked"));
+                .andExpect(jsonPath("$.code").value("github_not_linked"))
+                .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE));
+        // Signed-in reads keep the token; only sign-in, refresh and sign-out change it.
+        mvc.perform(get("/api/me").cookie(person.cookie(), csrf)).andExpect(status().isOk())
+                .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE));
+        mvc.perform(post("/logout").cookie(person.cookie(), csrf))
+                .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE));
     }
 
     @Test
