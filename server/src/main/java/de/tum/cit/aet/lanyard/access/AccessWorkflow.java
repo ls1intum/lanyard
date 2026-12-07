@@ -66,7 +66,7 @@ public interface AccessWorkflow {
     record Conduct(ConductText conduct, ConductText guidelines) {
     }
 
-    record AccessPeriods(List<String> presets, String maximum) {
+    record AccessPeriods(List<String> presets, String maximum, List<String> reminderOffsets) {
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)

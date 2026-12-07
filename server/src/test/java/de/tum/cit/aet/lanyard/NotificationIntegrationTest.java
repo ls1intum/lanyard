@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -45,6 +46,20 @@ class NotificationIntegrationTest extends PhaseTwoIntegration {
         String body = sql.sql("SELECT body FROM mail_outbox WHERE recipient_email = 'student@example.test'")
                 .query(String.class).single();
         assertThat(body).contains("Wrong project").doesNotContain("maintainer").contains("http");
+    }
+
+    @Test
+    void nullBodiesAreInvalidInput() throws Exception {
+        UUID request = request(student, project);
+        for (var call : List.of(post("/api/requests/{id}/approve", request), post("/api/requests/{id}/reject", request),
+                put("/api/me/email-settings"))) {
+            mvc.perform(signed(call.contentType("application/json").content("null"), maintainer))
+                    .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("invalid_input"));
+        }
+        mvc.perform(
+                signed(put("/api/me/email-settings").contentType("application/json").content("{\"NEW_REQUEST\":null}"),
+                        maintainer))
+                .andExpect(status().isUnprocessableContent());
     }
 
     @Test

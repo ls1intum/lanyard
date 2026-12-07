@@ -1,6 +1,8 @@
 package de.tum.cit.aet.lanyard;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -9,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,10 +21,15 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import tools.jackson.databind.JsonNode;
 
 import de.tum.cit.aet.lanyard.enforcement.internal.EnforcementTestDriver;
+import de.tum.cit.aet.lanyard.platform.Notifier;
+import de.tum.cit.aet.lanyard.platform.SqlTime;
+import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands;
+import de.tum.cit.aet.lanyard.provisioning.TaskRequests;
 
 /** Spec 010: dry runs, the switch to enforcing, what an enforcing run removes, and exemptions. */
 class EnforcementIntegrationTest extends ServerIntegration {
@@ -154,12 +162,39 @@ class EnforcementIntegrationTest extends ServerIntegration {
         assertThat(UPSTREAM.repoTeams.get("sandbox/second")).isEmpty();
         assertThat(UPSTREAM.joinedTeams).doesNotContain("alpha-developers/memberships/github-33");
         assertThat(UPSTREAM.owners).contains("github-5");
+        // SC-005: the child team that GitHub deletes with its parent is audited as well.
         assertThat(sql.sql("SELECT count(*) FROM audit_event WHERE action = 'TEAM_DELETED' AND details LIKE 'run=%'")
-                .query(Long.class).single()).isEqualTo(1);
+                .query(Long.class).single()).isEqualTo(2);
         // SC-002: afterwards, a dry run reports nothing but owners, exemptions and members without a project.
         var after = findings(uuid(start(true, owner, 202), "id"), owner);
         assertThat(after).allMatch(finding -> !finding.path("action").asString().equals("REPORTED")
                 || finding.path("plannedAction").asString().equals("NONE"));
+    }
+
+    @Test
+    void everyMissingMemberOfOneTeamIsAddedBackEachTimeFr007Fr009() throws Exception {
+        var second = person("second", 8, false, true);
+        UPSTREAM.activeUsers.add("github-8");
+        access.appoint(project, second.tumId(), LocalDate.parse("2027-03-10"), admin.caller());
+        processWork();
+        assertThat(UPSTREAM.joinedTeams).contains("alpha-maintainers/memberships/github-7",
+                "alpha-maintainers/memberships/github-8");
+        start(true, owner, 202);
+        mode("ENFORCING", false, owner, 200);
+        UPSTREAM.joinedTeams.remove("alpha-maintainers/memberships/github-7");
+        UPSTREAM.joinedTeams.remove("alpha-maintainers/memberships/github-8");
+        var findings = findings(uuid(start(false, owner, 202), "id"), owner);
+        assertThat(findings).filteredOn(finding -> finding.path("plannedAction").asString().equals("ADD_MEMBER"))
+                .extracting(finding -> finding.path("subjectName").asString())
+                .containsExactlyInAnyOrder("github-7", "github-8");
+        processWork();
+        assertThat(UPSTREAM.joinedTeams).contains("alpha-maintainers/memberships/github-7",
+                "alpha-maintainers/memberships/github-8");
+        // The same person drifts again after the first correction was done.
+        UPSTREAM.joinedTeams.remove("alpha-maintainers/memberships/github-8");
+        start(false, owner, 202);
+        processWork();
+        assertThat(UPSTREAM.joinedTeams).contains("alpha-maintainers/memberships/github-8");
     }
 
     @Test
@@ -205,6 +240,36 @@ class EnforcementIntegrationTest extends ServerIntegration {
                 .allMatch(finding -> finding.path("action").asString().equals("EXEMPTED"));
         assertThat(sql.sql("SELECT count(*) FROM audit_event WHERE action IN ('EXEMPTION_ADDED', 'EXEMPTION_CHANGED', "
                 + "'EXEMPTION_ENDED', 'RESOURCE_CHECK_CHANGED')").query(Long.class).single()).isEqualTo(4);
+    }
+
+    @Test
+    void anEndedExemptionMakesRoomForANewOneUs5() throws Exception {
+        exemption("USER", 34, "github-34", 201);
+        exemption("USER", 34, "github-34", 409);
+        // US5.3: after its last day the exemption counts as ended, so it no longer blocks a new one.
+        time(Instant.parse("2027-04-02T10:00:00Z"));
+        catalog.readOwners(org);
+        response(signed(body(post("/api/organizations/{id}/legacy-exemptions", org),
+                exemptionBody("USER", 34, "github-34", "2027-06-30")), owner), 201);
+        assertThat(
+                sql.sql("SELECT count(*) FROM legacy_exemption WHERE ended_at IS NOT NULL").query(Long.class).single())
+                .isEqualTo(1);
+    }
+
+    @Test
+    void aFailedEnforcementChangeIsMailedToTheOrgAdminsToo() throws Exception {
+        var team = new ProvisioningCommands.Team(77L, "idp-team", null);
+        UUID id = tasks.queue(TaskRequests.enforcement(ProvisioningCommands.Type.DELETE_TEAM, catalog.githubOrg(org),
+                team, null, null, null, null));
+        sql.sql("""
+                UPDATE provisioning_task SET status='FAILED',last_error='GitHub answered HTTP 403',
+                    failure_kind='PERMANENT',outcome_at=?,last_reported_at=NULL WHERE id=?
+                """).params(SqlTime.utc(NOW), id).update();
+        EnforcementTestDriver.failures(context);
+        var message = ArgumentCaptor.forClass(Notifier.Message.class);
+        verify(mail, atLeastOnce()).send(message.capture());
+        assertThat(message.getAllValues().stream().flatMap(item -> item.recipients().stream())
+                .map(Notifier.Recipient::email)).contains("admin@example.test", "owner@example.test");
     }
 
     @Test

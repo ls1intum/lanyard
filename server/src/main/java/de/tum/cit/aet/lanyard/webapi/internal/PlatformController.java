@@ -68,7 +68,7 @@ class PlatformController {
         catch (RuntimeException error) {
             LOG.log(System.Logger.Level.WARNING, "Test mail failed: {0}", error.getClass().getSimpleName());
             var problem = new DomainProblem(503, "mail_unavailable",
-                    "The mail relay did not accept the mail: " + error.getClass().getSimpleName());
+                    "The mail relay did not accept the mail. The application server log names the reason.");
             problem.initCause(error);
             throw problem;
         }

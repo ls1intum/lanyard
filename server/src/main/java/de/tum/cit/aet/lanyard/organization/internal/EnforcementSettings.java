@@ -130,6 +130,14 @@ class EnforcementSettings {
     @Transactional
     Exemption add(UUID org, NewExemption body, UUID actor) {
         catalog.lockOrg(org);
+        Instant now = clock.instant();
+        // An exemption whose last day has passed counts as ended (US5.3), so it does not block a new one.
+        exemptions
+                .findByOrganizationIdAndSubjectTypeAndGithubIdAndEndedAtIsNull(org, body.subjectType(), body.githubId())
+                .filter(expired -> !expired.endsAt().isAfter(now)).ifPresent(expired -> {
+                    expired.end(expired.endsAt());
+                    exemptions.flush();
+                });
         Instant end = end(body.endsOn());
         var exemption = new LegacyExemption(org, body.subjectType(), body.githubId(), body.name().strip(), end,
                 body.reason().strip(), actor, clock.instant());

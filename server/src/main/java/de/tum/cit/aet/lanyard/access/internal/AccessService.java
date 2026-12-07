@@ -252,7 +252,8 @@ class AccessService implements AccessWorkflow {
     @Override
     public AccessPeriods accessPeriods() {
         return new AccessPeriods(settings.access().durationPresets().stream().map(Period::toString).toList(),
-                settings.access().maxDuration().toString());
+                settings.access().maxDuration().toString(),
+                settings.access().reminderOffsets().stream().map(Period::toString).toList());
     }
 
     /** An optional free text of at most 1,000 characters (spec 013 REQ-7). */

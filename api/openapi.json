@@ -143,9 +143,14 @@
                 "schema" : {
                   "$ref" : "#/components/schemas/AuditPage"
                 }
+              },
+              "text/csv" : {
+                "schema" : {
+                  "type" : "string"
+                }
               }
             },
-            "description" : "A page of events, or the export as CSV or JSON"
+            "description" : "A page of events. With format=json, a download of the matching events as a JSON array of AuditEntryView; with format=csv, a CSV download. Exports are fetched by link, not by the generated client."
           },
           "default" : {
             "content" : {
@@ -4315,9 +4320,15 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "reminderOffsets" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         },
-        "required" : [ "countsFrom", "maxDuration", "presets" ]
+        "required" : [ "countsFrom", "maxDuration", "presets", "reminderOffsets" ]
       },
       "Person" : {
         "type" : "object",

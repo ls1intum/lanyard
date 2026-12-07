@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Button, Input, Tag } from '@tumaet/ui-react';
 import { Link, useParams, useSearchParams } from 'react-router';
@@ -10,10 +11,16 @@ import {
 } from '../../api/generated/api/memberships-hooks';
 import type { ListAllMembershipsParams } from '../../api/generated/api/memberships-api';
 import {
+  listOrganizationAdminsQueryKey,
   useGetOrganization,
   useListOrganizationAdmins,
+  useRefreshOrganizationAdmins,
+  useListOrganizationProjects,
+  useListOrganizations,
 } from '../../api/generated/api/organizations-hooks';
-import { useGetProject } from '../../api/generated/api/projects-hooks';
+import { useGetProject, useListProjects } from '../../api/generated/api/projects-hooks';
+import type { OrganizationSummary } from '../../api/generated/models/organization-summary';
+import type { ProjectSummary } from '../../api/generated/models/project-summary';
 import type { MemberPage } from '../../api/generated/models/member-page';
 import type { MemberRow } from '../../api/generated/models/member-row';
 import type { Me } from '../../api/generated/models/me';
@@ -35,6 +42,12 @@ import { GrantAccessButton, MemberRowActions, WaitingDirectGrants } from './Memb
 const pageSize = 50;
 
 type Scope = 'project' | 'organization' | 'all';
+
+/** The organizations and projects a list can be narrowed to (spec 009 FR-005, FR-008). */
+interface Choices {
+  organizations?: readonly OrganizationSummary[] | undefined;
+  projects?: readonly ProjectSummary[] | undefined;
+}
 
 /** The filters live in the page address, so a filtered list can be shared as a link (spec 009 US4). */
 function useFilters(): [
@@ -78,12 +91,25 @@ function Filters({
   scope,
   filters,
   update,
+  choices,
 }: {
   scope: Scope;
   filters: ListAllMembershipsParams;
   update: (next: Record<string, string | undefined>) => void;
+  choices?: Choices | undefined;
 }) {
-  const ids = { q: useId(), role: useId(), status: useId(), ends: useId(), sort: useId() };
+  const ids = {
+    q: useId(),
+    org: useId(),
+    project: useId(),
+    role: useId(),
+    status: useId(),
+    ends: useId(),
+    sort: useId(),
+  };
+  const projects = (choices?.projects ?? []).filter(
+    (project) => !filters.organization || project.organizationId === filters.organization,
+  );
   return (
     <form
       className="member-filters"
@@ -104,6 +130,48 @@ function Filters({
           defaultValue={filters.q ?? ''}
         />
       </div>
+      {choices?.organizations && (
+        <div className="stack">
+          <label htmlFor={ids.org}>Organization</label>
+          <select
+            id={ids.org}
+            className="native-select"
+            value={filters.organization ?? ''}
+            onChange={(event) => {
+              update({ organization: event.currentTarget.value || undefined, project: undefined });
+            }}
+          >
+            <option value="">All organizations</option>
+            {choices.organizations.map((org) => (
+              <option key={org.id} value={org.id}>
+                {org.login}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      {choices?.projects && (
+        <div className="stack">
+          <label htmlFor={ids.project}>Project</label>
+          <select
+            id={ids.project}
+            className="native-select"
+            value={filters.project ?? ''}
+            onChange={(event) => {
+              update({ project: event.currentTarget.value || undefined });
+            }}
+          >
+            <option value="">All projects</option>
+            {projects.map((project) => (
+              <option key={project.id} value={project.id}>
+                {scope === 'all' && !filters.organization
+                  ? `${project.name} · ${project.organizationLogin}`
+                  : project.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       <div className="stack">
         <label htmlFor={ids.role}>Role</label>
         <select
@@ -180,18 +248,20 @@ function MembersTable({
   filters,
   update,
   actions,
+  choices,
 }: {
   scope: Scope;
   query: UseQueryResult<MemberPage>;
   filters: ListAllMembershipsParams;
   update: (next: Record<string, string | undefined>) => void;
   actions?: ((row: MemberRow) => ReactNode) | undefined;
+  choices?: Choices | undefined;
 }) {
   const page = filters.page ?? 0;
   const data = query.data;
   return (
     <div className="stack">
-      <Filters scope={scope} filters={filters} update={update} />
+      <Filters scope={scope} filters={filters} update={update} choices={choices} />
       <ErrorMessage error={query.error} />
       {query.isPending && <Loading />}
       {data?.total === 0 && <Blank title="No members match these filters" />}
@@ -357,12 +427,33 @@ export function ProjectMembersPage() {
 }
 
 /** The org admins above the table: they have no membership for that role (spec 009 edge cases, MEM-1). */
+/** The org admins, with "Read owners now" for the org's own org admins too (spec 007 OD-703). */
 function OrgAdminsBlock({ id }: { id: string }) {
   const admins = useListOrganizationAdmins({ id });
+  const cache = useQueryClient();
+  const refresh = useRefreshOrganizationAdmins({
+    onSuccess: (value) => {
+      cache.setQueryData(listOrganizationAdminsQueryKey({ id }), value);
+    },
+  });
   return (
     <section className="stack" aria-labelledby="org-admins-heading">
-      <h2 id="org-admins-heading">Org admins</h2>
-      <ErrorMessage error={admins.error} />
+      <div className="split">
+        <h2 id="org-admins-heading">Org admins</h2>
+        <Button
+          variant="outlined"
+          disabled={refresh.isPending}
+          onClick={() => {
+            refresh.mutate({ id });
+          }}
+        >
+          Read owners now
+        </Button>
+      </div>
+      {admins.data?.readAt && (
+        <p className="muted small">Last read from GitHub {date(admins.data.readAt)}.</p>
+      )}
+      <ErrorMessage error={admins.error ?? refresh.error} />
       <ul className="resource-list">
         {admins.data?.owners.map((owner) => (
           <li key={owner.githubId}>
@@ -387,6 +478,7 @@ function OrganizationMembers({ id, me }: { id: string; me: Me }) {
   const [filters, update] = useFilters();
   const [notice, setNotice] = useState('');
   const org = useGetOrganization({ id });
+  const projects = useListOrganizationProjects({ id });
   const query = useListOrganizationMemberships({
     id,
     q: filters.q,
@@ -412,6 +504,7 @@ function OrganizationMembers({ id, me }: { id: string; me: Me }) {
           query={query}
           filters={filters}
           update={update}
+          choices={{ projects: projects.data }}
           actions={(row) => <MemberRowActions row={row} extend={false} onDone={setNotice} />}
         />
       </div>
@@ -445,6 +538,8 @@ export function OrganizationMembersPage() {
 function AllMembers() {
   const [filters, update] = useFilters();
   const [notice, setNotice] = useState('');
+  const organizations = useListOrganizations();
+  const projects = useListProjects();
   const query = useListAllMemberships(filters);
   return (
     <Page title="All members" description="Memberships across all linked organizations.">
@@ -455,6 +550,7 @@ function AllMembers() {
           query={query}
           filters={filters}
           update={update}
+          choices={{ organizations: organizations.data, projects: projects.data }}
           actions={(row) => <MemberRowActions row={row} extend={false} onDone={setNotice} />}
         />
       </div>

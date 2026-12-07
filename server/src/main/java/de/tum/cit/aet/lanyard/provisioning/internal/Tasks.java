@@ -51,7 +51,8 @@ class Tasks {
 
     @Transactional
     UUID queue(TaskRequest request) {
-        if (request.type() == Type.ADD_MEMBER) {
+        // A membership is added once. Enforcement re-adds a person each time they drift again (spec 010 FR-007).
+        if (request.type() == Type.ADD_MEMBER && request.membershipId() != null) {
             var previous = tasks.findFirstByDedupeKeyOrderByPositionDesc(request.dedupeKey());
             if (previous.isPresent() && previous.get().status() == Status.DONE) {
                 return previous.get().id();

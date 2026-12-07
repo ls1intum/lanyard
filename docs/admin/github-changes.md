@@ -67,4 +67,4 @@ Lanyard stays below GitHub's limits by itself:
 
 ## Limits
 
-Lanyard does not yet check for access to mapped repositories that bypasses it, such as direct collaborators, outside collaborators, other teams, or the organization's base permission. Follow the [recommended organization settings](./github-app.md#recommended-organization-settings) to keep such access small.
+Access that bypasses Lanyard, such as direct collaborators, outside collaborators, other teams, or the organization's base permission, is only removed once an org admin switches [access checks](./org-admins.md#access-checks) from dry run to enforcing. Until then, Lanyard only reports it. Lanyard cannot change the base permission itself, and it never changes organization owners. Follow the [recommended organization settings](./github-app.md#recommended-organization-settings) to keep such access small.

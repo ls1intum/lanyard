@@ -184,6 +184,9 @@ public interface OrganizationCatalog {
     /** The Lanyard users who are org admins of the org now. */
     List<UUID> orgAdminUsers(UUID org);
 
+    /** The org admins of the org with this GitHub ID; none when Lanyard does not manage that org. */
+    List<UUID> orgAdminUsersOfGitHubOrg(long githubOrgId);
+
     OrgAdmins owners(UUID org);
 
     /** Reads the owners from GitHub now and returns the stored result. */

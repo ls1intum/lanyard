@@ -6,7 +6,9 @@ import {
   useGetEmailSettings,
   useSetEmailSettings,
 } from '../../api/generated/api/me-hooks';
+import { useGetAccessPeriods } from '../../api/generated/api/conduct-hooks';
 import type { Me } from '../../api/generated/models/me';
+import { range } from '../requests/PeriodPicker';
 import { ErrorMessage, Loading, Page, RequireAccount } from '../common';
 
 interface Kind {
@@ -27,7 +29,7 @@ const kinds: Kind[] = [
   {
     key: 'ACCESS_ENDING',
     title: 'Your access ends soon',
-    description: 'Two weeks and three days before a membership ends.',
+    description: 'Before a membership ends.',
   },
   {
     key: 'INVITATION_PENDING',
@@ -62,6 +64,15 @@ const kinds: Kind[] = [
   },
 ];
 
+/** "14 days and 3 days before a membership ends.", from the configured reminder offsets (spec 016). */
+function reminders(offsets: readonly string[] | undefined) {
+  if (!offsets?.length) return 'Before a membership ends.';
+  const parts = offsets.map(range);
+  const list =
+    parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${String(parts.at(-1))}`;
+  return `${String(list)} before a membership ends.`;
+}
+
 function visible(kind: Kind, me: Me) {
   if (!kind.managers) return true;
   return (
@@ -81,6 +92,7 @@ function Settings({ me, saved }: { me: Me; saved: Readonly<Record<string, boolea
       setNotice('Your email settings are saved.');
     },
   });
+  const periods = useGetAccessPeriods();
   const shown = kinds.filter((kind) => visible(kind, me));
   return (
     <Card>
@@ -110,7 +122,11 @@ function Settings({ me, saved }: { me: Me; saved: Readonly<Record<string, boolea
               <span>
                 <strong>{kind.title}</strong>
                 <br />
-                <span className="muted small">{kind.description}</span>
+                <span className="muted small">
+                  {kind.key === 'ACCESS_ENDING'
+                    ? reminders(periods.data?.reminderOffsets)
+                    : kind.description}
+                </span>
               </span>
             </label>
           ))}

@@ -16,6 +16,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import tools.jackson.databind.json.JsonMapper;
@@ -33,8 +34,8 @@ class ApiErrors {
         return problem(error.status(), error.code(), error.getMessage());
     }
 
-    @ExceptionHandler({ MethodArgumentNotValidException.class, HttpMessageNotReadableException.class,
-            MissingServletRequestParameterException.class })
+    @ExceptionHandler({ MethodArgumentNotValidException.class, HandlerMethodValidationException.class,
+            HttpMessageNotReadableException.class, MissingServletRequestParameterException.class })
     ProblemDetail invalidRequest() {
         return problem(422, "invalid_input", null);
     }

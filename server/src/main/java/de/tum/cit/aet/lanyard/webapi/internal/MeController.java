@@ -9,6 +9,8 @@ import java.util.Map;
 import java.util.UUID;
 
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -102,7 +104,8 @@ class MeController {
     }
 
     @PutMapping("/email-settings")
-    Map<NotificationKind, Boolean> setEmailSettings(@RequestBody Map<NotificationKind, Boolean> body,
+    Map<NotificationKind, Boolean> setEmailSettings(
+            @Valid @NotNull @RequestBody Map<@NotNull NotificationKind, @NotNull Boolean> body,
             @AuthenticationPrincipal Caller caller) {
         return users.setEmailSettings(caller.userId(), body);
     }

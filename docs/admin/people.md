@@ -7,7 +7,7 @@ sidebar_position: 6
 
 ## Offboard a person
 
-When someone leaves TUM or a group, open **Manage → People**, search by TUM ID, name, email or GitHub login, and select **Offboard**. Lanyard first shows the memberships it will end and the open requests and grants it will cancel. Confirm with **Offboard**. Lanyard then:
+When someone leaves TUM or a group, open **Manage → People**, search by TUM ID, name or GitHub login, and select **Offboard**. Lanyard first shows the memberships it will end and the open requests and grants it will cancel. Confirm with **Offboard**. Lanyard then:
 
 - ends every pending and active membership, including maintainer appointments;
 - cancels open requests, extension requests and direct grants;

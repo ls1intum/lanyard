@@ -7,16 +7,25 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import jakarta.persistence.LockModeType;
+
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 
 interface ReconciliationRunRepository extends JpaRepository<ReconciliationRun, UUID> {
+
+    /** Locks the run, so the stale-run sweep and the end of the run cannot both decide its status. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<ReconciliationRun> findLockedById(UUID id);
 
     List<ReconciliationRun> findByOrganizationIdOrderByStartedAtDesc(UUID organizationId, Limit limit);
 
     Optional<ReconciliationRun> findFirstByOrganizationIdAndDryRunTrueAndStatusAndStartedAtAfterOrderByStartedAtDesc(
             UUID organizationId, RunStatus status, Instant after);
 
+    /** Locked: a run that completes meanwhile drops out of the result instead of being failed afterwards. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     List<ReconciliationRun> findByStatusAndStartedAtBefore(RunStatus status, Instant before);
 
     List<ReconciliationRun> findByStartedAtBefore(Instant before);

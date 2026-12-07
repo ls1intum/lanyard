@@ -122,7 +122,7 @@ function People({ me }: { me: string }) {
               id={searchId}
               name="q"
               type="search"
-              placeholder="TUM ID, name, email or GitHub login"
+              placeholder="TUM ID, name or GitHub login"
             />
           </div>
           <Button type="submit" variant="outlined">

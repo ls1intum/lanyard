@@ -447,6 +447,11 @@ class CatalogService implements OrganizationCatalog {
     }
 
     @Override
+    public List<UUID> orgAdminUsersOfGitHubOrg(long githubOrgId) {
+        return orgs.findByGithubId(githubOrgId).map(org -> ownerReads.adminUsers(org.getId())).orElse(List.of());
+    }
+
+    @Override
     public OrgAdmins owners(UUID org) {
         return ownerReads.owners(org);
     }

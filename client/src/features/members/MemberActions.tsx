@@ -15,7 +15,14 @@ import { membershipsQueryKey } from '../../api/generated/api/memberships-hooks';
 import type { Candidate } from '../../api/generated/models/candidate';
 import type { MemberRow } from '../../api/generated/models/member-row';
 import { ModalDialog } from '../../layout/Overlays';
-import { PeriodPicker, complete } from '../requests/PeriodPicker';
+import {
+  PeriodPicker,
+  addDays,
+  addPeriod,
+  berlinDayOf,
+  complete,
+  today,
+} from '../requests/PeriodPicker';
 import type { PeriodChoice } from '../requests/PeriodPicker';
 import { Blank, ErrorMessage, Loading, date } from '../common';
 
@@ -107,7 +114,11 @@ function ExtendDialog({
 }) {
   const [endDate, setEndDate] = useState('');
   const [reason, setReason] = useState('');
+  const periods = useGetAccessPeriods();
   const refresh = useRefresh();
+  // After the current last day, and within the longest period from today (REQ-9, DD-36).
+  const earliest = addDays(row.endsAt ? berlinDayOf(row.endsAt) : today(), 1);
+  const latest = periods.data ? addPeriod(today(), periods.data.maxDuration) : undefined;
   const extend = useExtendMembership({
     onSuccess: async () => {
       await refresh();
@@ -132,6 +143,8 @@ function ExtendDialog({
               {...field}
               type="date"
               required
+              min={earliest}
+              max={latest}
               value={endDate}
               onChange={(event) => {
                 setEndDate(event.currentTarget.value);

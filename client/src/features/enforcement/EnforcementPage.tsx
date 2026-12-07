@@ -14,6 +14,7 @@ import {
   useListReconciliationRuns,
   useStartReconciliationRun,
 } from '../../api/generated/api/enforcement-hooks';
+import { useGetAccessPeriods } from '../../api/generated/api/conduct-hooks';
 import { useGetOrganization } from '../../api/generated/api/organizations-hooks';
 import type { Finding } from '../../api/generated/models/finding';
 import type { ModeChange } from '../../api/generated/models/mode-change';
@@ -21,6 +22,7 @@ import type { Run } from '../../api/generated/models/run';
 import { ModalDialog } from '../../layout/Overlays';
 import { BackLink, Blank, ErrorMessage, Loading, Page, TableScroll, date, label } from '../common';
 import { RequireOrganization } from '../members/MembersPages';
+import { addDays, addPeriod, range, today } from '../requests/PeriodPicker';
 import { Cleanup } from './Cleanup';
 
 const actions: Record<Finding['action'], string> = {
@@ -36,12 +38,25 @@ function planned(finding: Finding, dryRun: boolean) {
   return `${dryRun ? 'Would ' : ''}${label(finding.plannedAction).toLowerCase()}`;
 }
 
+/** Deleting teams and removing collaborators, which also deletes their private forks, come first (US1.3). */
+function priority(finding: Finding) {
+  if (finding.plannedAction === 'DELETE_TEAM') return 0;
+  if (
+    finding.plannedAction === 'REMOVE_COLLABORATOR' ||
+    finding.plannedAction === 'REMOVE_OUTSIDE_COLLABORATOR'
+  )
+    return 1;
+  return finding.plannedAction === 'NONE' ? 3 : 2;
+}
+
 function Findings({ run }: { run: Run }) {
   const findings = useListFindings({ id: run.id });
   const groups = (['REMOVED', 'ADDED', 'FAILED', 'REPORTED', 'EXEMPTED'] as const)
     .map((action) => ({
       action,
-      items: findings.data?.filter((finding) => finding.action === action) ?? [],
+      items: (findings.data?.filter((finding) => finding.action === action) ?? []).toSorted(
+        (left, right) => priority(left) - priority(right),
+      ),
     }))
     .filter((group) => group.items.length > 0);
   return (
@@ -49,6 +64,12 @@ function Findings({ run }: { run: Run }) {
       <ErrorMessage error={findings.error} />
       {findings.isPending && <Loading />}
       {findings.data?.length === 0 && <Blank title="Nothing found" />}
+      {groups.length > 0 && (
+        <p className="muted">
+          Team deletions and collaborator removals come first. Removing a collaborator also deletes
+          their private fork of that repository.
+        </p>
+      )}
       {groups.map((group) => (
         <section key={group.action} className="stack">
           <h3>
@@ -173,6 +194,7 @@ function ExemptionDialog({ id, onClose }: { id: string; onClose: () => void }) {
   const [name, setName] = useState('');
   const [endsOn, setEndsOn] = useState('');
   const [reason, setReason] = useState('');
+  const periods = useGetAccessPeriods();
   const cache = useQueryClient();
   const add = useAddLegacyExemption({
     onSuccess: async () => {
@@ -243,12 +265,18 @@ function ExemptionDialog({ id, onClose }: { id: string; onClose: () => void }) {
             />
           )}
         </FormField>
-        <FormField label="Last day of the exemption" hint="At most 12 months ahead." required>
+        <FormField
+          label="Last day of the exemption"
+          hint={`At most ${periods.data ? range(periods.data.maxDuration) : 'the longest access period'} ahead.`}
+          required
+        >
           {(field) => (
             <Input
               {...field}
               required
               type="date"
+              min={addDays(today(), 1)}
+              max={periods.data ? addPeriod(today(), periods.data.maxDuration) : undefined}
               value={endsOn}
               onChange={(event) => {
                 setEndsOn(event.currentTarget.value);

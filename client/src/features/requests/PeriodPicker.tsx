@@ -43,6 +43,11 @@ export function today() {
   return berlinDay.format(new Date());
 }
 
+/** The Europe/Berlin day of an instant as YYYY-MM-DD. */
+export function berlinDayOf(instant: string) {
+  return berlinDay.format(new Date(instant));
+}
+
 /** Adds a period to a YYYY-MM-DD day, with month ends clamped like java.time. */
 export function addPeriod(day: string, period: string) {
   const [year, month, date] = day.split('-').map(Number) as [number, number, number];

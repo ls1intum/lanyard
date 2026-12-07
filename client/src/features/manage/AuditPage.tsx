@@ -2,6 +2,8 @@ import { useId } from 'react';
 import { Button, Input, buttonAttributes } from '@tumaet/ui-react';
 import { useSearchParams } from 'react-router';
 import { useListAuditEvents } from '../../api/generated/api/audit-hooks';
+import { useListOrganizations } from '../../api/generated/api/organizations-hooks';
+import { useListProjects } from '../../api/generated/api/projects-hooks';
 import type { ListAuditEventsParams } from '../../api/generated/api/audit-api';
 import type { AuditEntryView } from '../../api/generated/models/audit-entry-view';
 import { Blank, ErrorMessage, Loading, Page, RequireAccount, TableScroll, label } from '../common';
@@ -76,6 +78,41 @@ function person(name: string | undefined, tumId: string | undefined) {
   return name ? `${name}${tumId ? ` (${tumId})` : ''}` : tumId;
 }
 
+/** A name in the table that narrows the log to that person (spec 015 US2.2). */
+function personFilter({
+  name,
+  tumId,
+  id,
+  role,
+  update,
+}: {
+  name: string | undefined;
+  tumId: string | undefined;
+  id: string | undefined;
+  role: 'actor' | 'affectedUser';
+  update: (next: Record<string, string | undefined>) => void;
+}) {
+  const text = person(name, tumId);
+  if (!text) return undefined;
+  if (!id) return <>{text}</>;
+  return (
+    <Button
+      variant="text"
+      title={
+        role === 'actor' ? 'Show only events by this person' : 'Show only events about this person'
+      }
+      onClick={() => {
+        update({
+          [role]: id,
+          [role === 'actor' ? 'actorName' : 'affectedUserName']: text,
+        });
+      }}
+    >
+      {text}
+    </Button>
+  );
+}
+
 function Change({ entry }: { entry: AuditEntryView }) {
   const parts = [
     entry.oldValue || entry.newValue
@@ -92,8 +129,32 @@ function Change({ entry }: { entry: AuditEntryView }) {
  */
 function Audit() {
   const [filters, search, update] = useFilters();
-  const ids = { q: useId(), action: useId(), from: useId(), to: useId(), sort: useId() };
+  const ids = {
+    q: useId(),
+    action: useId(),
+    org: useId(),
+    project: useId(),
+    from: useId(),
+    to: useId(),
+    sort: useId(),
+  };
   const events = useListAuditEvents(filters);
+  const organizations = useListOrganizations();
+  const projects = (useListProjects().data ?? []).filter(
+    (project) => !filters.organization || project.organizationId === filters.organization,
+  );
+  const people = [
+    filters.actor && {
+      key: 'actor',
+      text: `By ${search.get('actorName') ?? 'one person'}`,
+      clear: { actor: undefined, actorName: undefined },
+    },
+    filters.affectedUser && {
+      key: 'affectedUser',
+      text: `About ${search.get('affectedUserName') ?? 'one person'}`,
+      clear: { affectedUser: undefined, affectedUserName: undefined },
+    },
+  ].filter((item) => !!item);
   const page = filters.page ?? 0;
   const data = events.data;
   return (
@@ -153,6 +214,47 @@ function Audit() {
             />
           </div>
           <div className="stack">
+            <label htmlFor={ids.org}>Organization</label>
+            <select
+              id={ids.org}
+              className="native-select"
+              value={filters.organization ?? ''}
+              onChange={(event) => {
+                update({
+                  organization: event.currentTarget.value || undefined,
+                  project: undefined,
+                });
+              }}
+            >
+              <option value="">All organizations</option>
+              {(organizations.data ?? []).map((org) => (
+                <option key={org.id} value={org.id}>
+                  {org.login}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="stack">
+            <label htmlFor={ids.project}>Project</label>
+            <select
+              id={ids.project}
+              className="native-select"
+              value={filters.project ?? ''}
+              onChange={(event) => {
+                update({ project: event.currentTarget.value || undefined });
+              }}
+            >
+              <option value="">All projects</option>
+              {projects.map((project) => (
+                <option key={project.id} value={project.id}>
+                  {filters.organization
+                    ? project.name
+                    : `${project.name} · ${project.organizationLogin}`}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="stack">
             <label htmlFor={ids.from}>From</label>
             <Input
               id={ids.from}
@@ -194,6 +296,27 @@ function Audit() {
             Search
           </Button>
         </form>
+        {people.length > 0 && (
+          <div className="actions">
+            {people.map((item) => (
+              <Button
+                key={item.key}
+                variant="outlined"
+                aria-label={`${item.text}: remove this filter`}
+                onClick={() => {
+                  update(item.clear);
+                }}
+              >
+                {item.text} ×
+              </Button>
+            ))}
+          </div>
+        )}
+        {people.length === 0 && (
+          <p className="muted small">
+            Select a name in the log to see only events by or about that person.
+          </p>
+        )}
         <ErrorMessage error={events.error} />
         {events.isPending && <Loading />}
         {data?.total === 0 && <Blank title="No events match these filters" />}
@@ -219,10 +342,25 @@ function Audit() {
                     <td>{timeFormat.format(new Date(entry.occurredAt))}</td>
                     <td>{label(entry.action)}</td>
                     <td>
-                      {person(entry.actorName, entry.actorTumId) ??
-                        (entry.actorType === 'USER' ? 'Someone' : label(entry.actorType))}
+                      {entry.actorType === 'SYSTEM'
+                        ? 'Lanyard'
+                        : (personFilter({
+                            name: entry.actorName,
+                            tumId: entry.actorTumId,
+                            id: entry.actorId,
+                            role: 'actor',
+                            update,
+                          }) ?? (entry.actorType === 'USER' ? 'Someone' : label(entry.actorType)))}
                     </td>
-                    <td>{person(entry.affectedUserName, entry.affectedUserTumId) ?? '—'}</td>
+                    <td>
+                      {personFilter({
+                        name: entry.affectedUserName,
+                        tumId: entry.affectedUserTumId,
+                        id: entry.affectedUserId,
+                        role: 'affectedUser',
+                        update,
+                      }) ?? '—'}
+                    </td>
                     <td>
                       {entry.projectName ?? entry.organizationLogin ?? '—'}
                       {entry.projectName && entry.organizationLogin && (

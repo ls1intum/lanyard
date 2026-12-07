@@ -73,7 +73,7 @@ class RequestController {
     }
 
     @PostMapping("/api/requests/{id}/approve")
-    ReviewItem approveRequest(@PathVariable UUID id, @RequestBody Approval body,
+    ReviewItem approveRequest(@PathVariable UUID id, @Valid @NotNull @RequestBody Approval body,
             @AuthenticationPrincipal Caller caller) {
         return access.approve(id, body.pictureConfirmed(), body.endDate(), caller);
     }
@@ -84,7 +84,7 @@ class RequestController {
     }
 
     @PostMapping("/api/requests/{id}/reject")
-    ReviewItem rejectRequest(@PathVariable UUID id, @RequestBody Rejection body,
+    ReviewItem rejectRequest(@PathVariable UUID id, @Valid @NotNull @RequestBody Rejection body,
             @AuthenticationPrincipal Caller caller) {
         return access.reject(id, body.comment(), caller);
     }

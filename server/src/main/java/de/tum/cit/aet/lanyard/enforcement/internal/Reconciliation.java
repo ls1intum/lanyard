@@ -184,6 +184,11 @@ class Reconciliation implements Enforcement, DisposableBean {
 
     private void record(UUID runId, UUID org, ProvisioningCommands.Org githubOrg, List<Comparison.Item> items,
             boolean dryRun) {
+        var run = runs.findLockedById(runId).orElseThrow();
+        if (run.status() != RunStatus.RUNNING) {
+            // The stale-run sweep failed it meanwhile; acting now would contradict its status.
+            return;
+        }
         var counts = new TreeMap<String, Integer>();
         for (var item : items) {
             FindingAction action;
@@ -206,7 +211,8 @@ class Reconciliation implements Enforcement, DisposableBean {
                 }
             }
             var finding = findings.save(new ReconciliationFinding(runId, item, action, task));
-            if (task != null) {
+            // A child team deleted with its parent is a deletion too and is audited without a task of its own (SC-005).
+            if (task != null || item.disposition() == Comparison.Disposition.WITH_PARENT && !dryRun) {
                 audit.append(new AuditLog.Event(null, null, AUDIT.get(item.planned()), org, null,
                         item.subjectType() + ":" + (item.subjectId() == null ? "" : item.subjectId()) + ":"
                                 + item.subjectName(),
@@ -215,11 +221,21 @@ class Reconciliation implements Enforcement, DisposableBean {
             }
             counts.merge(item.kind() + ":" + action, 1, Integer::sum);
         }
-        runs.findById(runId).orElseThrow().complete(clock.instant(), json.writeValueAsString(counts));
+        run.complete(clock.instant(), json.writeValueAsString(counts));
     }
 
     private void fail(UUID id, UUID org, String message) {
-        transactions.executeWithoutResult(status -> runs.findById(id).orElseThrow().fail(clock.instant(), message));
+        boolean failed = Boolean.TRUE.equals(transactions.execute(status -> {
+            var run = runs.findLockedById(id).orElseThrow();
+            if (run.status() != RunStatus.RUNNING) {
+                return false;
+            }
+            run.fail(clock.instant(), message);
+            return true;
+        }));
+        if (!failed) {
+            return;
+        }
         var login = catalog.organization(org, false).login();
         alerts.add("reconciliation:" + id, "The access check of " + login + " failed",
                 "Lanyard could not check the access in " + login + " and changed nothing.\nReason: " + message);
@@ -275,9 +291,12 @@ class Reconciliation implements Enforcement, DisposableBean {
         var org = catalog.organization(organization, false);
         if (mode == EnforcementMode.DRY_RUN) {
             if (!preview) {
-                catalog.setEnforcementMode(organization, mode, actor);
-                // Pending enforcement tasks that have not started are dropped (US2.6).
-                provisioning.cancelPendingWithPrefix(TaskRequests.enforcementPrefix(catalog.githubOrg(organization)));
+                // The mode and the dropped tasks change together (US2.6).
+                transactions.executeWithoutResult(status -> {
+                    catalog.setEnforcementMode(organization, mode, actor);
+                    provisioning
+                            .cancelPendingWithPrefix(TaskRequests.enforcementPrefix(catalog.githubOrg(organization)));
+                });
             }
             return new ModeChange(mode, !preview, null, null, 0, 0, 0, 0, null);
         }

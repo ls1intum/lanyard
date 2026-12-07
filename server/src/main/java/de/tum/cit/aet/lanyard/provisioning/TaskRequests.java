@@ -60,11 +60,13 @@ public final class TaskRequests {
 
     /**
      * An enforcement task. The key {@code enf:{org}:{type}:{repo}:{subject}} keeps a later run from queueing the same
-     * change twice while the first is pending.
+     * change twice while the first is pending. A team member change names both the team and the person, so each
+     * drifted member of one team gets a task of its own (spec 010 FR-007).
      */
     public static TaskRequest enforcement(Type type, Org org, Team team, Repo repo, User user, Long invitationId,
             String permission) {
-        String subject = team != null ? "team-" + team.id() : user != null ? "user-" + user.id() : "-";
+        String subject = team != null && user != null ? "team-" + team.id() + ":user-" + user.id()
+                : team != null ? "team-" + team.id() : user != null ? "user-" + user.id() : "-";
         String key = enforcementPrefix(org) + type + ":" + (repo == null ? "-" : repo.id()) + ":" + subject
                 + (invitationId == null ? "" : ":" + invitationId);
         String lane = team != null ? teamLane(org, team)

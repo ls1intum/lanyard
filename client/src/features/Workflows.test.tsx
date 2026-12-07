@@ -145,7 +145,12 @@ function mount(path: string, identity: Role, overrides: Handlers = {}, orgAdmin 
       },
     }),
     'GET /api/access-periods': () => ({
-      body: { maxDuration: 'P12M', countsFrom: 'JOINING_THE_TEAM', presets: ['P4M', 'P12M'] },
+      body: {
+        maxDuration: 'P12M',
+        countsFrom: 'JOINING_THE_TEAM',
+        presets: ['P4M', 'P12M'],
+        reminderOffsets: ['P14D', 'P3D'],
+      },
     }),
     'POST /api/projects/project/requests': (init) => {
       expect(jsonBody(init)).toEqual({ conductSha256: hash, duration: 'P4M' });
@@ -661,6 +666,17 @@ describe('after the MVP', () => {
       typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
     );
     expect(urls.some((url) => url.includes('q=ga12') && url.includes('role=DEVELOPER'))).toBe(true);
+    // Spec 009 US3.2: platform admins narrow the list to an organization and one of its projects.
+    fireEvent.change(await screen.findByLabelText('Organization'), { target: { value: 'org' } });
+    fireEvent.change(await screen.findByLabelText('Project'), { target: { value: 'project' } });
+    await waitFor(() => {
+      const next = transport.mock.calls.map(([input]) =>
+        typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
+      );
+      expect(
+        next.some((url) => url.includes('organization=org') && url.includes('project=project')),
+      ).toBe(true);
+    });
   });
 
   it('switches enforcement on after a preview (spec 010)', async () => {
@@ -984,6 +1000,7 @@ describe('phase two (specs 011 to 016)', () => {
               action: 'MEMBERSHIP_REVOKED',
               affectedUserName: 'Student Tester',
               affectedUserTumId: 'student',
+              affectedUserId: 'student-id',
               projectName: 'Hyperion',
               organizationLogin: 'sandbox',
               details: 'Course ended',
@@ -1004,6 +1021,27 @@ describe('phase two (specs 011 to 016)', () => {
     expect(screen.getByRole('link', { name: 'Export CSV' }).getAttribute('href')).toBe(
       '/api/audit-events?action=MEMBERSHIP_REVOKED&format=csv',
     );
+    // US2.2: a name narrows the log to that person; organization and project filters combine with it.
+    fireEvent.click(screen.getByRole('button', { name: 'Student Tester (student)' }));
+    expect(
+      await screen.findByRole('button', { name: /About Student Tester \(student\): remove/ }),
+    ).toBeTruthy();
+    fireEvent.change(await screen.findByLabelText('Organization'), { target: { value: 'org' } });
+    fireEvent.change(screen.getByLabelText('Project'), { target: { value: 'project' } });
+    await waitFor(() => {
+      const next = transport.mock.calls.map(([input]) =>
+        typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
+      );
+      expect(
+        next.some(
+          (url) =>
+            url.includes('affectedUser=student-id') &&
+            url.includes('organization=org') &&
+            url.includes('project=project') &&
+            !url.includes('affectedUserName'),
+        ),
+      ).toBe(true);
+    });
   });
 
   it('saves email settings without the error mails (spec 016)', async () => {
@@ -1026,6 +1064,7 @@ describe('phase two (specs 011 to 016)', () => {
         return { body: { ...(sent as object), ERROR: true } };
       },
     });
+    expect(await screen.findByText('14 days and 3 days before a membership ends.')).toBeTruthy();
     fireEvent.click(await screen.findByRole('checkbox', { name: /Your access ends soon/ }));
     expect(screen.queryByRole('checkbox', { name: /New requests/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Save email settings' }));
@@ -1196,6 +1235,12 @@ describe('management screens', () => {
             current: true,
           },
         }),
+        'POST /api/organizations/org/admins/refresh': () => ({
+          body: {
+            owners: [{ githubId: 5, login: 'owner', name: 'Owner Tester', tumId: 'owner' }],
+            current: true,
+          },
+        }),
         'GET /api/organizations/org/memberships': () => ({
           body: {
             items: [
@@ -1243,6 +1288,21 @@ describe('management screens', () => {
     );
     expect(await screen.findByText('Owner Tester')).toBeTruthy();
     expect(screen.getByText(/Not in Lanyard/)).toBeTruthy();
+    // OD-703: the org's own org admins may read the owners again.
+    fireEvent.click(screen.getByRole('button', { name: 'Read owners now' }));
+    await waitFor(() => {
+      expect(
+        transport.mock.calls.some(
+          ([input, init]) =>
+            (typeof input === 'string'
+              ? input
+              : input instanceof URL
+                ? input.href
+                : input.url
+            ).includes('/api/organizations/org/admins/refresh') && init?.method === 'POST',
+        ),
+      ).toBe(true);
+    });
     expect(await screen.findByText('Ended · Revoked')).toBeTruthy();
     expect(screen.getByText('GitHub not linked')).toBeTruthy();
     expect(screen.getByText('Extension open')).toBeTruthy();
@@ -1252,6 +1312,9 @@ describe('management screens', () => {
       target: { value: '2027-01-31' },
     });
     fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'project' } });
+    expect(screen.queryByLabelText('Organization')).toBeNull();
+    await screen.findByRole('option', { name: 'Hyperion' });
+    fireEvent.change(screen.getByLabelText('Project'), { target: { value: 'project' } });
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'stud' } });
     fireEvent.click(screen.getByRole('button', { name: 'Search' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Next page' }));
@@ -1268,6 +1331,7 @@ describe('management screens', () => {
             url.includes('status=ENDED') &&
             url.includes('endsBefore=2027-01-31') &&
             url.includes('sort=project') &&
+            url.includes('project=project') &&
             url.includes('q=stud'),
         ),
       ).toBe(true);
@@ -1367,7 +1431,7 @@ describe('management screens', () => {
       }),
     });
     expect(await screen.findByText('ACTIVE → ENDED')).toBeTruthy();
-    expect(screen.getByText('System')).toBeTruthy();
+    expect(within(screen.getByRole('table')).getByText('Lanyard')).toBeTruthy();
     expect(screen.getByText('Someone')).toBeTruthy();
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'revoked' } });
     fireEvent.change(screen.getByLabelText('Action'), { target: { value: 'MEMBERSHIP_REVOKED' } });

@@ -12,6 +12,7 @@ import {
 } from '../../api/generated/api/requests-hooks';
 import type { ReviewItem } from '../../api/generated/models/review-item';
 import { Blank, ErrorMessage, Loading, Page, RequireAccount, date, label } from '../common';
+import { addDays, today } from '../requests/PeriodPicker';
 import { ProjectNav, withProject } from './ProjectPages';
 
 type Status = ReviewItem['status'];
@@ -138,6 +139,7 @@ function ReviewCard({
                 <Input
                   {...field}
                   type="date"
+                  min={addDays(today(), 1)}
                   max={request.latestEndDate}
                   value={endDate}
                   onChange={(event) => {

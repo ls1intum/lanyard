@@ -92,6 +92,12 @@ final class Comparison {
 
     private final Set<String> knownSlugs = new HashSet<>();
 
+    /** Unknown teams that stay because a team below them stays. */
+    private final Set<Long> kept = new HashSet<>();
+
+    /** The exemption of a team below each kept team, whose repository roles GitHub derives from that team. */
+    private final Map<Long, Exemption> keptForExemption = new HashMap<>();
+
     private final List<Item> items = new ArrayList<>();
 
     private Comparison(Expectation expectation, OrgSnapshot snapshot, List<ExpectedMember> expected,
@@ -151,12 +157,17 @@ final class Comparison {
         Map<Long, SnapshotTeam> byId = snapshot.teams().stream()
                 .collect(Collectors.toMap(SnapshotTeam::id, team -> team, (left, right) -> left));
         // A team stays when it is known, exempted, has pending work, or keeps such a team below it.
-        Set<Long> kept = new HashSet<>();
         for (SnapshotTeam team : snapshot.teams()) {
             if (known.containsKey(team.id()) || exemptTeams.containsKey(team.id()) || pendingTeam(team.slug())) {
                 Long id = team.id();
                 while (id != null && kept.add(id)) {
                     id = parent(byId, id);
+                }
+            }
+            var exemption = exemptTeams.get(team.id());
+            if (exemption != null) {
+                for (Long id = parent(byId, team.id()); id != null; id = parent(byId, id)) {
+                    keptForExemption.putIfAbsent(id, exemption);
                 }
             }
         }
@@ -269,6 +280,9 @@ final class Comparison {
                         exemption == null ? null : exemption.id(), null, null, user, null, null));
             }
             for (var invitation : repository.invitations()) {
+                if (owners.contains(invitation.userId()) || pending.users().contains(invitation.userId())) {
+                    continue;
+                }
                 var user = new User(invitation.userId(), invitation.login());
                 var exemption = exemptUsers.get(invitation.userId());
                 items.add(new Item(FindingKind.UNMANAGED_INVITATION, SubjectType.USER, user.id(), user.login(), repo,
@@ -299,7 +313,17 @@ final class Comparison {
             var team = known.get(access.id());
             if (team == null) {
                 var exemption = exemptTeams.get(access.id());
-                if (exemption != null) {
+                if (exemption == null && kept.contains(access.id())) {
+                    // A team that stays for a team below it would keep this access (FR-006), unless the exempted
+                    // team below it gets its repository roles through it (FR-013).
+                    exemption = keptForExemption.get(access.id());
+                    items.add(new Item(FindingKind.UNMANAGED_TEAM_ACCESS, SubjectType.TEAM, access.id(), access.name(),
+                            repo, access.permission(), Type.REMOVE_TEAM_REPO,
+                            exemption == null ? Disposition.ACT : Disposition.EXEMPT,
+                            exemption == null ? null : exemption.id(), null, new Team(access.id(), access.name(), null),
+                            null, null, null));
+                }
+                else if (exemption != null) {
                     items.add(new Item(FindingKind.UNMANAGED_TEAM_ACCESS, SubjectType.TEAM, access.id(), access.name(),
                             repo, access.permission(), Type.REMOVE_TEAM_REPO, Disposition.EXEMPT, exemption.id(), null,
                             new Team(access.id(), access.name(), null), null, null, null));
@@ -354,7 +378,8 @@ final class Comparison {
                 .collect(Collectors.toSet());
         for (var invitation : snapshot.invitations()) {
             String login = invitation.login();
-            if (login != null && lanyard.contains(login.toLowerCase(Locale.ROOT))) {
+            if (login != null && lanyard.contains(login.toLowerCase(Locale.ROOT))
+                    || owners.contains(invitation.userId())) {
                 continue;
             }
             boolean member = "direct_member".equals(invitation.role());

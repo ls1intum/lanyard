@@ -65,7 +65,9 @@ class AuditController {
     }
 
     @GetMapping("/api/audit-events")
-    @ApiResponse(responseCode = "200", description = "A page of events, or the export as CSV or JSON", content = @Content(mediaType = "application/json", schema = @Schema(implementation = AuditPage.class)))
+    @ApiResponse(responseCode = "200", description = "A page of events. With format=json, a download of the matching events as a JSON array of AuditEntryView; with format=csv, a CSV download. Exports are fetched by link, not by the generated client.", content = {
+            @Content(mediaType = "application/json", schema = @Schema(implementation = AuditPage.class)),
+            @Content(mediaType = "text/csv", schema = @Schema(type = "string")) })
     ResponseEntity<?> listAuditEvents(@RequestParam(required = false) String q,
             @RequestParam(required = false) UUID actor, @RequestParam(required = false) UUID affectedUser,
             @RequestParam(required = false) UUID organization, @RequestParam(required = false) UUID project,
@@ -78,6 +80,9 @@ class AuditController {
                     "json" })) @RequestParam(required = false) String format,
             @AuthenticationPrincipal Caller caller) {
         var scope = permissions.auditScope(caller);
+        if (!sort.equals("newest") && !sort.equals("oldest")) {
+            throw DomainProblem.invalid("invalid_sort");
+        }
         boolean export = format != null;
         if (!export && (page < 0 || size < 1 || size > 100)) {
             throw DomainProblem.invalid("invalid_page");

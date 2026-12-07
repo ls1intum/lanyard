@@ -22,7 +22,7 @@
           },
           {
             "id": "04c-class-enforcement-GitHubOrg-a1",
-            "name": "cleanupMode : CleanupMode = AUTOMATIC (ORG-8, not built)"
+            "name": "cleanupMode : CleanupMode = AUTOMATIC (ORG-8, spec 011)"
           }
         ],
         "methods": []
