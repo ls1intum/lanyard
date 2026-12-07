@@ -218,6 +218,8 @@ test('uses Keycloak and GitHub to request, approve, join, and expire project acc
     await finishSetup(studentPage);
     await studentPage.goto(`/projects/${project}/request`);
     await expect(studentPage.getByText('Treat everyone with respect.')).toBeVisible();
+    await studentPage.getByRole('radio', { name: /4 months/ }).check();
+    await studentPage.getByRole('textbox', { name: /Justification/ }).fill('Exercise development');
     await studentPage.getByRole('checkbox', { name: /read and agree/i }).check();
     await studentPage.getByRole('button', { name: 'Send request' }).click();
     await expect(studentPage.getByRole('heading', { name: 'Request status' })).toBeVisible();

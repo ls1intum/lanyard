@@ -113,15 +113,18 @@ function fixtures(role: Role) {
     if (path === `/api/organizations/${orgId}/repositories`)
       return send([{ githubRepoId: 41, fullName: 'sandbox/demo', mappedIn: [] }]);
     if (path === `/api/projects/${projectId}/maintainers`)
-      return send([
-        {
-          userId: 'maintainer',
-          tumId: 'maintainer',
-          name: 'Maintainer Tester',
-          status: 'ACTIVE',
-          endsAt: '2027-05-01',
-        },
-      ]);
+      return send({
+        maintainers: [
+          {
+            userId: 'maintainer',
+            tumId: 'maintainer',
+            name: 'Maintainer Tester',
+            status: 'ACTIVE',
+            endsAt: '2027-05-01',
+          },
+        ],
+        orgAdmins: [],
+      });
     if (path === `/api/projects/${projectId}/resources`)
       return send({
         setupState: 'READY',
