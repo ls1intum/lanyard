@@ -9,6 +9,7 @@
 
 import type { ApiProblem } from '../models/api-problem';
 import type { LinkOrganization } from '../models/link-organization';
+import type { OrgAdmins } from '../models/org-admins';
 import type { OrgRepository } from '../models/org-repository';
 import type { OrganizationDetails } from '../models/organization-details';
 import type { OrganizationSummary } from '../models/organization-summary';
@@ -65,6 +66,35 @@ export function linkOrganization(
       method: 'POST',
       path: '/api/organizations',
       body: params.body,
+      responseType: 'json',
+    },
+    options,
+  );
+}
+
+/** The arguments of {@link listOrganizationAdmins}. */
+export interface ListOrganizationAdminsParams {
+  readonly id: string;
+}
+
+/** What {@link listOrganizationAdmins} throws for a response with an error status. */
+export type ListOrganizationAdminsError = ApiError<ApiProblem>;
+
+/** Tells whether something that {@link listOrganizationAdmins} threw is a {@link ListOrganizationAdminsError}; it looks at the class only, and trusts the API description for the body. */
+export function isListOrganizationAdminsError(
+  error: unknown,
+): error is ListOrganizationAdminsError {
+  return error instanceof ApiError;
+}
+
+export function listOrganizationAdmins(
+  params: ListOrganizationAdminsParams,
+  options?: RequestOptions,
+): Promise<OrgAdmins> {
+  return request<OrgAdmins>(
+    {
+      method: 'GET',
+      path: `/api/organizations/${encodeURIComponent(params.id)}/admins`,
       responseType: 'json',
     },
     options,
@@ -144,6 +174,35 @@ export function listOrganizations(
     {
       method: 'GET',
       path: '/api/organizations',
+      responseType: 'json',
+    },
+    options,
+  );
+}
+
+/** The arguments of {@link refreshOrganizationAdmins}. */
+export interface RefreshOrganizationAdminsParams {
+  readonly id: string;
+}
+
+/** What {@link refreshOrganizationAdmins} throws for a response with an error status. */
+export type RefreshOrganizationAdminsError = ApiError<ApiProblem>;
+
+/** Tells whether something that {@link refreshOrganizationAdmins} threw is a {@link RefreshOrganizationAdminsError}; it looks at the class only, and trusts the API description for the body. */
+export function isRefreshOrganizationAdminsError(
+  error: unknown,
+): error is RefreshOrganizationAdminsError {
+  return error instanceof ApiError;
+}
+
+export function refreshOrganizationAdmins(
+  params: RefreshOrganizationAdminsParams,
+  options?: RequestOptions,
+): Promise<OrgAdmins> {
+  return request<OrgAdmins>(
+    {
+      method: 'POST',
+      path: `/api/organizations/${encodeURIComponent(params.id)}/admins/refresh`,
       responseType: 'json',
     },
     options,

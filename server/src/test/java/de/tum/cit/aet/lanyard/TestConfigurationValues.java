@@ -29,6 +29,7 @@ public final class TestConfigurationValues {
         values.add("lanyard.github.write-pause", () -> "PT0S");
         values.add("lanyard.access.conduct-source-url", () -> "https://conduct.example.test");
         values.add("lanyard.jobs.enabled", () -> "false");
+        values.add("lanyard.reconciliation.async", () -> "false");
         values.add("lanyard.mail.from", () -> "lanyard@example.test");
         values.add("lanyard.mail.relay-host", () -> "localhost");
         values.add("github-app-private-key", TestConfigurationValues::privatePem);

@@ -39,7 +39,7 @@ import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Failure;
 public class GitHubGateway {
 
     public enum Scope {
-        MEMBERS_READ, MEMBERS_WRITE, TEAM_SETUP, REPO_WRITE, REPOS_READ
+        MEMBERS_READ, MEMBERS_WRITE, TEAM_SETUP, REPO_WRITE, REPOS_READ, ORG_READ
     }
 
     record TokenKey(long installation, Scope scope, Long repository) {
@@ -124,7 +124,15 @@ public class GitHubGateway {
     }
 
     public List<JsonNode> list(long id, Scope scope, String arrayKey, String path, Object... params) {
-        URI next = UriComponentsBuilder.fromUri(uri(path, params)).queryParam("per_page", 100).build(true).toUri();
+        return list(id, scope, arrayKey, Map.of(), path, params);
+    }
+
+    /** Reads all pages of a list; {@code query} adds plain query parameters such as {@code role=admin}. */
+    public List<JsonNode> list(long id, Scope scope, String arrayKey, Map<String, String> query, String path,
+            Object... params) {
+        var first = UriComponentsBuilder.fromUri(uri(path, params));
+        query.forEach(first::queryParam);
+        URI next = first.queryParam("per_page", 100).build(true).toUri();
         Set<URI> visited = new HashSet<>();
         var rows = new ArrayList<JsonNode>();
         var key = new TokenKey(id, scope, null);
@@ -198,6 +206,7 @@ public class GitHubGateway {
             case MEMBERS_WRITE -> Map.of("members", "write");
             case TEAM_SETUP, REPO_WRITE -> Map.of("members", "write", "administration", "write");
             case REPOS_READ -> Map.of("metadata", "read");
+            case ORG_READ -> Map.of("members", "read", "administration", "read", "metadata", "read");
         };
         var body = new HashMap<String, Object>();
         body.put("permissions", permissions);

@@ -36,7 +36,7 @@ class CatalogQueries {
     }
 
     record Organization(UUID id, long githubId, String login, Long installationId, OrganizationState state,
-            Instant checkedAt, InstallationProblem problem, long projectCount) {
+            Instant checkedAt, InstallationProblem problem, Instant ownersReadAt, long projectCount) {
     }
 
     /** A project as {@link CatalogProjectRepository#PROJECT} reads it. */

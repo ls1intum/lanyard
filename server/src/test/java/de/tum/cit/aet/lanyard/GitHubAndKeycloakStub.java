@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
@@ -54,6 +55,19 @@ public final class GitHubAndKeycloakStub {
     final Set<Long> failedInvitations = ConcurrentHashMap.newKeySet();
 
     final AtomicLong ids = new AtomicLong(100);
+
+    /** Enforcement (spec 010): parent team IDs by slug, team roles and direct collaborators by repository name. */
+    final Map<String, Long> teamParents = new ConcurrentHashMap<>();
+
+    final Map<String, Map<String, String>> repoTeams = new ConcurrentHashMap<>();
+
+    final Map<String, Map<String, String>> collaborators = new ConcurrentHashMap<>();
+
+    final Map<String, Map<Long, String>> repoInvitations = new ConcurrentHashMap<>();
+
+    final Set<String> outsideCollaborators = ConcurrentHashMap.newKeySet();
+
+    volatile String basePermission;
 
     volatile String nonce;
 
@@ -105,6 +119,12 @@ public final class GitHubAndKeycloakStub {
     void reset() {
         calls.clear();
         teams.clear();
+        teamParents.clear();
+        repoTeams.clear();
+        collaborators.clear();
+        repoInvitations.clear();
+        outsideCollaborators.clear();
+        basePermission = null;
         activeUsers.clear();
         owners.clear();
         joinedTeams.clear();
@@ -229,6 +249,9 @@ public final class GitHubAndKeycloakStub {
                         Map.of("token", "installation-token", "expires_at", NOW.plusSeconds(7200).toString()));
                 return;
             }
+            if (enforcement(exchange, method, path)) {
+                return;
+            }
             if (path.equals("/installation/repositories")) {
                 boolean next = exchange.getRequestURI().getQuery().contains("page=2");
                 if (!next) {
@@ -258,6 +281,15 @@ public final class GitHubAndKeycloakStub {
                 return;
             }
             if (path.contains("/teams/") && path.contains("/repos/")) {
+                String[] parts = path.split("/");
+                String repo = parts[parts.length - 2] + "/" + parts[parts.length - 1];
+                if (method.equals("PUT")) {
+                    repoTeams.computeIfAbsent(repo, ignored -> new ConcurrentHashMap<>()).put(parts[4],
+                            body.path("permission").asString());
+                }
+                if (method.equals("DELETE")) {
+                    repoTeams.getOrDefault(repo, Map.of()).remove(parts[4]);
+                }
                 reply(exchange, 204, null);
                 return;
             }
@@ -277,6 +309,17 @@ public final class GitHubAndKeycloakStub {
                 boolean pending = invitedTeams(login).contains(teamId(slug));
                 reply(exchange, joinedTeams.contains(key) || pending ? 200 : 404,
                         Map.of("state", joinedTeams.contains(key) ? "active" : "pending"));
+                return;
+            }
+            if (path.equals("/orgs/sandbox/members")) {
+                String query = exchange.getRequestURI().getQuery();
+                var logins = new TreeSet<>(owners);
+                if (query == null || !query.contains("role=admin")) {
+                    logins.addAll(activeUsers);
+                }
+                reply(exchange, 200, logins.stream()
+                        .map(login -> Map.of("id", Long.parseLong(login.substring("github-".length())), "login", login))
+                        .toList());
                 return;
             }
             if (path.startsWith("/orgs/sandbox/memberships/")) {
@@ -322,6 +365,128 @@ public final class GitHubAndKeycloakStub {
             }
             reply(exchange, 404, Map.of("message", "not found"));
         }
+    }
+
+    /** Creates a team that Lanyard does not know, as someone would on GitHub. */
+    long unknownTeam(String slug, Long parent) {
+        long id = ids.incrementAndGet();
+        teams.put(slug, Map.of("id", id, "slug", slug, "description", "made on GitHub"));
+        if (parent != null) {
+            teamParents.put(slug, parent);
+        }
+        return id;
+    }
+
+    private boolean enforcement(HttpExchange exchange, String method, String path) throws IOException {
+        if (path.equals("/orgs/sandbox/teams") && method.equals("GET")) {
+            reply(exchange, 200, teams.values().stream().map(team -> {
+                var view = new HashMap<String, Object>(team);
+                Long parent = teamParents.get((String) team.get("slug"));
+                view.put("name", team.get("slug"));
+                if (parent != null) {
+                    view.put("parent", Map.of("id", parent));
+                }
+                return view;
+            }).toList());
+            return true;
+        }
+        if (path.matches("/orgs/sandbox/teams/[^/]+") && method.equals("DELETE")) {
+            String slug = path.substring(path.lastIndexOf('/') + 1);
+            var removed = teams.remove(slug);
+            if (removed != null) {
+                long id = ((Number) removed.get("id")).longValue();
+                // GitHub deletes child teams with their parent.
+                teamParents.entrySet().stream().filter(entry -> entry.getValue() == id).map(Map.Entry::getKey).toList()
+                        .forEach(child -> {
+                            teams.remove(child);
+                            teamParents.remove(child);
+                        });
+                repoTeams.values().forEach(roles -> roles.remove(slug));
+            }
+            reply(exchange, removed == null ? 404 : 204, null);
+            return true;
+        }
+        if (path.matches("/orgs/sandbox/teams/[^/]+/members")) {
+            String slug = path.split("/")[4];
+            reply(exchange, 200, users(teamMembers(slug)));
+            return true;
+        }
+        if (path.equals("/orgs/sandbox/outside_collaborators")) {
+            reply(exchange, 200, users(outsideCollaborators));
+            return true;
+        }
+        if (path.startsWith("/orgs/sandbox/outside_collaborators/") && method.equals("DELETE")) {
+            String login = path.substring(path.lastIndexOf('/') + 1);
+            boolean removed = outsideCollaborators.remove(login);
+            collaborators.values().forEach(people -> people.remove(login));
+            reply(exchange, removed ? 204 : 404, null);
+            return true;
+        }
+        if (!path.startsWith("/repos/sandbox/")) {
+            return false;
+        }
+        String[] parts = path.split("/");
+        String repo = parts[2] + "/" + parts[3];
+        String resource = parts.length > 4 ? parts[4] : "";
+        if (resource.equals("teams")) {
+            reply(exchange, 200,
+                    repoTeams.getOrDefault(repo, Map.of()).entrySet().stream()
+                            .filter(entry -> teams.containsKey(entry.getKey()))
+                            .map(entry -> Map.of("id", teams.get(entry.getKey()).get("id"), "slug", entry.getKey(),
+                                    "permission", entry.getValue()))
+                            .toList());
+            return true;
+        }
+        if (resource.equals("collaborators") && parts.length == 5) {
+            String query = exchange.getRequestURI().getQuery();
+            var people = new HashMap<String, String>(collaborators.getOrDefault(repo, Map.of()));
+            if (query != null && query.contains("affiliation=all")) {
+                repoTeams.getOrDefault(repo, Map.of())
+                        .forEach((slug, role) -> teamMembers(slug).forEach(login -> people.putIfAbsent(login, role)));
+                owners.forEach(login -> people.put(login, "admin"));
+                if (basePermission != null) {
+                    activeUsers.forEach(login -> people.putIfAbsent(login, basePermission));
+                }
+            }
+            reply(exchange, 200, people.entrySet().stream().map(
+                    entry -> Map.of("id", id(entry.getKey()), "login", entry.getKey(), "role_name", entry.getValue()))
+                    .toList());
+            return true;
+        }
+        if (resource.equals("collaborators") && method.equals("DELETE")) {
+            var removed = collaborators.getOrDefault(repo, new HashMap<>()).remove(parts[5]);
+            reply(exchange, removed == null ? 404 : 204, null);
+            return true;
+        }
+        if (resource.equals("invitations") && parts.length == 5) {
+            reply(exchange, 200, repoInvitations.getOrDefault(repo, Map.of()).entrySet().stream()
+                    .map(entry -> Map.of("id", entry.getKey(), "invitee",
+                            Map.of("id", id(entry.getValue()), "login", entry.getValue()), "permissions", "write"))
+                    .toList());
+            return true;
+        }
+        if (resource.equals("invitations") && method.equals("DELETE")) {
+            var removed = repoInvitations.getOrDefault(repo, new HashMap<>()).remove(Long.parseLong(parts[5]));
+            reply(exchange, removed == null ? 404 : 204, null);
+            return true;
+        }
+        return false;
+    }
+
+    private Set<String> teamMembers(String slug) {
+        var members = new TreeSet<String>();
+        String prefix = slug + "/memberships/";
+        joinedTeams.stream().filter(key -> key.startsWith(prefix))
+                .forEach(key -> members.add(key.substring(prefix.length())));
+        return members;
+    }
+
+    private static long id(String login) {
+        return Long.parseLong(login.substring("github-".length()));
+    }
+
+    private static List<Map<String, Object>> users(Set<String> logins) {
+        return logins.stream().sorted().map(login -> Map.<String, Object>of("id", id(login), "login", login)).toList();
     }
 
     private static String invitee(JsonNode invite) {

@@ -15,7 +15,7 @@ interface GitHubOrganizationRepository extends JpaRepository<GitHubOrganization,
 
     String ORGANIZATION = """
             SELECT o.id, o.githubId,
-                o.login, o.installationId, o.state, o.lastCheckAt, o.problem,
+                o.login, o.installationId, o.state, o.lastCheckAt, o.problem, o.ownersReadAt,
                 (SELECT count(*) FROM CatalogProject p WHERE p.organizationId = o.id)
             FROM GitHubOrganization o
             """;

@@ -12,6 +12,7 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Component;
 
+import de.tum.cit.aet.lanyard.access.internal.AccessGrant.Kind;
 import de.tum.cit.aet.lanyard.access.internal.AccessGrant.Origin;
 import de.tum.cit.aet.lanyard.platform.DomainProblem;
 
@@ -30,19 +31,42 @@ class GrantStore {
         this.clock = clock;
     }
 
-    record Grant(UUID id, UUID user, UUID project, RequestStatus status, Instant requestedAt, Instant decidedAt,
-            String rejectionComment, Period duration) {
+    record Grant(UUID id, UUID user, UUID project, Kind kind, RequestStatus status, Instant requestedAt,
+            Instant decidedAt, String rejectionComment, Period duration, Instant endsAt, UUID membership) {
     }
 
     UUID assign(UUID user, UUID project, UUID actor, Instant end, boolean renewal) {
         return grants.save(AccessGrant.assigned(user, project, actor, clock.instant(), end, renewal)).id();
     }
 
-    UUID request(UUID user, UUID project, Period duration, ConductText text) {
+    UUID request(UUID user, UUID project, Period duration, Instant endsAt, ConductText text) {
         Instant now = clock.instant();
-        var grant = grants.save(AccessGrant.requested(user, project, now, duration));
-        acceptances.save(new ConductAcceptance(grant, now, text.sourceUrl().toString(), text.sha256()));
-        return grant.id();
+        return accepted(AccessGrant.requested(user, project, now, duration, endsAt), now, text);
+    }
+
+    UUID extension(UUID user, UUID project, UUID membership, Instant endsAt, ConductText text) {
+        Instant now = clock.instant();
+        return accepted(AccessGrant.extension(user, project, now, membership, endsAt), now, text);
+    }
+
+    private UUID accepted(AccessGrant grant, Instant now, ConductText text) {
+        var saved = grants.save(grant);
+        acceptances.save(new ConductAcceptance(saved, now, text.sourceUrl().toString(), text.sha256()));
+        return saved.id();
+    }
+
+    /** The callers run in a transaction, which writes the change on flush. */
+    void link(UUID id, UUID membership) {
+        grants.findById(id).ifPresent(grant -> grant.link(membership));
+    }
+
+    void fixEnd(UUID id, Instant end) {
+        grants.findById(id).ifPresent(grant -> grant.fixEnd(end));
+    }
+
+    /** Whether an extension of this membership is pending. */
+    boolean extensionPending(UUID membership) {
+        return grants.existsByMembershipAndKindAndStatus(membership, Kind.RENEW, RequestStatus.PENDING);
     }
 
     boolean pending(UUID user, UUID project) {

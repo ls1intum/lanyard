@@ -16,6 +16,7 @@ import {
 } from '@tanstack/react-query';
 import type { SkipToken } from '@tanstack/react-query';
 import type { Maintainer } from '../models/maintainer';
+import type { MaintainerList } from '../models/maintainer-list';
 import {
   appointMaintainer,
   listMaintainers,
@@ -64,7 +65,7 @@ export function listMaintainersQueryKey(params: ListMaintainersParams) {
  * The query options of {@link listMaintainers}, for `queryClient.query` and the other functions of the query client.
  */
 export function listMaintainersQueryOptions(params: ListMaintainersParams) {
-  return queryOptions<readonly Maintainer[], ListMaintainersError>({
+  return queryOptions<MaintainerList, ListMaintainersError>({
     queryKey: listMaintainersQueryKey(params),
     queryFn: ({ signal }) => listMaintainers(params, { signal }),
   });
@@ -73,11 +74,11 @@ export function listMaintainersQueryOptions(params: ListMaintainersParams) {
 /**
  * Runs {@link listMaintainers} as a query. Pass `skipToken` as the arguments to wait for them without fetching. `select` may return a part of the data, so that the component renders again only when that part changes.
  */
-export function useListMaintainers<TSelected = readonly Maintainer[]>(
+export function useListMaintainers<TSelected = MaintainerList>(
   params: ListMaintainersParams | SkipToken,
-  options?: QueryHookOptions<readonly Maintainer[], ListMaintainersError, TSelected>,
+  options?: QueryHookOptions<MaintainerList, ListMaintainersError, TSelected>,
 ) {
-  return useQuery<readonly Maintainer[], ListMaintainersError, TSelected>({
+  return useQuery<MaintainerList, ListMaintainersError, TSelected>({
     queryKey:
       params === skipToken
         ? [...maintainersQueryKey, 'listMaintainers']
@@ -90,11 +91,11 @@ export function useListMaintainers<TSelected = readonly Maintainer[]>(
 /**
  * Runs {@link listMaintainers} as a query that suspends the component until the data is there, for `<Suspense>` and error boundaries.
  */
-export function useSuspenseListMaintainers<TSelected = readonly Maintainer[]>(
+export function useSuspenseListMaintainers<TSelected = MaintainerList>(
   params: ListMaintainersParams,
-  options?: SuspenseQueryHookOptions<readonly Maintainer[], ListMaintainersError, TSelected>,
+  options?: SuspenseQueryHookOptions<MaintainerList, ListMaintainersError, TSelected>,
 ) {
-  return useSuspenseQuery<readonly Maintainer[], ListMaintainersError, TSelected>({
+  return useSuspenseQuery<MaintainerList, ListMaintainersError, TSelected>({
     queryKey: listMaintainersQueryKey(params),
     queryFn: ({ signal }) => listMaintainers(params, { signal }),
     ...options,

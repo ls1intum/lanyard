@@ -153,9 +153,9 @@ A platform admin sees the owners of each linked org, whether each one is linked 
 
 ## Open Decisions
 
-- **OD-701 — Requests by org admins in their own org.** An owner already has full access to every repo of the org. Default: refuse with `409 already_has_access`. Alternative: allow, so that the person has a developer membership if they later stop being an owner.
-- **OD-702 — How stale an owner list may be.** Default: rights from an org whose owners were last read more than 24 hours ago are suspended until a read succeeds, and platform admins are warned. Alternative: keep the last list indefinitely.
-- **OD-703 — Who may refresh the owners.** Default: platform admins and the org's own org admins.
+- **OD-701 — Requests by org admins in their own org.** *Decided 2026-12-07: the default.* An owner already has full access to every repo of the org. Default: refuse with `409 already_has_access`. Alternative: allow, so that the person has a developer membership if they later stop being an owner.
+- **OD-702 — How stale an owner list may be.** *Decided 2026-12-07: the default.* Default: rights from an org whose owners were last read more than 24 hours ago are suspended until a read succeeds, and platform admins are warned. Alternative: keep the last list indefinitely.
+- **OD-703 — Who may refresh the owners.** *Decided 2026-12-07: the default.* Default: platform admins and the org's own org admins.
 
 ---
 

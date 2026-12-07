@@ -121,7 +121,7 @@ An extension that is still open when its membership ends stays open (DD-37). App
 
 - **FR-002**: `POST /api/projects/{id}/requests` MUST take exactly one of `duration` (one of the presets) or `endDate` (a calendar date). An end date means "until the end of that day in Europe/Berlin" (spec 004).
 - **FR-003**: A custom `endDate` MUST lie after the request day and at most `maxDuration` after it.
-- **FR-004**: The grant MUST store the `duration` or the fixed `endsAt`. On activation the membership gets `startsAt + duration` for a preset, and keeps the fixed date otherwise (DD-6).
+- **FR-004**: The grant MUST store the `duration` or the fixed `endsAt`. On activation the membership gets the end of the day `startsAt + duration` (Europe/Berlin) for a preset, and keeps the fixed date otherwise (DD-6). This replaces spec 005 SC-004, which counted to the minute.
 - **FR-005**: A membership whose fixed end date passes while it is still `PROVISIONING` MUST end with `EXPIRED`, and its pending invitation is cancelled (existing expiry, spec 006).
 
 **Approval**
@@ -172,9 +172,9 @@ An extension that is still open when its membership ends stays open (DD-37). App
 
 ## Open Decisions
 
-- **OD-801 — Extensions while requests are switched off.** Default: allowed. Switching requests off stops new people, not current members. Alternative: blocked like requests.
-- **OD-802 — When an extension may be requested.** Default: at any time while the membership is `ACTIVE`; the cap limits how far. Alternative: only within the reminder window (for example 30 days before the end).
-- **OD-803 — Approving a shorter end date for an extension.** Default: allowed if it is after the current `endsAt`; an approval with an earlier date is `422`, because shortening is revoke (OVW-3), not an extension.
+- **OD-801 — Extensions while requests are switched off.** *Decided 2026-12-07: the default.* Default: allowed. Switching requests off stops new people, not current members. Alternative: blocked like requests.
+- **OD-802 — When an extension may be requested.** *Decided 2026-12-07: the default.* Default: at any time while the membership is `ACTIVE`; the cap limits how far. Alternative: only within the reminder window (for example 30 days before the end).
+- **OD-803 — Approving a shorter end date for an extension.** *Decided 2026-12-07: the default.* Default: allowed if it is after the current `endsAt`; an approval with an earlier date is `422`, because shortening is revoke (OVW-3), not an extension.
 
 ---
 

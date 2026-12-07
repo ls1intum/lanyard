@@ -10,6 +10,7 @@
 import type { ApiProblem } from '../models/api-problem';
 import type { Appointment } from '../models/appointment';
 import type { Maintainer } from '../models/maintainer';
+import type { MaintainerList } from '../models/maintainer-list';
 import type { Renewal } from '../models/renewal';
 import { ApiError, request } from './client';
 import type { RequestOptions } from './client';
@@ -59,8 +60,8 @@ export function isListMaintainersError(error: unknown): error is ListMaintainers
 export function listMaintainers(
   params: ListMaintainersParams,
   options?: RequestOptions,
-): Promise<readonly Maintainer[]> {
-  return request<readonly Maintainer[]>(
+): Promise<MaintainerList> {
+  return request<MaintainerList>(
     {
       method: 'GET',
       path: `/api/projects/${encodeURIComponent(params.id)}/maintainers`,

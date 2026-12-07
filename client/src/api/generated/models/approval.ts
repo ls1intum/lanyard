@@ -8,5 +8,6 @@
  */
 
 export interface Approval {
+  readonly endDate?: string;
   readonly pictureConfirmed: boolean;
 }

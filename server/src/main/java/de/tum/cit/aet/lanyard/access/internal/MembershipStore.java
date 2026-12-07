@@ -41,6 +41,10 @@ class MembershipStore {
         return memberships.findMemberById(id);
     }
 
+    List<Member> openInOrg(UUID org) {
+        return memberships.findByOrgAndStatusNot(org, MembershipStatus.ENDED);
+    }
+
     List<Member> forUser(UUID user) {
         // PostgreSQL sorts nulls first in descending order.
         return memberships.findByUserOrderByStartsAtDescIdAsc(user);

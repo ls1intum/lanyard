@@ -90,7 +90,7 @@ On a project's "Members" tab, a maintainer sees the developers and the maintaine
 - **FR-003**: `GET /api/memberships` MUST return the memberships of all orgs to platform admins.
 - **FR-004**: Each row MUST carry: membership ID, user ID, name, TUM ID, GitHub ID and login (if linked), org, project, role, status, the resource state (`INVITATION_SENT`, `IN_TEAM`, `PROBLEM`), `startsAt`, `endsAt`, `endedAt`, `endReason`, and whether a `RENEW` grant is pending.
 - **FR-005**: All three endpoints MUST accept `q`, `role`, `status` (default `PROVISIONING` and `ACTIVE`), `project` (not on the project endpoint), `organization` (only on `/api/memberships`), `endsBefore`, `sort` (`endsAt`, `name`, `project`; default `endsAt`), `page` and `size` (at most 100).
-- **FR-006**: Ended memberships MUST be listed only within the retention of request details (NFR Privacy, DD-28).
+- **FR-006**: Ended memberships MUST be listed only within the retention of request details (NFR Privacy, DD-28). *Until the retention job of DD-28 exists, ended memberships are listed without a time limit when the `ENDED` status filter is chosen (decided 2026-12-07).*
 - **FR-007**: The user data MUST come from `UserDirectory` in one batch per page; Access Management MUST NOT read Identity's tables.
 - **FR-008**: The web client MUST show a "Members" tab on the project page (mockup `members`), a members page per org for org admins and platform admins, and "All members" for platform admins, with search, filters and pagination in the page address.
 - **FR-009**: The existing `GET /api/projects/{id}/members` for external tools stays unchanged.
@@ -111,9 +111,9 @@ No new entities. Read model over `membership`, `access_grant`, `provisioning_tas
 
 ## Open Decisions
 
-- **OD-901 — Ended memberships.** Default: hidden by default and available through the status filter. Alternative: not listed at all in the overview.
-- **OD-902 — Email addresses in the list.** Default: not shown; the name and TUM ID are enough to find a person, and mail comes in phase 2. Alternative: shown to maintainers.
-- **OD-903 — Pending requests in the overview.** Default: not in the member list; they stay on the Requests tab.
+- **OD-901 — Ended memberships.** *Decided 2026-12-07: the default.* Default: hidden by default and available through the status filter. Alternative: not listed at all in the overview.
+- **OD-902 — Email addresses in the list.** *Decided 2026-12-07: the default.* Default: not shown; the name and TUM ID are enough to find a person, and mail comes in phase 2. Alternative: shown to maintainers.
+- **OD-903 — Pending requests in the overview.** *Decided 2026-12-07: the default.* Default: not in the member list; they stay on the Requests tab.
 
 ---
 

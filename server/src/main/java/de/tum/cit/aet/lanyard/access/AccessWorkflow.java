@@ -3,6 +3,7 @@ package de.tum.cit.aet.lanyard.access;
 import java.net.URI;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.Period;
 import java.util.List;
 import java.util.UUID;
 
@@ -34,6 +35,11 @@ public interface AccessWorkflow {
         PENDING, APPROVED, REJECTED
     }
 
+    /** A request for new access, or an extension of a membership (spec 008). */
+    enum GrantKind {
+        NEW, RENEW
+    }
+
     enum GitHubState {
         QUEUED, INVITATION_SENT, IN_TEAM, REMOVED, FAILED
     }
@@ -63,8 +69,9 @@ public interface AccessWorkflow {
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    record OwnRequest(UUID id, UUID projectId, String projectName, RequestStatus status, Instant requestedAt,
-            Instant decidedAt, String rejectionComment, String period) {
+    record OwnRequest(UUID id, UUID projectId, String projectName, GrantKind kind, RequestStatus status,
+            Instant requestedAt, Instant decidedAt, String rejectionComment, String period, String requestedDuration,
+            LocalDate requestedEndDate, UUID membershipId, Instant currentEndsAt) {
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -73,8 +80,9 @@ public interface AccessWorkflow {
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    record ReviewItem(UUID id, RequestStatus status, Instant requestedAt, Requester requester, String period,
-            Instant conductAcceptedAt, String rejectionComment) {
+    record ReviewItem(UUID id, GrantKind kind, RequestStatus status, Instant requestedAt, Requester requester,
+            String period, String requestedDuration, LocalDate requestedEndDate, LocalDate latestEndDate,
+            Instant currentEndsAt, Instant conductAcceptedAt, String rejectionComment) {
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -84,6 +92,37 @@ public interface AccessWorkflow {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     record OwnMembership(UUID id, UUID projectId, String projectName, Role role, MembershipStatus status,
             Instant startsAt, Instant endsAt, Instant endedAt, EndReason endReason, GitHubMembership github) {
+    }
+
+    /** The state of a membership's access on GitHub (spec 009 FR-004). */
+    enum ResourceState {
+        QUEUED, INVITATION_SENT, IN_TEAM, PROBLEM, REMOVED
+    }
+
+    enum MemberSort {
+        END, NAME, PROJECT
+    }
+
+    /** Filters of the member overview; {@code organization} and {@code project} also set its scope (spec 009). */
+    record MemberFilter(String q, Role role, List<MembershipStatus> status, UUID organization, UUID project,
+            LocalDate endsBefore, MemberSort sort, int page, int size) {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record MemberRow(UUID membershipId, UUID userId, String name, String tumId, String githubId, String githubLogin,
+            URI avatarUrl, UUID organizationId, String organizationLogin, UUID projectId, String projectName, Role role,
+            MembershipStatus status, ResourceState resourceState, String problem, Instant startsAt, Instant endsAt,
+            Instant endedAt, EndReason endReason, boolean extensionPending) {
+    }
+
+    record MemberPage(List<MemberRow> items, long total, int page, int size) {
+    }
+
+    /**
+     * A person Lanyard grants a project team to (DESIGN.md section 8.3): {@code ACTIVE} must be in the team;
+     * {@code PROVISIONING} may be invited or in it, and is neither added nor removed by enforcement.
+     */
+    record ExpectedMember(UUID projectId, Role role, long githubUserId, String login, MembershipStatus status) {
     }
 
     record ConductHealth(URI sourceUrl, Instant fetchedAt, String lastError, Instant firstAttemptAt) {
@@ -115,7 +154,11 @@ public interface AccessWorkflow {
 
     AccessPeriods accessPeriods();
 
-    OwnRequest request(UUID project, String conductSha256, Caller caller);
+    /** Exactly one of {@code duration} (a preset) and {@code endDate} (spec 008 FR-002). */
+    OwnRequest request(UUID project, String conductSha256, Period duration, LocalDate endDate, Caller caller);
+
+    OwnRequest requestExtension(UUID membership, String conductSha256, Period duration, LocalDate endDate,
+            Caller caller);
 
     List<OwnRequest> ownRequests(Caller caller);
 
@@ -123,9 +166,16 @@ public interface AccessWorkflow {
 
     List<ReviewItem> review(UUID project, RequestStatus status, Caller caller);
 
-    ReviewItem approve(UUID id, boolean pictureConfirmed, Caller caller);
+    /** {@code endDate}, if given, replaces the requested period within the cap (spec 008 FR-006). */
+    ReviewItem approve(UUID id, boolean pictureConfirmed, LocalDate endDate, Caller caller);
 
     ReviewItem reject(UUID id, String comment, Caller caller);
 
     List<OwnMembership> ownMemberships(Caller caller);
+
+    /** The member overview; the caller's rights are checked by the controller through {@link PermissionCheck}. */
+    MemberPage memberships(MemberFilter filter);
+
+    /** The people expected in the project teams of an org, for enforcement (spec 010 FR-007). */
+    List<ExpectedMember> expectedTeamMembers(UUID organization);
 }

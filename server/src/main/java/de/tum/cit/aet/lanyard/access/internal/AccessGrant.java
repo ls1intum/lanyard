@@ -71,6 +71,9 @@ class AccessGrant {
 
     private Instant endsAt;
 
+    @Column(name = "membership_id")
+    private UUID membership;
+
     protected AccessGrant() {
     }
 
@@ -84,10 +87,19 @@ class AccessGrant {
         return grant;
     }
 
-    /** A pending request for access of the given duration. */
-    static AccessGrant requested(UUID user, UUID project, Instant at, Period duration) {
+    /** A pending request for access of the given duration, or until the given end (spec 008 FR-004). */
+    static AccessGrant requested(UUID user, UUID project, Instant at, Period duration, Instant endsAt) {
         var grant = new AccessGrant(user, project, Origin.REQUESTED, Kind.NEW, RequestStatus.PENDING, at);
         grant.duration = duration;
+        grant.endsAt = endsAt;
+        return grant;
+    }
+
+    /** A pending extension of a membership with its fixed resulting end (spec 008 FR-007). */
+    static AccessGrant extension(UUID user, UUID project, Instant at, UUID membership, Instant endsAt) {
+        var grant = new AccessGrant(user, project, Origin.REQUESTED, Kind.RENEW, RequestStatus.PENDING, at);
+        grant.membership = membership;
+        grant.endsAt = endsAt;
         return grant;
     }
 
@@ -102,6 +114,16 @@ class AccessGrant {
 
     UUID id() {
         return id;
+    }
+
+    void link(UUID membershipId) {
+        this.membership = membershipId;
+    }
+
+    /** An approval with another end date replaces the requested period (spec 008 FR-006). */
+    void fixEnd(Instant end) {
+        this.duration = null;
+        this.endsAt = end;
     }
 
     void decide(RequestStatus decision, Instant at, UUID actor, String comment) {

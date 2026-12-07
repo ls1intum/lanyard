@@ -12,7 +12,10 @@ import {
 import { Link, useNavigate, useParams } from 'react-router';
 import { errorCode } from '../../api/fetcher';
 import { useGetAccessPeriods, useGetConduct } from '../../api/generated/api/conduct-hooks';
-import { useListOwnMemberships } from '../../api/generated/api/memberships-hooks';
+import {
+  useListOwnMemberships,
+  useRequestExtension,
+} from '../../api/generated/api/memberships-hooks';
 import { useGetProject } from '../../api/generated/api/projects-hooks';
 import {
   getOwnRequestQueryKey,
@@ -21,6 +24,9 @@ import {
   useListOwnRequests,
   useRequestAccess,
 } from '../../api/generated/api/requests-hooks';
+import { ModalDialog } from '../../layout/Overlays';
+import { PeriodPicker, complete, longDate } from './PeriodPicker';
+import type { PeriodChoice } from './PeriodPicker';
 import type { OwnMembership } from '../../api/generated/models/own-membership';
 import type { OwnRequest } from '../../api/generated/models/own-request';
 import { Icon } from '../../icons/Icon';
@@ -36,21 +42,9 @@ import {
   label,
 } from '../common';
 
-function range(period: string) {
-  const iso = /^P(?:(\d+)Y)?(?:(\d+)M)?(?:(\d+)D)?$/.exec(period);
-  if (!iso) return period;
-  const months = 12 * Number(iso[1] ?? 0) + Number(iso[2] ?? 0);
-  const days = Number(iso[3] ?? 0);
-  return [
-    months ? `${String(months)} month${months === 1 ? '' : 's'}` : '',
-    days ? `${String(days)} day${days === 1 ? '' : 's'}` : '',
-  ]
-    .filter(Boolean)
-    .join(' and ');
-}
-
 function RequestForm({ id }: { id: string }) {
   const [accepted, setAccepted] = useState('');
+  const [period, setPeriod] = useState<PeriodChoice>();
   const conduct = useGetConduct();
   const periods = useGetAccessPeriods();
   const project = useGetProject({ id });
@@ -71,20 +65,21 @@ function RequestForm({ id }: { id: string }) {
   });
   const text = conduct.data?.conduct;
   const duration = periods.data?.maxDuration;
+  const ready = accepted === text?.sha256 && complete(period);
   return (
     <Page title={project.data ? `Request access to ${project.data.name}` : 'Request access'} narrow>
       <div className="stack">
         <BackLink to="/projects">Projects</BackLink>
         <ErrorMessage error={project.error ?? conduct.error ?? periods.error ?? submit.error} />
         {(project.isPending || conduct.isPending || periods.isPending) && <Loading />}
-        {text && duration && project.data && (
+        {text && duration && periods.data && project.data && (
           <Card>
             <form
               className="stack"
               onSubmit={(event) => {
                 event.preventDefault();
-                if (accepted === text.sha256)
-                  submit.mutate({ id, body: { conductSha256: accepted } });
+                if (accepted === text.sha256 && complete(period))
+                  submit.mutate({ id, body: { conductSha256: accepted, ...period } });
               }}
             >
               <div className="split">
@@ -94,7 +89,12 @@ function RequestForm({ id }: { id: string }) {
                 </a>
               </div>
               <div className="conduct-content" dangerouslySetInnerHTML={{ __html: text.html }} />
-              <p>Access lasts {range(duration)} from the day you join the team on GitHub.</p>
+              <PeriodPicker
+                presets={periods.data.presets}
+                maxDuration={duration}
+                value={period}
+                onChange={setPeriod}
+              />
               <label className="choice">
                 <Checkbox
                   checked={accepted === text.sha256}
@@ -107,11 +107,7 @@ function RequestForm({ id }: { id: string }) {
               <div className="actions">
                 <Button
                   type="submit"
-                  disabled={
-                    accepted !== text.sha256 ||
-                    submit.isPending ||
-                    !project.data.openForRequests.open
-                  }
+                  disabled={!ready || submit.isPending || !project.data.openForRequests.open}
                 >
                   Send request
                 </Button>
@@ -169,7 +165,10 @@ function RequestCard({ request }: { request: OwnRequest }) {
             {request.status === 'PENDING' ? 'In review' : label(request.status)}
           </Tag>
         </div>
-        <p className="muted">Requested {date(request.requestedAt)}</p>
+        <p className="muted">
+          {request.kind === 'RENEW' ? 'Extension requested' : 'Requested'}{' '}
+          {date(request.requestedAt)} · {request.period}
+        </p>
         {request.rejectionComment && (
           <div>
             <strong>Comment from a maintainer</strong>
@@ -236,7 +235,95 @@ function remaining(member: OwnMembership) {
   return { days, percent };
 }
 
-function MembershipCard({ member }: { member: OwnMembership }) {
+/** The last day of access, YYYY-MM-DD in Europe/Berlin, for an exclusive end instant. */
+function lastDay(endsAt: string) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(
+    new Date(new Date(endsAt).getTime() - 1),
+  );
+}
+
+/** "Request more time" on an active developer membership (spec 008 US3). */
+function ExtensionDialog({ member, onClose }: { member: OwnMembership; onClose: () => void }) {
+  const [accepted, setAccepted] = useState('');
+  const [period, setPeriod] = useState<PeriodChoice>();
+  const conduct = useGetConduct();
+  const periods = useGetAccessPeriods();
+  const cache = useQueryClient();
+  const submit = useRequestExtension({
+    onSuccess: async () => {
+      await cache.invalidateQueries({ queryKey: listOwnRequestsQueryKey() });
+      onClose();
+    },
+    onError: (error) => {
+      if (errorCode(error) === 'conduct_changed') {
+        setAccepted('');
+        void conduct.refetch();
+      }
+    },
+  });
+  const text = conduct.data?.conduct;
+  return (
+    <ModalDialog header={`Request more time in ${member.projectName}`} onClose={onClose}>
+      <form
+        className="stack"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (accepted === text?.sha256 && complete(period))
+            submit.mutate({ id: member.id, body: { conductSha256: accepted, ...period } });
+        }}
+      >
+        <ErrorMessage error={conduct.error ?? periods.error ?? submit.error} />
+        {(conduct.isPending || periods.isPending) && <Loading />}
+        {periods.data && member.endsAt && (
+          <PeriodPicker
+            presets={periods.data.presets}
+            maxDuration={periods.data.maxDuration}
+            value={period}
+            onChange={setPeriod}
+            from={lastDay(member.endsAt)}
+          />
+        )}
+        {text && (
+          <label className="choice">
+            <Checkbox
+              checked={accepted === text.sha256}
+              onChange={(event) => {
+                setAccepted(event.currentTarget.checked ? text.sha256 : '');
+              }}
+            />
+            <span>
+              I have read the{' '}
+              <a href={text.sourceUrl} target="_blank" rel="noreferrer">
+                code of conduct
+              </a>{' '}
+              again and agree to follow it.
+            </span>
+          </label>
+        )}
+        <div className="actions">
+          <Button
+            type="submit"
+            disabled={accepted !== text?.sha256 || !complete(period) || submit.isPending}
+          >
+            Send extension request
+          </Button>
+          <Button variant="outlined" onClick={onClose}>
+            Cancel
+          </Button>
+        </div>
+      </form>
+    </ModalDialog>
+  );
+}
+
+function MembershipCard({
+  member,
+  extension,
+}: {
+  member: OwnMembership;
+  extension: OwnRequest | undefined;
+}) {
+  const [extending, setExtending] = useState(false);
   const left = remaining(member);
   const daysLeft = left && left.days <= 14 ? left.days : undefined;
   const endingSoon = daysLeft !== undefined;
@@ -299,6 +386,27 @@ function MembershipCard({ member }: { member: OwnMembership }) {
             Open GitHub invitation <Icon name="external-link" />
           </a>
         )}
+        {extension?.requestedEndDate && (
+          <p role="status">Extension until {longDate(extension.requestedEndDate)} is in review.</p>
+        )}
+        {!extension && member.status === 'ACTIVE' && member.role === 'DEVELOPER' && (
+          <Button
+            variant="outlined"
+            onClick={() => {
+              setExtending(true);
+            }}
+          >
+            Request more time
+          </Button>
+        )}
+        {extending && (
+          <ExtensionDialog
+            member={member}
+            onClose={() => {
+              setExtending(false);
+            }}
+          />
+        )}
       </div>
     </Card>
   );
@@ -337,7 +445,15 @@ function AccessView({ needsSetup }: { needsSetup: boolean }) {
           <ul className="card-grid">
             {memberships.data?.map((member) => (
               <li key={member.id}>
-                <MembershipCard member={member} />
+                <MembershipCard
+                  member={member}
+                  extension={requests.data?.find(
+                    (request) =>
+                      request.kind === 'RENEW' &&
+                      request.status === 'PENDING' &&
+                      request.membershipId === member.id,
+                  )}
+                />
               </li>
             ))}
           </ul>

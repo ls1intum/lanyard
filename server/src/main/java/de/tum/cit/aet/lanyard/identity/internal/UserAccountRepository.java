@@ -35,6 +35,19 @@ interface UserAccountRepository extends JpaRepository<UserAccount, UUID> {
     @Query(PROFILE + "WHERE u.id = :id")
     Optional<Profile> findProfileById(UUID id);
 
+    @Query(PROFILE + "WHERE g.githubId IN :githubIds")
+    List<Profile> findProfilesByGithubIdIn(Collection<Long> githubIds);
+
+    @Query(PROFILE + "WHERE u.id IN :ids")
+    List<Profile> findProfilesByIdIn(Collection<UUID> ids);
+
+    @Query("""
+            SELECT u.id FROM UserAccount u LEFT JOIN LinkedAccount g ON g.userId = u.id
+            WHERE lower(u.tumId) LIKE :pattern ESCAPE '\\' OR lower(u.name) LIKE :pattern ESCAPE '\\'
+                OR lower(g.login) LIKE :pattern ESCAPE '\\'
+            """)
+    List<UUID> search(String pattern);
+
     @Query(PROFILE + "WHERE u.tumId = :tumId")
     Optional<Profile> findProfileByTumId(String tumId);
 

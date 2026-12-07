@@ -8,9 +8,10 @@
  */
 
 import type { MaintainerRole } from './maintainer-role';
+import type { OrganizationRef } from './organization-ref';
 
 export interface Roles {
   readonly maintainerOf: readonly MaintainerRole[];
-  readonly orgAdminOf: readonly string[];
+  readonly orgAdminOf: readonly OrganizationRef[];
   readonly platformAdmin: boolean;
 }

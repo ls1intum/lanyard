@@ -166,6 +166,8 @@ Draft of 2026-12-07. Items 1 to 4 of MVP.md, "Was in dieser Iteration bewusst fe
 | 009 | [Member overview](009-member-overview/spec.md) | Member lists per project, per org and for all orgs, with search and filters | OVW-1, OVW-2 | 007 for the org view |
 | 010 | [Enforcement](010-enforcement/spec.md) | Dry run, enforcing mode, legacy exemptions, per-resource check switch | PRJ-6, PRJ-8, LEG-1 | 007 |
 
+Built on 2026-12-07 (migrations 013 to 015). Their open decisions were decided with the defaults. Still open: the staging checks and quickstarts, the load tests (spec 009 SC-002, spec 010 SC-004) and the axe checks of the new pages.
+
 ---
 
 ## Working with the specs

@@ -3,7 +3,7 @@
 **Feature**: `specs/008-durations-and-extensions`
 **Date**: 2026-12-07
 
-Migration `013_access_grant_membership.xml`. Additive only.
+Migration `014_access_grant_membership.xml`. Additive only.
 
 ---
 

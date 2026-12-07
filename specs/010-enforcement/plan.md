@@ -60,7 +60,7 @@ server/src/main/java/de/tum/cit/aet/lanyard/
 ├── access/internal/PermissionService.java      MODIFY  requireOrgAdmin(caller, org)
 └── webapi/internal/EnforcementController.java  NEW
 
-server/src/main/resources/db/changelog/changes/014_enforcement.xml   NEW
+server/src/main/resources/db/changelog/changes/015_enforcement.xml   NEW
 
 client/src/features/enforcement/
 ├── EnforcementPage.tsx                         NEW     mode, runs, findings, exemptions (mockup `enforcement`)

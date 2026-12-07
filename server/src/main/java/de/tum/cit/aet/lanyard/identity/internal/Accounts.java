@@ -158,4 +158,27 @@ class Accounts implements UserDirectory {
         }
         return users.findByIdIn(ids);
     }
+
+    @Override
+    public List<Account> accounts(Collection<UUID> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return users.findProfilesByIdIn(ids).stream().map(UserAccountRepository.Profile::account).toList();
+    }
+
+    @Override
+    public List<UUID> search(String text) {
+        String escaped = text.strip().toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_",
+                "\\_");
+        return users.search("%" + escaped + "%");
+    }
+
+    @Override
+    public List<Account> byGitHubIds(Collection<Long> githubIds) {
+        if (githubIds.isEmpty()) {
+            return List.of();
+        }
+        return users.findProfilesByGithubIdIn(githubIds).stream().map(UserAccountRepository.Profile::account).toList();
+    }
 }

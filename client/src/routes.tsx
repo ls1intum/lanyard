@@ -83,6 +83,36 @@ export const appRoutes: RouteObject[] = [
         }),
       },
       {
+        path: 'manage/projects/:id/members',
+        lazy: async () => ({
+          Component: (await import('./features/members/MembersPages')).ProjectMembersPage,
+        }),
+      },
+      {
+        path: 'manage/orgs',
+        lazy: async () => ({
+          Component: (await import('./features/organizations/OrgAdminPages')).YourOrganizationsPage,
+        }),
+      },
+      {
+        path: 'manage/orgs/:id/members',
+        lazy: async () => ({
+          Component: (await import('./features/members/MembersPages')).OrganizationMembersPage,
+        }),
+      },
+      {
+        path: 'manage/orgs/:id/enforcement',
+        lazy: async () => ({
+          Component: (await import('./features/enforcement/EnforcementPage')).EnforcementPage,
+        }),
+      },
+      {
+        path: 'manage/members',
+        lazy: async () => ({
+          Component: (await import('./features/members/MembersPages')).AllMembersPage,
+        }),
+      },
+      {
         path: 'manage/projects/:id/review',
         lazy: async () => ({
           Component: (await import('./features/manage/ReviewPage')).ReviewPage,

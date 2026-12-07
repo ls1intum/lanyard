@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <!-- Enforcement of access (spec 010): every org starts in dry run, every resource is checked. -->
+    <changeSet id="015_enforcement" author="lanyard">
+        <addColumn tableName="github_org">
+            <column name="enforcement_mode" type="text" defaultValue="DRY_RUN"><constraints nullable="false"/></column>
+        </addColumn>
+        <sql>ALTER TABLE github_org ADD CONSTRAINT github_org_enforcement_mode_check
+            CHECK (enforcement_mode IN ('DRY_RUN','ENFORCING'))</sql>
+        <addColumn tableName="github_resource">
+            <column name="reconcile" type="boolean" defaultValueBoolean="true"><constraints nullable="false"/></column>
+        </addColumn>
+        <createTable tableName="legacy_exemption">
+            <column name="id" type="uuid"><constraints primaryKey="true" primaryKeyName="legacy_exemption_pkey"/></column>
+            <column name="organization_id" type="uuid">
+                <constraints nullable="false" foreignKeyName="legacy_exemption_organization_id_fkey"
+                        references="github_org(id)"/>
+            </column>
+            <column name="subject_type" type="text"><constraints nullable="false"/></column>
+            <column name="github_id" type="bigint"><constraints nullable="false"/></column>
+            <column name="name" type="text"><constraints nullable="false"/></column>
+            <column name="ends_at" type="timestamptz"><constraints nullable="false"/></column>
+            <column name="reason" type="text"><constraints nullable="false"/></column>
+            <column name="created_by" type="uuid"><constraints nullable="false"/></column>
+            <column name="created_at" type="timestamptz"><constraints nullable="false"/></column>
+            <column name="ended_at" type="timestamptz"/>
+        </createTable>
+        <sql>ALTER TABLE legacy_exemption ADD CONSTRAINT legacy_exemption_subject_type_check
+            CHECK (subject_type IN ('TEAM','USER'))</sql>
+        <sql>CREATE UNIQUE INDEX legacy_exemption_open ON legacy_exemption(organization_id, subject_type, github_id)
+            WHERE ended_at IS NULL</sql>
+        <createTable tableName="reconciliation_run">
+            <column name="id" type="uuid"><constraints primaryKey="true" primaryKeyName="reconciliation_run_pkey"/></column>
+            <column name="organization_id" type="uuid"><constraints nullable="false"/></column>
+            <column name="trigger" type="text"><constraints nullable="false"/></column>
+            <column name="dry_run" type="boolean"><constraints nullable="false"/></column>
+            <column name="status" type="text"><constraints nullable="false"/></column>
+            <column name="started_at" type="timestamptz"><constraints nullable="false"/></column>
+            <column name="finished_at" type="timestamptz"/>
+            <column name="started_by" type="uuid"/>
+            <column name="error" type="text"/>
+            <column name="counts" type="jsonb"/>
+        </createTable>
+        <sql>ALTER TABLE reconciliation_run
+            ADD CONSTRAINT reconciliation_run_trigger_check CHECK (trigger IN ('SCHEDULE','GITHUB_EVENT','MANUAL')),
+            ADD CONSTRAINT reconciliation_run_status_check CHECK (status IN ('RUNNING','COMPLETED','FAILED'))</sql>
+        <!-- At most one run per org at a time. -->
+        <sql>CREATE UNIQUE INDEX reconciliation_run_one_running ON reconciliation_run(organization_id)
+            WHERE status = 'RUNNING'</sql>
+        <createIndex tableName="reconciliation_run" indexName="reconciliation_run_organization">
+            <column name="organization_id"/>
+            <column name="started_at"/>
+        </createIndex>
+        <createTable tableName="reconciliation_finding">
+            <column name="id" type="uuid"><constraints primaryKey="true" primaryKeyName="reconciliation_finding_pkey"/></column>
+            <column name="run_id" type="uuid">
+                <constraints nullable="false" foreignKeyName="reconciliation_finding_run_id_fkey"
+                        references="reconciliation_run(id)" deleteCascade="true"/>
+            </column>
+            <column name="kind" type="text"><constraints nullable="false"/></column>
+            <column name="subject_type" type="text"><constraints nullable="false"/></column>
+            <column name="subject_github_id" type="bigint"/>
+            <column name="subject_name" type="text"/>
+            <column name="repository" type="text"/>
+            <column name="found" type="text"/>
+            <column name="planned_action" type="text"><constraints nullable="false"/></column>
+            <column name="action" type="text"><constraints nullable="false"/></column>
+            <column name="exemption_id" type="uuid"/>
+            <column name="resource_id" type="uuid"/>
+            <column name="task_id" type="uuid"/>
+        </createTable>
+        <sql>ALTER TABLE reconciliation_finding
+            ADD CONSTRAINT reconciliation_finding_action_check
+                CHECK (action IN ('REMOVED','ADDED','REPORTED','EXEMPTED','FAILED'))</sql>
+        <createIndex tableName="reconciliation_finding" indexName="reconciliation_finding_run">
+            <column name="run_id"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>

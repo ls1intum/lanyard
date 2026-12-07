@@ -184,7 +184,7 @@ The person sees their requests with their state and, for a rejection, the commen
 - **SC-001**: A person with finished setup sends a request in under 2 minutes, reading time not counted.
 - **SC-002**: A maintainer decides a request with at most 3 clicks (open, confirm picture, approve) or, for a rejection, 3 clicks and a comment.
 - **SC-003**: After approval, the invitation or team addition reaches GitHub within 1 minute.
-- **SC-004**: With a controlled clock, a person who joins on 2027-01-15 10:00 has `endsAt` 2028-01-15 10:00 (Europe/Berlin), in every test run.
+- **SC-004**: With a controlled clock, a person who joins on 2027-01-15 10:00 has `endsAt` at the end of 2028-01-15 (Europe/Berlin), in every test run. Changed by spec 008 FR-004 on 2026-12-07: a preset ends with the end of its last day, like a custom end date.
 - **SC-005**: No request is ever approved without `pictureConfirmed`, by its requester, or by a platform admin who is not a maintainer of the project (integration tests for each).
 - **SC-006**: A request with an outdated conduct hash is refused every time.
 - **SC-007**: axe reports zero violations on the request, status, access and review pages in light mode, dark mode and at 390 px.

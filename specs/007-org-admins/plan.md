@@ -55,7 +55,7 @@ server/src/main/java/de/tum/cit/aet/lanyard/
     ├── OrganizationController.java             MODIFY  GET admins, POST admins/refresh
     └── MaintainerController.java               MODIFY  org admins in the maintainer list
 
-server/src/main/resources/db/changelog/changes/012_organization_owners.xml   NEW
+server/src/main/resources/db/changelog/changes/013_organization_owners.xml   NEW
 
 client/src/features/
 ├── organizations/OrgAdminPages.tsx             NEW     "Your organizations": projects and maintainers

@@ -11,13 +11,25 @@ import type { Requester } from './requester';
 
 export interface ReviewItem {
   readonly conductAcceptedAt: string;
+  readonly currentEndsAt?: string;
   readonly id: string;
+  readonly kind: ReviewItemKindEnum;
+  readonly latestEndDate: string;
   readonly period: string;
   readonly rejectionComment?: string;
   readonly requestedAt: string;
+  readonly requestedDuration?: string;
+  readonly requestedEndDate?: string;
   readonly requester: Requester;
   readonly status: ReviewItemStatusEnum;
 }
+
+export const ReviewItemKindEnum = {
+  New: 'NEW',
+  Renew: 'RENEW',
+} as const;
+
+export type ReviewItemKindEnum = (typeof ReviewItemKindEnum)[keyof typeof ReviewItemKindEnum];
 
 export const ReviewItemStatusEnum = {
   Pending: 'PENDING',

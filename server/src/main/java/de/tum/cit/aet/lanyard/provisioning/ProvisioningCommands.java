@@ -1,16 +1,20 @@
 package de.tum.cit.aet.lanyard.provisioning;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /** Queues GitHub changes in the provisioning outbox and reports their outcome. */
 public interface ProvisioningCommands {
 
     enum Type {
-        ADD_MEMBER, REMOVE_MEMBER, REMOVE_FROM_ORG, CREATE_TEAM, SET_TEAM_REPO_ROLE, REMOVE_TEAM_REPO
+        ADD_MEMBER, REMOVE_MEMBER, REMOVE_FROM_ORG, CREATE_TEAM, SET_TEAM_REPO_ROLE, REMOVE_TEAM_REPO,
+        // Enforcement (spec 010):
+        DELETE_TEAM, REMOVE_COLLABORATOR, REMOVE_OUTSIDE_COLLABORATOR, CANCEL_REPO_INVITATION, CANCEL_ORG_INVITATION
     }
 
     enum Status {
@@ -63,11 +67,47 @@ public interface ProvisioningCommands {
             Map<String, String> permissions) {
     }
 
+    /** A team of the org with its parent and members (child team members included, as GitHub lists them). */
+    record SnapshotTeam(long id, String slug, String name, Long parentId, List<User> members) {
+    }
+
+    /** Access to a repository: a team (ID and slug) or a person (ID and login), with GitHub's role name. */
+    record Access(long id, String name, String permission) {
+    }
+
+    /** An invitation; {@code userId} is 0 when GitHub does not name the invitee. */
+    record Invitation(long id, long userId, String login, String role) {
+    }
+
+    record SnapshotRepository(long id, String fullName, List<Access> teams, List<Access> directCollaborators,
+            List<Access> allCollaborators, List<Invitation> invitations) {
+    }
+
+    /** Everything enforcement compares, read completely before anything is decided (spec 010 FR-004). */
+    record OrgSnapshot(List<SnapshotTeam> teams, List<SnapshotRepository> repositories, List<User> owners,
+            List<User> members, List<User> outsideCollaborators, List<Invitation> invitations) {
+    }
+
+    /** People and teams of the org that pending or failed tasks will still change (spec 010 FR-010). */
+    record PendingWork(Set<Long> users, Set<String> teamSlugs) {
+    }
+
     UUID queue(TaskRequest request);
+
+    /** Cancels the open tasks whose deduplication key starts with the prefix; returns how many. */
+    int cancelPendingWithPrefix(String prefix);
+
+    /** Reads the whole org with read-only tokens; fails with {@code 503 github_unavailable} on any failed read. */
+    OrgSnapshot snapshot(Org org);
+
+    PendingWork pendingWork(long orgId);
 
     boolean cancelPending(String key);
 
     List<Task> tasksOf(UUID membershipId);
+
+    /** The newest {@code ADD_MEMBER} task of each membership, in one read (spec 009). */
+    Map<UUID, Task> latestAdditions(Collection<UUID> membershipIds);
 
     List<Task> unappliedOutcomes(int limit);
 
@@ -84,6 +124,9 @@ public interface ProvisioningCommands {
     List<Repo> listRepositories(long installationId);
 
     Optional<Team> findTeam(long installationId, String orgLogin, String slug);
+
+    /** The owners of the org ({@code GET /orgs/{org}/members?role=admin}, all pages); never changes them. */
+    List<User> listOwners(long installationId, String orgLogin);
 
     void registerInstallation(long installationId, long orgId, String login);
 

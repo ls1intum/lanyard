@@ -8,15 +8,27 @@
  */
 
 export interface OwnRequest {
+  readonly currentEndsAt?: string;
   readonly decidedAt?: string;
   readonly id: string;
+  readonly kind: OwnRequestKindEnum;
+  readonly membershipId?: string;
   readonly period: string;
   readonly projectId: string;
   readonly projectName: string;
   readonly rejectionComment?: string;
   readonly requestedAt: string;
+  readonly requestedDuration?: string;
+  readonly requestedEndDate?: string;
   readonly status: OwnRequestStatusEnum;
 }
+
+export const OwnRequestKindEnum = {
+  New: 'NEW',
+  Renew: 'RENEW',
+} as const;
+
+export type OwnRequestKindEnum = (typeof OwnRequestKindEnum)[keyof typeof OwnRequestKindEnum];
 
 export const OwnRequestStatusEnum = {
   Pending: 'PENDING',

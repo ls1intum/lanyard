@@ -47,7 +47,7 @@ server/src/main/java/de/tum/cit/aet/lanyard/
     ├── MembershipController.java               MODIFY  POST /api/memberships/{id}/extension-requests
     └── ConductController.java                  MODIFY  presets in access periods
 
-server/src/main/resources/db/changelog/changes/013_access_grant_membership.xml   NEW
+server/src/main/resources/db/changelog/changes/014_access_grant_membership.xml   NEW
 
 client/src/features/
 ├── requests/PeriodPicker.tsx                   NEW     presets, date field, explanation

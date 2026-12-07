@@ -23,6 +23,14 @@ public interface UserDirectory {
 
     List<MemberProfile> memberProfiles(Collection<UUID> ids);
 
+    /** The users linked to these numeric GitHub user IDs; IDs without a linked user are left out. */
+    List<Account> byGitHubIds(Collection<Long> githubIds);
+
+    List<Account> accounts(Collection<UUID> ids);
+
+    /** Users whose TUM ID, name or GitHub login contains the text, ignoring case (spec 009 OVW-2). */
+    List<UUID> search(String text);
+
     record Account(UUID id, String tumId, String name, String email, Instant lastSignInAt, Instant pictureConfirmedAt,
             LinkedGitHubAccount github) {
     }

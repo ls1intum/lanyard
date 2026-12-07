@@ -1,6 +1,7 @@
 package de.tum.cit.aet.lanyard.enforcement.internal;
 
 import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Outcome;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Status;
 import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Task;
 import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Type;
 
@@ -43,8 +44,12 @@ class AdminAlerts {
 
     private final Clock clock;
 
+    private final ReconciliationFindingRepository findings;
+
     AdminAlerts(AdminAlertRepository alerts, ProvisioningCommands tasks, OrganizationCatalog organizations,
-            UserDirectory users, AccessWorkflow access, Notifier mail, PublicAddress address, Clock clock) {
+            UserDirectory users, AccessWorkflow access, Notifier mail, PublicAddress address, Clock clock,
+            ReconciliationFindingRepository findings) {
+        this.findings = findings;
         this.alerts = alerts;
         this.tasks = tasks;
         this.organizations = organizations;
@@ -73,6 +78,10 @@ class AdminAlerts {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void task(Task candidate) {
         Type type = candidate.request().type();
+        if (candidate.request().dedupeKey().startsWith("enf:")) {
+            enforcementTask(candidate);
+            return;
+        }
         if (type != Type.REMOVE_MEMBER && type != Type.REMOVE_FROM_ORG) {
             return;
         }
@@ -82,6 +91,19 @@ class AdminAlerts {
                 add("owner:" + task.id(), "An owner of " + payload.org().login() + " was not removed",
                         "The last Lanyard membership of @" + payload.user().login() + " ended. "
                                 + "Review their owner access in " + payload.org().login() + " on GitHub.");
+            }
+            tasks.markApplied(task.id());
+        });
+    }
+
+    /** A failed enforcement task fails its finding and is reported, for example an IdP-synced team (spec 010). */
+    private void enforcementTask(Task candidate) {
+        tasks.lockUnapplied(candidate.id()).ifPresent(task -> {
+            if (task.status() == Status.FAILED) {
+                findings.findByTaskId(task.id()).forEach(ReconciliationFinding::failed);
+                var payload = task.request().payload();
+                add("enforcement:" + task.id(), "An access check change failed in " + payload.org().login(),
+                        task.request().type() + " failed: " + task.lastError());
             }
             tasks.markApplied(task.id());
         });
@@ -102,6 +124,23 @@ class AdminAlerts {
         }
     }
 
+    /** Warns once a day about orgs whose owners could not be read for 24 hours (spec 007, OD-702). */
+    void owners() {
+        var day = LocalDate.now(clock.withZone(ZoneId.of("Europe/Berlin")));
+        organizations.organizations().stream().filter(org -> org.state() == OrganizationCatalog.OrganizationState.READY)
+                .forEach(org -> {
+                    var owners = organizations.owners(org.id());
+                    if (!owners.current()) {
+                        add("owners:" + org.id() + ":" + day, "The owners of " + org.login() + " could not be read",
+                                "Lanyard could not read the owners of " + org.login()
+                                        + " from GitHub for 24 hours. Org admins of this organization have no rights "
+                                        + "in Lanyard until a read succeeds.\nLast successful read: "
+                                        + (owners.readAt() == null ? "never" : owners.readAt())
+                                        + "\nRead them again at " + address.path("/manage/platform/orgs/" + org.id()));
+                    }
+                });
+    }
+
     void deliver() {
         var pending = alerts.findBySentAtIsNullOrderByKey();
         var admins = users.platformAdminContacts().stream()
@@ -116,7 +155,7 @@ class AdminAlerts {
         }
     }
 
-    private void add(String key, String subject, String body) {
+    void add(String key, String subject, String body) {
         if (!alerts.existsById(key)) {
             alerts.save(new AdminAlert(key, subject, body));
         }

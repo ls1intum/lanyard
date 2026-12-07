@@ -27,6 +27,8 @@ interface AccessGrantRepository extends JpaRepository<AccessGrant, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<AccessGrant> findLockedByIdAndOrigin(UUID id, Origin origin);
 
+    boolean existsByMembershipAndKindAndStatus(UUID membership, AccessGrant.Kind kind, RequestStatus status);
+
     boolean existsByUserAndProjectAndStatus(UUID user, UUID project, RequestStatus status);
 
     List<Grant> findByUserAndOriginOrderByRequestedAtDescIdAsc(UUID user, Origin origin);

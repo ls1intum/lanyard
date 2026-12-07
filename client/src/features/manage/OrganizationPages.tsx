@@ -25,6 +25,7 @@ import {
 } from '../../api/generated/api/organizations-hooks';
 import { useCreateProject, listProjectsQueryKey } from '../../api/generated/api/projects-hooks';
 import type { CreateProject } from '../../api/generated/models/create-project';
+import { OrganizationOwners } from '../organizations/OrgAdminPages';
 import type { OrgRepository } from '../../api/generated/models/org-repository';
 import type { OrganizationDetails } from '../../api/generated/models/organization-details';
 import type { ProjectSetupPreview } from '../../api/generated/models/project-setup-preview';
@@ -216,6 +217,7 @@ function Organization({ id }: { id: string }) {
         <ErrorMessage error={org.error ?? projects.error} />
         {(org.isPending || projects.isPending) && <Loading />}
         {org.data && <InstallationCard org={org.data} />}
+        {org.data?.state === 'READY' && <OrganizationOwners id={id} />}
         <div className="split">
           <h2>Projects</h2>
           {org.data?.state === 'READY' && (

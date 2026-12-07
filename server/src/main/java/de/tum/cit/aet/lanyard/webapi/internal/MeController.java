@@ -24,6 +24,8 @@ import de.tum.cit.aet.lanyard.identity.Authentication.Caller;
 import de.tum.cit.aet.lanyard.identity.UserDirectory;
 import de.tum.cit.aet.lanyard.identity.UserDirectory.Account;
 import de.tum.cit.aet.lanyard.identity.UserDirectory.LinkedGitHubAccount;
+import de.tum.cit.aet.lanyard.organization.OrganizationCatalog;
+import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.OrganizationRef;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
@@ -39,11 +41,15 @@ class MeController {
 
     private final PermissionCheck permissions;
 
-    MeController(Authentication identity, UserDirectory users, AccessWorkflow access, PermissionCheck permissions) {
+    private final OrganizationCatalog catalog;
+
+    MeController(Authentication identity, UserDirectory users, AccessWorkflow access, PermissionCheck permissions,
+            OrganizationCatalog catalog) {
         this.identity = identity;
         this.users = users;
         this.access = access;
         this.permissions = permissions;
+        this.catalog = catalog;
     }
 
     @GetMapping
@@ -68,7 +74,8 @@ class MeController {
                 : person.pictureConfirmedAt() == null ? List.of(SetupStep.CONFIRM_PICTURE) : List.<SetupStep>of();
         return new Me(person.id(), person.tumId(), person.name(), person.email(), person.github(),
                 person.pictureConfirmedAt(),
-                new Roles(permissions.canManageOrganization(caller), access.maintainerRoles(person.id()), List.of()),
+                new Roles(permissions.canManageOrganization(caller), access.maintainerRoles(person.id()),
+                        person.github() == null ? List.of() : catalog.ownedOrgs(Long.parseLong(person.github().id()))),
                 steps);
     }
 
@@ -79,7 +86,8 @@ class MeController {
     record GitHubLinkStart(URI authorizationUrl) {
     }
 
-    record Roles(boolean platformAdmin, List<AccessWorkflow.MaintainerRole> maintainerOf, List<UUID> orgAdminOf) {
+    record Roles(boolean platformAdmin, List<AccessWorkflow.MaintainerRole> maintainerOf,
+            List<OrganizationRef> orgAdminOf) {
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)

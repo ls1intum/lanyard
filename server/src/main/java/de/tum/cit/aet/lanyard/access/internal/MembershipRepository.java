@@ -9,6 +9,7 @@ import java.util.UUID;
 
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 
 import de.tum.cit.aet.lanyard.access.internal.MembershipStore.Member;
@@ -19,9 +20,11 @@ import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.Role;
  * Reads return {@link Member} projections, not entities: a read after a lock then sees the latest committed row rather
  * than an entity loaded earlier in the transaction.
  */
-interface MembershipRepository extends JpaRepository<Membership, UUID> {
+interface MembershipRepository extends JpaRepository<Membership, UUID>, JpaSpecificationExecutor<Membership> {
 
     Optional<Member> findMemberById(UUID id);
+
+    List<Member> findByOrgAndStatusNot(UUID org, MembershipStatus status);
 
     Optional<Member> findByProjectAndUserAndRoleAndStatusNot(UUID project, UUID user, Role role,
             MembershipStatus status);

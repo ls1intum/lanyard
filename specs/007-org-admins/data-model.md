@@ -3,7 +3,7 @@
 **Feature**: `specs/007-org-admins`
 **Date**: 2026-12-07
 
-One new table and one new column, in migration `012_organization_owners.xml`. Both are additions, so the previous server version keeps running against the new schema.
+One new table and one new column, in migration `013_organization_owners.xml`. Both are additions, so the previous server version keeps running against the new schema.
 
 ---
 

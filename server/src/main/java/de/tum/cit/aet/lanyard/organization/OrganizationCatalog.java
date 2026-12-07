@@ -2,6 +2,7 @@ package de.tum.cit.aet.lanyard.organization;
 
 import java.net.URI;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -72,7 +73,9 @@ public interface OrganizationCatalog {
     record RepositoryView(long githubRepoId, String fullName, boolean rolesSet) {
     }
 
-    record GitHubResourceView(SetupState setupState, List<TeamView> teams, List<RepositoryView> repositories) {
+    /** {@code reconcile}: whether access checks correct the project's teams (spec 010, PRJ-8). */
+    record GitHubResourceView(SetupState setupState, List<TeamView> teams, List<RepositoryView> repositories,
+            boolean reconcile) {
     }
 
     record Project(UUID id, UUID organizationId, String organizationLogin, String name, String description,
@@ -81,6 +84,57 @@ public interface OrganizationCatalog {
         public boolean ready() {
             return installationVerified && setupState == SetupState.READY;
         }
+    }
+
+    record OrganizationRef(UUID id, String login) {
+    }
+
+    /** An owner of the org on GitHub, with the Lanyard user linked to that GitHub account, if any. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record OrgAdmin(long githubId, String login, URI avatarUrl, UUID userId, String name, String tumId) {
+    }
+
+    /**
+     * The stored owners of an org and the time of the last successful read; {@code current} is false while the list
+     * grants no rights (org not ready or not read for 24 hours).
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record OrgAdmins(List<OrgAdmin> owners, Instant readAt, boolean current) {
+    }
+
+    /** Every org starts in dry run; only its org admins switch enforcement on (spec 010 FR-001, FR-002). */
+    enum EnforcementMode {
+        DRY_RUN, ENFORCING
+    }
+
+    enum ExemptionSubject {
+        TEAM, USER
+    }
+
+    /** A project team; {@code githubTeamId} is null while its {@code CREATE_TEAM} task is pending. */
+    record KnownTeam(UUID projectId, String projectName, Role role, Long githubTeamId, String slug, boolean reconcile) {
+    }
+
+    record MappedRepository(UUID projectId, long githubRepoId, String fullName) {
+    }
+
+    /** What enforcement expects in an org: the project teams and the repositories mapped to projects (FR-005, 006). */
+    record Expectation(UUID organizationId, ProvisioningCommands.Org org, EnforcementMode mode, List<KnownTeam> teams,
+            List<MappedRepository> repositories) {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record Exemption(UUID id, UUID organizationId, ExemptionSubject subjectType, long githubId, String name,
+            LocalDate endsOn, Instant endsAt, String reason, UUID createdBy, Instant createdAt, Instant endedAt,
+            boolean active, boolean endingSoon) {
+    }
+
+    record NewExemption(@NotNull ExemptionSubject subjectType, @Positive long githubId,
+            @NotBlank @Size(max = 100) String name, @NotNull LocalDate endsOn,
+            @NotBlank @Size(max = 500) String reason) {
+    }
+
+    record ExemptionChange(@NotNull LocalDate endsOn, @Size(max = 500) String reason) {
     }
 
     record MembershipTarget(ProvisioningCommands.Org org, ProvisioningCommands.Team team) {
@@ -116,4 +170,36 @@ public interface OrganizationCatalog {
     Optional<MembershipTarget> target(UUID project, Role role);
 
     ProvisioningCommands.Org githubOrg(UUID org);
+
+    /** Whether this GitHub user is an owner of the org according to a current owner list (spec 007 FR-004). */
+    boolean isOwner(UUID org, long githubUserId);
+
+    List<OrganizationRef> ownedOrgs(long githubUserId);
+
+    /** The Lanyard users who are org admins of the org now. */
+    List<UUID> orgAdminUsers(UUID org);
+
+    OrgAdmins owners(UUID org);
+
+    /** Reads the owners from GitHub now and returns the stored result. */
+    OrgAdmins readOwners(UUID org);
+
+    Expectation expectation(UUID org);
+
+    EnforcementMode enforcementMode(UUID org);
+
+    void setEnforcementMode(UUID org, EnforcementMode mode, UUID actor);
+
+    /** Switches enforcement for the project's teams on or off (PRJ-8); returns the new value. */
+    boolean setReconcile(UUID project, boolean enabled, UUID actor);
+
+    List<Exemption> exemptions(UUID org);
+
+    Exemption exemption(UUID id);
+
+    Exemption addExemption(UUID org, NewExemption body, UUID actor);
+
+    Exemption changeExemption(UUID id, ExemptionChange body, UUID actor);
+
+    void endExemption(UUID id, UUID actor);
 }

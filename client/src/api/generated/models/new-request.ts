@@ -7,6 +7,7 @@
  * NOTE: This file is auto-generated. Do not edit manually.
  */
 
-export interface NewRequest {
-  readonly conductSha256: string;
-}
+import type { NewRequestWithDuration } from './new-request-with-duration';
+import type { NewRequestWithEndDate } from './new-request-with-end-date';
+
+export type NewRequest = NewRequestWithDuration | NewRequestWithEndDate;

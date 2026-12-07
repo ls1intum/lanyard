@@ -78,6 +78,11 @@ class Membership {
         return id;
     }
 
+    MembershipStore.Member member() {
+        return new MembershipStore.Member(id, user, org, project, role, status, grant, startsAt, endsAt, endedAt,
+                endReason);
+    }
+
     void renew(UUID newGrant, Instant end) {
         this.grant = newGrant;
         this.endsAt = end;

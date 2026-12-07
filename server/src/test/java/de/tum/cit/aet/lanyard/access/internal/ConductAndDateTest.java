@@ -9,6 +9,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Period;
 import java.time.ZoneOffset;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
@@ -55,5 +56,33 @@ class ConductAndDateTest {
                 .hasFieldOrPropertyWithValue("code", "end_date_out_of_range");
         assertThatThrownBy(() -> AccessDates.appointmentEnd(LocalDate.parse("2027-03-28"), clock, Period.ofMonths(12)))
                 .hasFieldOrPropertyWithValue("code", "end_date_out_of_range");
+    }
+
+    @Test
+    void customEndsPresetsAndExtensionsStayWithinTheCapSpec008() {
+        var max = Period.ofMonths(12);
+        var day = LocalDate.parse("2027-01-31");
+        // Leap year and the daylight-saving change: 2028-02-29 ends at 23:00 UTC, 2027-03-28 at 22:00 UTC.
+        assertThat(AccessDates.customEnd(LocalDate.parse("2027-03-28"), day, max))
+                .isEqualTo(Instant.parse("2027-03-28T22:00:00Z"));
+        assertThat(AccessDates.customEnd(LocalDate.parse("2028-01-31"), day, max))
+                .isEqualTo(Instant.parse("2028-01-31T23:00:00Z"));
+        assertThatThrownBy(() -> AccessDates.customEnd(LocalDate.parse("2028-02-01"), day, max))
+                .hasFieldOrPropertyWithValue("code", "end_date_out_of_range");
+        assertThatThrownBy(() -> AccessDates.customEnd(day, day, max)).hasFieldOrPropertyWithValue("code",
+                "end_date_out_of_range");
+        assertThatThrownBy(() -> AccessDates.preset(Period.ofMonths(2), List.of(Period.ofMonths(1))))
+                .hasFieldOrPropertyWithValue("code", "unknown_duration");
+        // P1M from the end of 31 January ends with 28 February.
+        Instant january = AccessDates.endOf(LocalDate.parse("2027-01-31"));
+        assertThat(AccessDates.extensionEnd(january, Period.ofMonths(1), null, LocalDate.parse("2027-01-15"), max))
+                .isEqualTo(Instant.parse("2027-02-28T23:00:00Z"));
+        assertThat(AccessDates.extensionEnd(january, null, LocalDate.parse("2028-01-15"), LocalDate.parse("2027-01-15"),
+                max)).isEqualTo(AccessDates.endOf(LocalDate.parse("2028-01-15")));
+        assertThatThrownBy(
+                () -> AccessDates.extensionEnd(january, Period.ofMonths(12), null, LocalDate.parse("2027-01-15"), max))
+                .hasFieldOrPropertyWithValue("code", "end_date_out_of_range");
+        assertThatThrownBy(() -> AccessDates.extensionEnd(january, null, LocalDate.parse("2027-01-20"),
+                LocalDate.parse("2027-01-15"), max)).hasFieldOrPropertyWithValue("code", "end_date_out_of_range");
     }
 }

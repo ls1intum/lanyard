@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Button, Card, Checkbox, FormField, Textarea, Tag } from '@tumaet/ui-react';
+import { Button, Card, Checkbox, FormField, Input, Textarea, Tag } from '@tumaet/ui-react';
 import { ModalDialog } from '../../layout/Overlays';
 import { useParams } from 'react-router';
 import { useGetProject } from '../../api/generated/api/projects-hooks';
@@ -12,7 +12,7 @@ import {
 } from '../../api/generated/api/requests-hooks';
 import type { ReviewItem } from '../../api/generated/models/review-item';
 import { Blank, ErrorMessage, Loading, Page, RequireAccount, date, label } from '../common';
-import { ProjectNav, projectRole, withProject } from './ProjectPages';
+import { ProjectNav, withProject } from './ProjectPages';
 
 type Status = ReviewItem['status'];
 
@@ -28,6 +28,7 @@ function ReviewCard({
   const [confirmed, setConfirmed] = useState(false);
   const [rejecting, setRejecting] = useState(false);
   const [comment, setComment] = useState('');
+  const [endDate, setEndDate] = useState('');
   const approve = useApproveRequest({
     onSuccess: () => {
       onDecision('Request approved. Lanyard queued GitHub access.');
@@ -57,9 +58,12 @@ function ReviewCard({
               <p>TUM ID {person.tumId}</p>
             </div>
           </div>
-          <Tag severity={request.status === 'PENDING' ? 'warn' : 'secondary'}>
-            {label(request.status)}
-          </Tag>
+          <div className="actions">
+            {request.kind === 'RENEW' && <Tag severity="info">Extension</Tag>}
+            <Tag severity={request.status === 'PENDING' ? 'warn' : 'secondary'}>
+              {label(request.status)}
+            </Tag>
+          </div>
         </div>
         <p>
           <a href={person.profileUrl}>@{person.githubLogin}</a> · GitHub ID {person.githubId}
@@ -67,6 +71,9 @@ function ReviewCard({
         <p>
           Requested {date(request.requestedAt)} for {request.period}.
         </p>
+        {request.currentEndsAt && (
+          <p>Current access ends on {date(request.currentEndsAt, true)}.</p>
+        )}
         <p>Accepted the code of conduct on {date(request.conductAcceptedAt)}.</p>
         {request.rejectionComment && <p className="preserve-lines">{request.rejectionComment}</p>}
         {canDecide && request.status === 'PENDING' && (
@@ -80,12 +87,33 @@ function ReviewCard({
               />{' '}
               I confirm this GitHub picture shows the requester’s face.
             </label>
+            <FormField
+              label="Approve with another end date"
+              hint={`Optional. At most until ${date(`${request.latestEndDate}T12:00:00Z`)}.`}
+            >
+              {(field) => (
+                <Input
+                  {...field}
+                  type="date"
+                  max={request.latestEndDate}
+                  value={endDate}
+                  onChange={(event) => {
+                    setEndDate(event.currentTarget.value);
+                  }}
+                />
+              )}
+            </FormField>
             <ErrorMessage error={approve.error} />
             <div className="actions">
               <Button
                 disabled={!confirmed || approve.isPending}
                 onClick={() => {
-                  approve.mutate({ id: request.id, body: { pictureConfirmed: true } });
+                  approve.mutate({
+                    id: request.id,
+                    body: endDate
+                      ? { pictureConfirmed: true, endDate }
+                      : { pictureConfirmed: true },
+                  });
                 }}
               >
                 Approve
@@ -183,7 +211,9 @@ function Review({ id, user, active }: { id: string; user: string; active: boolea
     <Page title={project.data ? `Review requests for ${project.data.name}` : 'Review requests'}>
       <div className="stack">
         <ProjectNav id={id} />
-        {!active && <p>Active project maintainers can approve or reject requests.</p>}
+        {!active && (
+          <p>Active project maintainers and org admins can approve or reject requests.</p>
+        )}
         <div className="actions" role="group" aria-label="Filter requests">
           {(['PENDING', 'APPROVED', 'REJECTED'] as const).map((value) => (
             <Button
@@ -248,8 +278,8 @@ export function ReviewPage() {
   return (
     <RequireAccount>
       {(me) =>
-        withProject(me, id, (project) => (
-          <Review id={project} user={me.id} active={projectRole(me, project)} />
+        withProject(me, id, (project, roles) => (
+          <Review id={project} user={me.id} active={roles.decides} />
         ))
       }
     </RequireAccount>

@@ -129,8 +129,8 @@ class MembershipLifecycle {
         }
         Instant end = member.endsAt();
         if (end == null) {
-            // endsAt = startsAt + duration, in Europe/Berlin calendar time (DD-6, spec 004 FR-021, spec 005 FR-012).
-            end = start.atZone(AccessDates.BERLIN).plus(grants.get(member.grant()).duration()).toInstant();
+            // The day of joining plus the preset, through the end of that day in Europe/Berlin (DD-6, spec 008 FR-004).
+            end = AccessDates.endOf(AccessDates.day(start).plus(grants.get(member.grant()).duration()));
         }
         members.activate(member.id(), start, end);
         audit(member, null, "MEMBERSHIP_STARTED", null);

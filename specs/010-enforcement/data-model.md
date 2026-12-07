@@ -3,7 +3,7 @@
 **Feature**: `specs/010-enforcement`
 **Date**: 2026-12-07
 
-Migration `014_enforcement.xml`. Additive; existing orgs get `DRY_RUN`, existing resources `reconcile = true`.
+Migration `015_enforcement.xml`. Additive; existing orgs get `DRY_RUN`, existing resources `reconcile = true`.
 
 ---
 
@@ -64,7 +64,7 @@ Unique `(organization_id, subject_type, github_id)` where `ended_at IS NULL`.
 | `exemption_id`, `resource_id` | uuid, null | why it was exempted |
 | `task_id` | uuid, null | the queued task |
 
-Findings are kept for 90 days (OD: same as job runs).
+Runs and their findings are kept for 90 days, like job runs; a nightly job deletes older ones, except the latest completed dry run of each org, which the switch preview reads. The audit events of removals stay.
 
 ## `provisioning_task` (spec 003)
 

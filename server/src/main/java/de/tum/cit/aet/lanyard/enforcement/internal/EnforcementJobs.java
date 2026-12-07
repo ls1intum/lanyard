@@ -27,8 +27,11 @@ class EnforcementJobs implements ReconciliationTrigger {
 
     private final Clock clock;
 
+    private final ReconciliationSchedule reconciliation;
+
     EnforcementJobs(JobRunner jobs, ProvisioningCommands provisioning, AuditLog audit, FailureReports reports,
-            AdminAlerts alerts, Clock clock) {
+            AdminAlerts alerts, Clock clock, ReconciliationSchedule reconciliation) {
+        this.reconciliation = reconciliation;
         this.jobs = jobs;
         this.provisioning = provisioning;
         this.audit = audit;
@@ -51,6 +54,21 @@ class EnforcementJobs implements ReconciliationTrigger {
         });
     }
 
+    @Scheduled(cron = "${lanyard.jobs.reconciliation.cron:0 0 3 * * *}", zone = "Europe/Berlin")
+    void nightlyReconciliation() {
+        jobs.run("reconciliation", reconciliation::nightly);
+    }
+
+    @Scheduled(cron = "${lanyard.jobs.reconciliation-retention.cron:0 30 4 * * *}", zone = "Europe/Berlin")
+    void reconciliationRetention() {
+        jobs.run("reconciliation-retention", reconciliation::purge);
+    }
+
+    @Scheduled(fixedDelayString = "${lanyard.jobs.reconciliation.debounce-interval:PT1M}")
+    void reconciliationAfterChanges() {
+        jobs.run("reconciliation-after-changes", reconciliation::afterChanges);
+    }
+
     @Scheduled(fixedDelayString = "${lanyard.jobs.failure-report.interval:PT15M}")
     void failureReports() {
         jobs.run("failure-report", reports::send);
@@ -64,5 +82,6 @@ class EnforcementJobs implements ReconciliationTrigger {
     @Scheduled(cron = "${lanyard.jobs.conduct-alert.cron:0 0 9 * * *}", zone = "Europe/Berlin")
     void checkConduct() {
         jobs.run("conduct-alert", alerts::conduct);
+        jobs.run("owner-alert", alerts::owners);
     }
 }

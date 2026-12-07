@@ -20,6 +20,7 @@ import {
   useReplaceProjectRepositories,
   useSetAcceptsRequests,
 } from '../../api/generated/api/projects-hooks';
+import { useSetResourceReconcile } from '../../api/generated/api/enforcement-hooks';
 import type { GitHubResourceView } from '../../api/generated/models/git-hub-resource-view';
 import type { Maintainer } from '../../api/generated/models/maintainer';
 import type { Me } from '../../api/generated/models/me';
@@ -31,11 +32,21 @@ function projectRole(me: Me, id: string) {
   return me.roles.maintainerOf.some((item) => item.projectId === id && item.status === 'ACTIVE');
 }
 
+/** What the caller may do in a project; org admins act as maintainers of every project in their org (spec 007). */
+export interface ProjectRoles {
+  /** Decides requests and switches them on or off: an active maintainer or an org admin. */
+  decides: boolean;
+  /** Appoints, renews and removes maintainers: an org admin or a platform admin. */
+  appoints: boolean;
+  orgAdmin: boolean;
+}
+
 function ProjectNav({ id }: { id: string }) {
   const path = `/manage/projects/${id}`;
   return (
     <nav aria-label="Project management" className="page-nav">
       <NavLink to={`${path}/review`}>Review requests</NavLink>
+      <NavLink to={`${path}/members`}>Members</NavLink>
       <NavLink to={`${path}/maintainers`}>Maintainers</NavLink>
       <NavLink to={`${path}/settings`}>Project settings</NavLink>
     </nav>
@@ -45,7 +56,7 @@ function ProjectNav({ id }: { id: string }) {
 const reasons = {
   INSTALLATION_NOT_VERIFIED: 'The GitHub App installation needs verification.',
   BEING_SET_UP: 'GitHub teams or repository roles are still being set up.',
-  NO_MAINTAINER: 'The project has no active maintainer.',
+  NO_MAINTAINER: 'The project has no active maintainer and no org admin.',
   REQUESTS_SWITCHED_OFF: 'A maintainer paused requests.',
 };
 
@@ -141,7 +152,7 @@ function untilReady(query: { state: { data?: { setupState: string } | undefined 
   return query.state.data?.setupState === 'READY' ? false : 10_000;
 }
 
-function ProjectSettings({ id, me }: { id: string; me: Me }) {
+function ProjectSettings({ id, me, roles }: { id: string; me: Me; roles: ProjectRoles }) {
   const project = useGetProject({ id }, { refetchInterval: untilReady });
   const resources = useGetProjectResources({ id }, { refetchInterval: untilReady });
   const [repositoriesSaved, setRepositoriesSaved] = useState(false);
@@ -152,11 +163,16 @@ function ProjectSettings({ id, me }: { id: string; me: Me }) {
       await cache.invalidateQueries({ queryKey: listProjectsQueryKey() });
     },
   });
+  const reconcile = useSetResourceReconcile({
+    onSuccess: async () => {
+      await cache.invalidateQueries({ queryKey: getProjectResourcesQueryKey({ id }) });
+    },
+  });
   return (
     <Page title={project.data ? `${project.data.name} settings` : 'Project settings'}>
       <div className="stack">
         <ProjectNav id={id} />
-        <ErrorMessage error={project.error ?? resources.error ?? update.error} />
+        <ErrorMessage error={project.error ?? resources.error ?? update.error ?? reconcile.error} />
         {(project.isPending || resources.isPending) && <Loading />}
         {project.data && (
           <Card>
@@ -167,7 +183,7 @@ function ProjectSettings({ id, me }: { id: string; me: Me }) {
                   {project.data.openForRequests.open ? 'Open' : 'Closed'}
                 </Tag>
               </div>
-              {projectRole(me, id) ? (
+              {roles.decides ? (
                 <label className="choice">
                   <ToggleSwitch
                     checked={project.data.acceptsRequests}
@@ -218,6 +234,25 @@ function ProjectSettings({ id, me }: { id: string; me: Me }) {
                   </li>
                 ))}
               </ul>
+              <h3>Access checks</h3>
+              {roles.orgAdmin ? (
+                <label className="choice">
+                  <ToggleSwitch
+                    checked={resources.data.reconcile}
+                    onChange={(event) => {
+                      reconcile.mutate({ id, body: { enabled: event.currentTarget.checked } });
+                    }}
+                    disabled={reconcile.isPending}
+                  />
+                  Correct this project’s teams in access checks
+                </label>
+              ) : (
+                <p>
+                  {resources.data.reconcile
+                    ? 'Access checks correct this project’s teams.'
+                    : 'Access checks leave this project’s teams as they are.'}
+                </p>
+              )}
             </div>
           </Card>
         )}
@@ -235,15 +270,42 @@ function ProjectSettings({ id, me }: { id: string; me: Me }) {
   );
 }
 
-function withProject(me: Me, id: string | undefined, render: (id: string) => React.ReactNode) {
-  if (!id) return <Page title="Project not found" />;
-  if (!me.roles.platformAdmin && !projectRole(me, id))
+function ProjectGate({
+  me,
+  id,
+  render,
+}: {
+  me: Me;
+  id: string;
+  render: (id: string, roles: ProjectRoles) => React.ReactNode;
+}) {
+  const project = useGetProject({ id });
+  if (project.isPending)
+    return (
+      <div className="container page">
+        <Loading />
+      </div>
+    );
+  const orgAdmin =
+    project.data !== undefined &&
+    me.roles.orgAdminOf.some((org) => org.id === project.data.organizationId);
+  const decides = orgAdmin || projectRole(me, id);
+  if (!me.roles.platformAdmin && !decides)
     return (
       <Page title="Project management access required">
         <Link to="/projects">Browse projects</Link>
       </Page>
     );
-  return render(id);
+  return render(id, { decides, appoints: orgAdmin || me.roles.platformAdmin, orgAdmin });
+}
+
+function withProject(
+  me: Me,
+  id: string | undefined,
+  render: (id: string, roles: ProjectRoles) => React.ReactNode,
+) {
+  if (!id) return <Page title="Project not found" />;
+  return <ProjectGate key={id} me={me} id={id} render={render} />;
 }
 
 export function ProjectSettingsPage() {
@@ -251,7 +313,9 @@ export function ProjectSettingsPage() {
   return (
     <RequireAccount>
       {(me) =>
-        withProject(me, id, (project) => <ProjectSettings key={project} id={project} me={me} />)
+        withProject(me, id, (project, roles) => (
+          <ProjectSettings key={project} id={project} me={me} roles={roles} />
+        ))
       }
     </RequireAccount>
   );
@@ -267,11 +331,13 @@ function MaintainerItem({
   item,
   id,
   me,
+  appoints,
   onChange,
 }: {
   item: Maintainer;
   id: string;
   me: Me;
+  appoints: boolean;
   onChange: () => void;
 }) {
   const [action, setAction] = useState<'renew' | 'remove'>();
@@ -308,19 +374,17 @@ function MaintainerItem({
           .
         </p>
         {item.waitingFor && <p>{waitingLabels[item.waitingFor]}</p>}
-        {me.roles.platformAdmin && (
+        {appoints && me.id !== item.userId && (
           <div className="actions">
-            {me.id !== item.userId && (
-              <Button
-                variant="outlined"
-                onClick={() => {
-                  setEnd(item.endsAt);
-                  setAction('renew');
-                }}
-              >
-                Renew
-              </Button>
-            )}
+            <Button
+              variant="outlined"
+              onClick={() => {
+                setEnd(item.endsAt);
+                setAction('renew');
+              }}
+            >
+              Renew
+            </Button>
             <Button
               severity="danger"
               variant="outlined"
@@ -413,7 +477,7 @@ function MaintainerItem({
   );
 }
 
-function Maintainers({ id, me }: { id: string; me: Me }) {
+function Maintainers({ id, me, roles }: { id: string; me: Me; roles: ProjectRoles }) {
   const [tumId, setTumId] = useState('');
   const [end, setEnd] = useState('');
   const project = useGetProject({ id });
@@ -436,7 +500,7 @@ function Maintainers({ id, me }: { id: string; me: Me }) {
         <ProjectNav id={id} />
         <ErrorMessage error={project.error ?? maintainers.error} />
         {maintainers.isPending && <Loading />}
-        {me.roles.platformAdmin && (
+        {roles.appoints && (
           <Card>
             <form
               className="stack"
@@ -483,11 +547,33 @@ function Maintainers({ id, me }: { id: string; me: Me }) {
           </Card>
         )}
         <h2>Current appointments</h2>
-        {maintainers.data?.length === 0 && <Blank title="No maintainer appointments" />}
+        {maintainers.data?.maintainers.length === 0 && <Blank title="No maintainer appointments" />}
         <ul className="card-grid">
-          {maintainers.data?.map((item) => (
+          {maintainers.data?.maintainers.map((item) => (
             <li key={item.userId}>
-              <MaintainerItem item={item} id={id} me={me} onChange={refresh} />
+              <MaintainerItem
+                item={item}
+                id={id}
+                me={me}
+                appoints={roles.appoints}
+                onChange={refresh}
+              />
+            </li>
+          ))}
+        </ul>
+        <h2>Org admins</h2>
+        <p className="muted">
+          The owners of the GitHub organization decide requests and appoint maintainers in every
+          project of the organization.
+        </p>
+        {maintainers.data?.orgAdmins.length === 0 && <Blank title="No org admin is known" />}
+        <ul className="resource-list">
+          {maintainers.data?.orgAdmins.map((admin) => (
+            <li key={admin.githubId}>
+              {admin.name ?? `@${admin.login}`}
+              <span className="muted">
+                {admin.tumId ? `TUM ID ${admin.tumId} · @${admin.login}` : 'Not in Lanyard'}
+              </span>
             </li>
           ))}
         </ul>
@@ -500,7 +586,9 @@ export function MaintainersPage() {
   const { id } = useParams();
   return (
     <RequireAccount>
-      {(me) => withProject(me, id, (project) => <Maintainers id={project} me={me} />)}
+      {(me) =>
+        withProject(me, id, (project, roles) => <Maintainers id={project} me={me} roles={roles} />)
+      }
     </RequireAccount>
   );
 }

@@ -231,10 +231,10 @@ Write these back into DESIGN.md and GITHUB_APP.md when the spec is accepted.
 
 ## Open Decisions
 
-- **OD-1001 — Base permission.** The App cannot change it without Organization administration (write), which GA-7 rules out. Default: report it, and refuse `ENFORCING` while it is above "none"; the org owner changes it on GitHub. Alternative: ask for the extra permission.
+- **OD-1001 — Base permission.** *Decided 2026-12-07: the default.* The App cannot change it without Organization administration (write), which GA-7 rules out. Default: report it, and refuse `ENFORCING` while it is above "none"; the org owner changes it on GitHub. Alternative: ask for the extra permission.
 - **OD-1002 — A safety limit on enforcing runs.** *Decided 2026-12-07:* no limit beyond the required dry run of the last 24 hours and the preview; every enforcing run acts. Accepted risk: wrong data in Lanyard's own database (a bad migration, a restore, an org linked again) makes project teams unknown, and the next run deletes them. Rejected: holding a run that would delete more than N teams until an org admin confirms.
-- **OD-1003 — Longest exemption.** Default: `maxDuration` (12 months). Alternative: no limit.
-- **OD-1004 — Notice before an exemption ends.** Default: highlighted in the overview 14 days before; mails come in phase 2.
+- **OD-1003 — Longest exemption.** *Decided 2026-12-07: the default.* Default: `maxDuration` (12 months). Alternative: no limit.
+- **OD-1004 — Notice before an exemption ends.** *Decided 2026-12-07: the default.* Default: highlighted in the overview 14 days before; mails come in phase 2.
 - **OD-1005 — Existing teams.** *Decided 2026-12-07:* existing teams need no takeover or exemption before the org is linked. In `DRY_RUN` they are only listed with the action that enforcing would take (`would: DELETE_TEAM`, `would: REMOVE_COLLABORATOR`, …). They are deleted, and people removed, only after an org admin switches the org to `ENFORCING`. Exemptions (LEG-1) and team takeover (PRJ-3) stay available for teams that must survive the switch.
 - **OD-1006 — Unknown teams.** *Decided 2026-12-07:* deleted at once in the first enforcing run, including teams with no repository access. Rejected: removing their roles first and deleting them after a grace period, or never deleting them.
 - **OD-1007 — Unmapped repositories.** *Decided 2026-12-07:* they keep no access; every repository that people need must belong to a project. The dry run lists them as their own group. Rejected: reporting only, or sparing newly created repositories for some days.

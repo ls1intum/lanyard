@@ -14,4 +14,7 @@
     <include file="changes/010_provisioning_webhook_retries.xml" relativeToChangelogFile="true"/>
     <include file="changes/011_platform_server_start.xml" relativeToChangelogFile="true"/>
     <include file="changes/012_organization_no_parent_team.xml" relativeToChangelogFile="true"/>
+    <include file="changes/013_organization_owners.xml" relativeToChangelogFile="true"/>
+    <include file="changes/014_access_grant_membership.xml" relativeToChangelogFile="true"/>
+    <include file="changes/015_enforcement.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

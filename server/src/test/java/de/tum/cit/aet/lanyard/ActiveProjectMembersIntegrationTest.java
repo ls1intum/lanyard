@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
+import java.time.Period;
 import java.util.List;
 import java.util.UUID;
 
@@ -70,8 +71,8 @@ class ActiveProjectMembersIntegrationTest extends ServerIntegration {
         processWork();
         access.remove(project, former.id(), admin.caller());
         conduct();
-        var requested = access.request(project, HASH, bob.caller());
-        access.approve(requested.id(), true, alice.caller());
+        var requested = access.request(project, HASH, Period.ofMonths(12), null, bob.caller());
+        access.approve(requested.id(), true, null, alice.caller());
         access.appoint(project, bob.tumId(), LocalDate.parse("2027-03-10"), admin.caller());
         processWork();
         sql.sql("UPDATE user_account SET email = NULL WHERE id = ?").param(bob.id()).update();

@@ -30,8 +30,10 @@ const request = {
   id: 'request',
   projectId: 'project',
   projectName: 'Hyperion',
+  kind: 'NEW',
   requestedAt: at,
   period: '12 months from joining',
+  latestEndDate: '2027-11-28',
 };
 const org = {
   id: 'org',
@@ -79,7 +81,7 @@ function jsonBody(init: RequestInit | undefined): unknown {
   return typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
 }
 
-function mount(path: string, identity: Role, overrides: Handlers = {}) {
+function mount(path: string, identity: Role, overrides: Handlers = {}, orgAdmin = false) {
   const user: Me | undefined =
     identity === 'guest'
       ? undefined
@@ -93,7 +95,7 @@ function mount(path: string, identity: Role, overrides: Handlers = {}) {
           roles: {
             platformAdmin: identity === 'admin',
             maintainerOf: identity === 'maintainer' ? [role] : [],
-            orgAdminOf: [],
+            orgAdminOf: orgAdmin ? [{ id: 'org', login: 'sandbox' }] : [],
           },
         };
   let status = 'PENDING';
@@ -123,9 +125,12 @@ function mount(path: string, identity: Role, overrides: Handlers = {}) {
           },
         ],
         repositories: [{ githubRepoId: 41, fullName: repo.fullName, rolesSet: true }],
+        reconcile: true,
       },
     }),
-    'GET /api/projects/project/maintainers': () => ({ body: [member] }),
+    'GET /api/projects/project/maintainers': () => ({
+      body: { maintainers: [member], orgAdmins: [] },
+    }),
     'POST /api/projects/project/maintainers': () => ({ status: 201, body: member }),
     'PUT /api/projects/project/maintainers/maintainer': () => ({ body: member }),
     'DELETE /api/projects/project/maintainers/maintainer': () => ({ status: 204, body: undefined }),
@@ -136,10 +141,10 @@ function mount(path: string, identity: Role, overrides: Handlers = {}) {
       },
     }),
     'GET /api/access-periods': () => ({
-      body: { maxDuration: 'P12M', countsFrom: 'JOINING_THE_TEAM', presets: [] },
+      body: { maxDuration: 'P12M', countsFrom: 'JOINING_THE_TEAM', presets: ['P4M', 'P12M'] },
     }),
     'POST /api/projects/project/requests': (init) => {
-      expect(jsonBody(init)).toEqual({ conductSha256: hash });
+      expect(jsonBody(init)).toEqual({ conductSha256: hash, duration: 'P4M' });
       requests = [{ ...request, status }];
       return { status: 201, body: requests[0] };
     },
@@ -282,6 +287,11 @@ describe('developer requests', () => {
     const button = await screen.findByRole('button', { name: 'Send request' });
     expect(button.hasAttribute('disabled')).toBe(true);
     fireEvent.click(screen.getByRole('checkbox', { name: /read and agree/i }));
+    expect(button.hasAttribute('disabled')).toBe(true);
+    fireEvent.click(screen.getByRole('radio', { name: '4 months' }));
+    expect(
+      screen.getByText('4 months from the day you accept the GitHub invitation.'),
+    ).toBeTruthy();
     fireEvent.click(button);
     await screen.findByRole('heading', { name: 'Request status' });
     expect(await screen.findByText('A project maintainer will review your request.')).toBeTruthy();
@@ -337,6 +347,7 @@ describe('developer requests', () => {
     });
     const button = await screen.findByRole('button', { name: 'Send request' });
     fireEvent.click(screen.getByRole('checkbox', { name: /read and agree/i }));
+    fireEvent.click(screen.getByRole('radio', { name: '12 months' }));
     fireEvent.click(button);
     expect(await screen.findByText(/code of conduct changed/i)).toBeTruthy();
     expect(button.hasAttribute('disabled')).toBe(true);
@@ -591,6 +602,101 @@ describe('project management', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Approved' }));
     await waitFor(() => {
       expect(screen.queryByText('Request approved. Lanyard queued GitHub access.')).toBeNull();
+    });
+  });
+});
+
+describe('after the MVP', () => {
+  it('requests more time on an active developer membership (spec 008)', async () => {
+    const endsAt = new Date(Date.now() + 30 * 86_400_000).toISOString();
+    let sent: unknown;
+    mount('/access', 'student', {
+      'GET /api/me/memberships': () => ({
+        body: [
+          {
+            id: 'm',
+            projectId: 'project',
+            projectName: 'Hyperion',
+            role: 'DEVELOPER',
+            status: 'ACTIVE',
+            startsAt: at,
+            endsAt,
+            github: { state: 'IN_TEAM', orgLogin: 'sandbox', teamSlug: 'developers' },
+          },
+        ],
+      }),
+      'POST /api/memberships/m/extension-requests': (init) => {
+        sent = jsonBody(init);
+        return { status: 201, body: { ...request, kind: 'RENEW', status: 'PENDING' } };
+      },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Request more time' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(await within(dialog).findByRole('radio', { name: '4 months more' }));
+    expect(within(dialog).queryByRole('radio', { name: '12 months more' })).toBeNull();
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: /code of conduct/i }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Send extension request' }));
+    await waitFor(() => {
+      expect(sent).toEqual({ conductSha256: hash, duration: 'P4M' });
+    });
+  });
+
+  it('lets an org admin appoint maintainers in a project of their org (spec 007)', async () => {
+    mount('/manage/projects/project/maintainers', 'student', {}, true);
+    expect(await screen.findByRole('heading', { name: 'Appoint a maintainer' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Renew' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Members' })).toBeTruthy();
+  });
+
+  it('keeps the member filters in the page address (spec 009)', async () => {
+    const { transport } = mount('/manage/members?q=ga12&role=DEVELOPER', 'admin', {
+      'GET /api/memberships': () => ({ body: { items: [], total: 0, page: 0, size: 50 } }),
+    });
+    expect(await screen.findByText('No members match these filters')).toBeTruthy();
+    const urls = transport.mock.calls.map(([input]) =>
+      typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
+    );
+    expect(urls.some((url) => url.includes('q=ga12') && url.includes('role=DEVELOPER'))).toBe(true);
+  });
+
+  it('switches enforcement on after a preview (spec 010)', async () => {
+    const bodies: unknown[] = [];
+    mount(
+      '/manage/orgs/org/enforcement',
+      'student',
+      {
+        'GET /api/organizations/org/enforcement': () => ({
+          body: { mode: 'DRY_RUN', orgAdmin: true },
+        }),
+        'GET /api/organizations/org/reconciliation-runs': () => ({ body: [] }),
+        'GET /api/organizations/org/legacy-exemptions': () => ({ body: [] }),
+        'PUT /api/organizations/org/enforcement': (init) => {
+          const body = jsonBody(init) as { preview: boolean };
+          bodies.push(body);
+          return {
+            body: {
+              mode: 'ENFORCING',
+              applied: !body.preview,
+              dryRunAt: at,
+              teamsToDelete: 2,
+              peopleToRemove: 1,
+              invitationsToCancel: 0,
+              accessToRemove: 0,
+            },
+          };
+        },
+      },
+      true,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Switch enforcement on' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/2 teams deleted/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Switch enforcement on' }));
+    await waitFor(() => {
+      expect(bodies).toEqual([
+        { mode: 'ENFORCING', preview: true },
+        { mode: 'ENFORCING', preview: false },
+      ]);
     });
   });
 });

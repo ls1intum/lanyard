@@ -1,5 +1,6 @@
 package de.tum.cit.aet.lanyard.organization.internal;
 
+import static de.tum.cit.aet.lanyard.organization.OrganizationCatalog.EnforcementMode;
 import static de.tum.cit.aet.lanyard.organization.OrganizationCatalog.InstallationProblem;
 import static de.tum.cit.aet.lanyard.organization.OrganizationCatalog.OrganizationState;
 
@@ -37,6 +38,12 @@ class GitHubOrganization extends AssignedIdEntity<UUID> {
     @Enumerated(EnumType.STRING)
     private InstallationProblem problem;
 
+    private Instant ownersReadAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private EnforcementMode enforcementMode = EnforcementMode.DRY_RUN;
+
     protected GitHubOrganization() {
     }
 
@@ -52,11 +59,23 @@ class GitHubOrganization extends AssignedIdEntity<UUID> {
         return id;
     }
 
-    /** Records an installation check: READY without a problem, PROBLEM otherwise. */
     void rename(String newLogin) {
         this.login = newLogin;
     }
 
+    EnforcementMode enforcementMode() {
+        return enforcementMode;
+    }
+
+    void enforcementMode(EnforcementMode mode) {
+        this.enforcementMode = mode;
+    }
+
+    void ownersRead(Instant at) {
+        this.ownersReadAt = at;
+    }
+
+    /** Records an installation check: READY without a problem, PROBLEM otherwise. */
     void recordCheck(Long installation, InstallationProblem found, Instant at) {
         this.installationId = installation;
         this.state = found == null ? OrganizationState.READY : OrganizationState.PROBLEM;

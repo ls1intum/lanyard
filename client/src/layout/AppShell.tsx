@@ -52,7 +52,8 @@ function ManageMenu({ me }: { me: Me }) {
       listProjectRequestsQueryOptions({ id: project.projectId, status: 'PENDING', size: 1 }),
     ),
   });
-  if (!me.roles.platformAdmin && projects.length === 0) return null;
+  if (!me.roles.platformAdmin && projects.length === 0 && me.roles.orgAdminOf.length === 0)
+    return null;
   return (
     <DropdownMenu
       trigger={
@@ -63,6 +64,10 @@ function ManageMenu({ me }: { me: Me }) {
     >
       {me.roles.platformAdmin && (
         <RouteMenuItem to="/manage/platform/orgs">Organizations</RouteMenuItem>
+      )}
+      {me.roles.platformAdmin && <RouteMenuItem to="/manage/members">All members</RouteMenuItem>}
+      {me.roles.orgAdminOf.length > 0 && (
+        <RouteMenuItem to="/manage/orgs">Your organizations</RouteMenuItem>
       )}
       {projects.map((project, index) => (
         <RouteMenuItem key={project.projectId} to={`/manage/projects/${project.projectId}/review`}>

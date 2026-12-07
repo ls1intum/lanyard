@@ -11,6 +11,8 @@ export * from './client';
 export type * from './hook-options';
 export * from './conduct-api';
 export * from './conduct-hooks';
+export * from './enforcement-api';
+export * from './enforcement-hooks';
 export * from './maintainers-api';
 export * from './maintainers-hooks';
 export * from './me-api';

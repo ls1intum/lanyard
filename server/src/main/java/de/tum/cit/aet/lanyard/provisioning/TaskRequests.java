@@ -53,6 +53,26 @@ public final class TaskRequests {
                 new Payload(org, team, null, null, name, name + " (managed by Lanyard)", null, null));
     }
 
+    /** The deduplication key prefix of every enforcement task of the org (spec 010). */
+    public static String enforcementPrefix(Org org) {
+        return "enf:" + org.id() + ":";
+    }
+
+    /**
+     * An enforcement task. The key {@code enf:{org}:{type}:{repo}:{subject}} keeps a later run from queueing the same
+     * change twice while the first is pending.
+     */
+    public static TaskRequest enforcement(Type type, Org org, Team team, Repo repo, User user, Long invitationId,
+            String permission) {
+        String subject = team != null ? "team-" + team.id() : user != null ? "user-" + user.id() : "-";
+        String key = enforcementPrefix(org) + type + ":" + (repo == null ? "-" : repo.id()) + ":" + subject
+                + (invitationId == null ? "" : ":" + invitationId);
+        String lane = team != null ? teamLane(org, team)
+                : user != null ? personLane(org, user) : "repo:" + org.id() + ":" + (repo == null ? "-" : repo.id());
+        return new TaskRequest(type, key, lane, null, null,
+                new Payload(org, team, repo, user, null, null, permission, invitationId));
+    }
+
     public static TaskRequest repoRole(Type type, UUID project, Org org, Team team, Repo repo, String permission) {
         String lane = teamLane(org, team);
         return new TaskRequest(type, type + ":" + lane + ":" + repo.id(), lane, null, project,
