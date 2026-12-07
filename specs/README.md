@@ -101,6 +101,19 @@ Write these back into DESIGN.md, GITHUB_APP.md and the diagrams when the specs a
 
 ---
 
+## After the MVP: enforcement (PRJ-6)
+
+The MVP only changes what Lanyard created: the two teams of each project and their roles on the project's repositories. It deletes no team and removes no other access. Unknown teams, direct collaborators, extra permissions of single users and the org base permission stay as they are until enforcement is switched on for an org. Enforcement is the reconciliation slice (slice 6), and no spec in this folder builds it. When it is built, it MUST do the following in every linked org:
+
+- **Unknown teams are deleted.** Every team in the org that Lanyard did not create (a project's developers or maintainers team, or its parent team) is deleted on GitHub. This includes teams with no repository access, and the deletion takes their members and repository roles with them.
+- **Unknown repository access is removed, on every repository of the org.** On a repository mapped to a project, the only access left is the Write role of the developers team and the Maintain role of the maintainers team. On a repository that no project maps, no access is left. Lanyard removes direct collaborators (including extra permissions of single users), outside collaborators, pending repository invitations, roles of other teams, and an org base permission above "none".
+- **Owners are never changed** (ORG-4). Org owners keep their access to every repository, because GitHub gives it to them by their org role.
+- **Dry run first.** Every org starts in dry-run mode. Lanyard lists every team it would delete and every access it would remove, and changes nothing. An org admin switches enforcement on for the org; only then are teams deleted and access removed.
+- **Exemptions.** A legacy exemption (LEG-1), with its end date, keeps a team from deletion or a person's access. A resource whose check is switched off (PRJ-8), such as a bot or service account team, is neither deleted nor stripped. Other unknown access to the same repositories is still removed. When an exemption ends, the next run treats the team or access as unknown.
+- **Every deletion and removal is logged** in the audit log, and the dry-run list shows the same entries in advance.
+
+---
+
 ## Open decisions and their defaults
 
 Each spec works with the default until the owner decides otherwise.
