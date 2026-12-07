@@ -12,11 +12,11 @@
 
 ## Summary
 
-Without setup there is nothing to request. A platform admin links a GitHub org; its owner installs the Lanyard GitHub App by following a tutorial, and Lanyard verifies the installation. The platform admin then creates a project in that org: name, description, the repositories, and the two teams, which Lanyard creates on GitHub with their fixed roles (developers: Write, maintainers: Maintain), optionally under a parent team. Last, the platform admin appoints the project's maintainers by TUM ID, each with an end date at most 12 months ahead; Lanyard adds them to the maintainers team once they have linked GitHub. Everyone, also without signing in, sees the orgs and projects and whether a project is open for requests.
+Without setup there is nothing to request. A platform admin links a GitHub org; its owner installs the Lanyard GitHub App by following a tutorial, and Lanyard verifies the installation. The platform admin then creates a project in that org: name, description, the repositories, and the two teams, which Lanyard creates on GitHub with their fixed roles (developers: Write, maintainers: Maintain), both at the top level of the org. Last, the platform admin appoints the project's maintainers by TUM ID, each with an end date at most 12 months ahead; Lanyard adds them to the maintainers team once they have linked GitHub. Everyone, also without signing in, sees the orgs and projects and whether a project is open for requests.
 
 This spec also sets up the membership lifecycle that spec 005 reuses: a membership becomes active when the person is in the team of their role on GitHub, and ends (with the removal from the team and, if no longer needed, from the org) when it is removed or, from spec 006 on, when it expires.
 
-Out of scope (MVP.md, "Was in dieser Iteration bewusst fehlt"): org admins read from GitHub and their appointments, taking over existing teams with a diff, legacy teams, enforcement settings (the MVP deletes no team and removes no access it did not create; see [enforcement](../README.md#after-the-mvp-enforcement-prj-6)), archiving and deleting projects, project Slack channels.
+Out of scope (MVP.md, "Was in dieser Iteration bewusst fehlt"): org admins read from GitHub and their appointments, taking over existing teams with a diff, legacy teams, enforcement settings (the MVP deletes no team and removes no access it did not create; enforcement is [spec 010](../010-enforcement/spec.md)), nested teams (a parent team for the project teams), archiving and deleting projects, project Slack channels.
 
 ---
 
@@ -44,7 +44,7 @@ A platform admin enters the login of an AET GitHub org. Lanyard shows the instal
 
 ### User Story 2 — Create a project with its repositories and teams (Priority: P1)
 
-A platform admin creates a project in a verified org: a unique name, a description, one or more repositories of the org, the names of the two teams (proposed from the project name) and optionally a parent team. Lanyard shows what it will create and warns about repositories already mapped in another project. After confirming, Lanyard creates both teams on GitHub and gives them their roles on the repositories.
+A platform admin creates a project in a verified org: a unique name, a description, one or more repositories of the org, the names of the two teams (proposed from the project name). Both teams are created at the top level of the org. Lanyard shows what it will create and warns about repositories already mapped in another project. After confirming, Lanyard creates both teams on GitHub and gives them their roles on the repositories.
 
 **Why this priority**: PRJ-1 to PRJ-4, PRJ-10. The teams are where access is granted.
 
@@ -55,7 +55,7 @@ A platform admin creates a project in a verified org: a unique name, a descripti
 1. **Given** a verified org, **When** the platform admin opens "New project", **Then** they can pick repositories from the org's repositories as GitHub lists them for the installation.
 2. **Given** a repository already mapped in another project, **When** the admin previews, **Then** Lanyard warns and names that project, and still allows it.
 3. **Given** a team name that already exists in the org, **When** the admin previews, **Then** Lanyard refuses it and asks for another name (taking over existing teams comes after the MVP, OD-401).
-4. **Given** a parent team slug, **When** the admin previews, **Then** Lanyard checks that it exists; both teams will be created under it, and the parent team gets no repository access.
+4. **Given** any project, **When** Lanyard creates its teams, **Then** both are top-level teams with no parent team.
 5. **Given** the admin confirms, **Then** the project exists at once with its resource "being set up"; Lanyard creates both teams (visible to org members), stores their GitHub IDs, and gives the developers team `push` (Write) and the maintainers team `maintain` (Maintain) on every mapped repository.
 6. **Given** all of these tasks are done, **Then** the project's GitHub resource shows "ready".
 7. **Given** a ready project, **When** the platform admin adds a repository, **Then** both teams get their roles on it; **When** they remove one, **Then** Lanyard first shows how many people lose access to it, and after confirming removes both teams' roles on it.
@@ -145,12 +145,12 @@ A maintainer of the project switches requests on or off. A project is open for r
 
 **Projects and the GitHub resource**
 
-- **FR-007**: Only platform admins MUST be able to create a project, in a verified org, with a unique name, a description, at least one repository of the org and the names of the two teams (defaults `<slug>-developers` and `<slug>-maintainers`), optionally under an existing parent team (PRJ-1 to PRJ-3, DD-42).
+- **FR-007**: Only platform admins MUST be able to create a project, in a verified org, with a unique name, a description, at least one repository of the org and the names of the two teams (defaults `<slug>-developers` and `<slug>-maintainers`), created as top-level teams without a parent team (PRJ-1 to PRJ-3, DD-42).
 - **FR-008**: `GET /api/organizations/{id}/repositories` MUST list the repositories that the installation can see, for the platform admin to choose from.
 - **FR-009**: Creating a project MUST accept `preview=true`, which returns the teams to create, the repositories mapped in other projects and any refusal, and changes nothing (DESIGN.md section 6.1).
 - **FR-010**: A team name whose slug already exists in the org MUST be refused in the MVP (OD-401).
 - **FR-011**: Creating the project MUST store the project, its one GitHub resource, both teams (without GitHub IDs yet) and the repositories, and queue `CREATE_TEAM` for both teams, in one transaction.
-- **FR-012**: When a team is created, Lanyard MUST store its GitHub ID and slug and queue `SET_TEAM_REPO_ROLE` for every mapped repository: `push` for the developers team, `maintain` for the maintainers team (PRJ-4). Teams MUST be visible (`closed`, DD-22); the parent team MUST get no repository role.
+- **FR-012**: When a team is created, Lanyard MUST store its GitHub ID and slug and queue `SET_TEAM_REPO_ROLE` for every mapped repository: `push` for the developers team, `maintain` for the maintainers team (PRJ-4). Teams MUST be visible (`closed`, DD-22).
 - **FR-013**: The GitHub resource MUST show "being set up" until both teams exist and all their roles are set, then "ready" (DD-32).
 - **FR-014**: Platform admins MUST be able to change the repositories later; removing a repository MUST support `preview` with the number of people who lose access to it, and MUST queue `REMOVE_TEAM_REPO` for both teams; adding one MUST queue both roles (PRJ-2).
 
@@ -192,7 +192,7 @@ A maintainer of the project switches requests on or off. A project is open for r
 
 - **GitHubOrg** *(new)*: numeric GitHub org ID, login, installation ID once verified, and the result of the last check.
 - **Project** *(new)*: name (unique), description, `acceptsRequests`.
-- **Resource / GitHubResource** *(new)*: the project's one GitHub resource in one org, with an optional parent team.
+- **Resource / GitHubResource** *(new)*: the project's one GitHub resource in one org.
 - **GitHubTeam** *(new)*: one per role, with its GitHub ID and slug once created.
 - **GitHubRepository** *(new)*: a mapped repository by numeric ID and full name.
 - **Grant** *(new)*: here the assigned grants of maintainer appointments and renewals; spec 005 adds requested grants.
@@ -224,7 +224,7 @@ A maintainer of the project switches requests on or off. A project is open for r
 
 ## Open Decisions
 
-- **OD-401 — Existing team names.** Taking over a team with a diff (PRJ-3, DD-7) comes after the MVP. Default: the MVP refuses a team name that exists in the org; the platform admin picks another name. Existing teams stay as they are, and nobody loses access when the MVP goes live. Once enforcement is switched on for the org, teams that Lanyard did not create are deleted unless exempt ([enforcement](../README.md#after-the-mvp-enforcement-prj-6)).
+- **OD-401 — Existing team names.** Taking over a team with a diff (PRJ-3, DD-7) comes after the MVP. Default: the MVP refuses a team name that exists in the org; the platform admin picks another name. Existing teams stay as they are, and nobody loses access when the MVP goes live. What happens to them once enforcement is switched on is decided in [spec 010](../010-enforcement/spec.md).
 - **OD-402 — Unaccepted invitations in the MVP.** Lanyard's own 3-day timeout (DD-15) comes after the MVP. Default: the MVP ends a membership when GitHub itself drops the invitation (after 7 days, found among the failed invitations); the person can then request again (developers) or be appointed again (maintainers).
 - **OD-403 — One call to create a project.** DESIGN.md section 6.3 has separate calls for the project, its repositories and the team preview and apply, because the preview there shows a takeover diff. Default for the MVP: one `POST /api/organizations/{id}/projects` with `preview`, and the separate `teams/preview` and `teams/apply` calls come with takeover. DESIGN.md section 6.3 should be updated to match.
 - **OD-404 — Default of the requests switch.** Default: on at creation, because the project is open only once it also has teams and a maintainer.

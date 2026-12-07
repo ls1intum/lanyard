@@ -22,7 +22,7 @@ This spec builds the only path by which Lanyard changes GitHub: one GitHub App, 
 
 There are no screens. Specs 004 to 006 queue the tasks and react to their outcomes.
 
-Out of scope: reconciliation and bypass detection (slice 6; it deletes unknown teams and removes unknown repository access, see [enforcement](../README.md#after-the-mvp-enforcement-prj-6)), team takeover (after the MVP), Slack and Keycloak connectors (phases 3 and 4), redelivery of webhooks after an outage (polling covers the MVP), the daily re-queue of failed tasks and the error mails (spec 006).
+Out of scope: reconciliation and bypass detection (slice 6, [spec 010](../010-enforcement/spec.md)), team takeover (after the MVP), Slack and Keycloak connectors (phases 3 and 4), redelivery of webhooks after an outage (polling covers the MVP), the daily re-queue of failed tasks and the error mails (spec 006).
 
 ---
 

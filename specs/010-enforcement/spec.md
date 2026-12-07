@@ -14,11 +14,11 @@
 
 Lanyard becomes the only way to get access to the repositories of a linked org. For every linked org:
 
-- **Unknown teams are deleted.** A team is known when it is a project's developers team, maintainers team or parent team. Every other team is deleted, including teams with no repository access.
+- **Unknown teams are deleted at once** (OD-1006). A team is known when it is a project's developers or maintainers team; both are top-level teams (spec 004). Every other team is deleted, including teams with no repository access and nested teams, which GitHub deletes with their parent.
 - **Unknown repository access is removed on every repository** of the org, not only on mapped ones.
 - **Mapped repositories keep only the developers team (Write) and the maintainers team (Maintain)** of the projects they are mapped in.
-- **Unmapped repositories keep no access at all.**
-- This covers direct collaborators, extra permissions of single users, outside collaborators, pending repository and org invitations, the roles of other teams, and an org base permission above "none".
+- **Unmapped repositories keep no access at all** (OD-1007). Every repository that people need must belong to a project.
+- This covers direct collaborators, extra permissions of single users, outside collaborators, pending repository and org invitations, and the roles of other teams. The App cannot change the org base permission (GA-7); a base permission above "none" is reported and blocks enforcing mode (OD-1001).
 - **Owners are never changed** (ORG-4, GA-12). They keep access to every repository through their org role.
 - **Dry run first.** Every org starts in dry run: Lanyard lists everything it would delete or remove and changes nothing. Changes happen only after an org admin switches enforcement on.
 - **Exemptions.** A legacy exemption (LEG-1) keeps a named team or person, each with an end date. Switching the check off for a resource (PRJ-8) keeps that project's teams as they are. Everything else unknown is still removed. When an exemption ends, the team or access counts as unknown.
@@ -68,9 +68,9 @@ An org admin opens "Access checks" for their org. Lanyard runs a check every nig
 
 **Acceptance Scenarios**:
 
-1. **Given** a team that is not a developers, maintainers or parent team of any project in the org, and no exemption covers it, **When** an enforcing run finds it, **Then** `DELETE_TEAM` is queued and the finding is `UNKNOWN_TEAM` / `REMOVED`.
+1. **Given** a team that is not the developers or maintainers team of any project in the org, and no exemption covers it, **When** an enforcing run finds it, **Then** `DELETE_TEAM` is queued and the finding is `UNKNOWN_TEAM` / `REMOVED`.
 2. **Given** such a team with no repository access, **Then** it is deleted as well.
-3. **Given** an unknown team that has a known team below it (GitHub deletes child teams with their parent), **Then** it is not deleted. The finding is `UNKNOWN_TEAM` / `REPORTED` with the reason `has_managed_child`, and its repository roles are removed instead.
+3. **Given** an unknown team with unknown child teams, **Then** one `DELETE_TEAM` is queued for the top team; GitHub deletes the children with it, and each child is recorded as its own `UNKNOWN_TEAM` / `REMOVED` finding.
 4. **Given** a team with a pending `CREATE_TEAM` task, **Then** it is skipped in that run.
 5. **Given** a team with an active legacy exemption, **Then** it is kept (`EXEMPTED`) with its members and roles.
 
@@ -85,7 +85,7 @@ An org admin opens "Access checks" for their org. Lanyard runs a check every nig
 3. **Given** an outside collaborator with access to any repository, **Then** they are removed from the org's repositories (`REMOVE_OUTSIDE_COLLABORATOR`).
 4. **Given** a pending repository invitation, **Then** it is cancelled (`CANCEL_REPO_INVITATION`). **Given** a pending org invitation that Lanyard did not create, with the role `direct_member`, **Then** it is cancelled (`CANCEL_ORG_INVITATION`). Invitations to become owner or billing manager are reported only.
 5. **Given** a project team with a role other than its fixed one on a mapped repository (for example Admin), **Then** the fixed role is set again (`TEAM_DRIFT`). **Given** a project team with access to a repository not mapped in its project, **Then** that access is removed.
-6. **Given** an unmapped repository, **Then** every team and collaborator access to it is removed; only the owners keep access.
+6. **Given** an unmapped repository, **Then** every team and collaborator access to it is removed; only the owners keep access. The dry run lists unmapped repositories with access as their own group, so they can be mapped to a project before the switch.
 7. **Given** the members of a project team differ from the expected members (DESIGN.md section 8.3), **Then** missing members are added and extra members removed (`TEAM_DRIFT`).
 8. **Given** a person with a pending provisioning task, **Then** they are skipped in that run.
 
@@ -123,7 +123,8 @@ An org admin adds legacy exemptions for teams and people that must keep their ac
 - **Owners** have access to every repository through their role. They are reported as `ORG_OWNER` and never changed, and their direct collaborator entries are also left alone (GA-12).
 - **The App's own bot** and other GitHub Apps do not appear as collaborators; they are out of reach (GITHUB_APP.md section 8).
 - **A team that GitHub syncs from an identity provider**: deleting it fails with `403`. The finding becomes `FAILED` and is reported to the org admins.
-- **Repositories added to the org later**: covered by the next run, since every repository is checked.
+- **Repositories added to the org later**: covered by the next run, since every repository is checked. A member who creates a repository becomes its admin on GitHub and loses that access in the next run unless the repository is mapped first. Org owners should switch off repository creation by members before enforcing.
+- **References to deleted teams**: CODEOWNERS entries, ruleset and branch protection bypass lists, environment reviewers and org roles that name a deleted team stop working. This is accepted (OD-1006); the dry run is the place to find such teams and exempt or take them over.
 - **Many findings in the first enforcing run**: the tasks are queued in lanes per installation and run at the gateway's write pace (GITHUB_APP.md section 9).
 - **A finding that disappears before its task runs** (someone fixed it by hand): the task treats "already gone" as success.
 - **Org webhooks during a run**: runs are debounced; a run started by a webhook waits until the current run ends.
@@ -143,15 +144,15 @@ An org admin adds legacy exemptions for teams and people that must keep their ac
 
 **What is known**
 
-- **FR-005**: Known teams are the developers, maintainers and parent teams of the projects in the org (`github_team`, `github_resource.parent_team_id`).
+- **FR-005**: Known teams are the developers and maintainers teams of the projects in the org (`github_team`).
 - **FR-006**: Expected repository access: for each mapped repository, the developers team with `push` and the maintainers team with `maintain` of each project it is mapped in. No other team, collaborator or invitation is expected on any repository.
-- **FR-007**: Expected team members: as DESIGN.md section 8.3 (developer memberships `PROVISIONING` with an accepted invitation or `ACTIVE` in the developers team; maintainer memberships likewise in the maintainers team; nobody in a parent team).
+- **FR-007**: Expected team members: as DESIGN.md section 8.3 (developer memberships `PROVISIONING` with an accepted invitation or `ACTIVE` in the developers team; maintainer memberships likewise in the maintainers team).
 
 **Findings and actions**
 
 | Kind | Found by | Action when enforcing |
 |---|---|---|
-| `UNKNOWN_TEAM` | `GET /orgs/{org}/teams` | `DELETE_TEAM`; with a managed child team: remove its repository roles, report |
+| `UNKNOWN_TEAM` | `GET /orgs/{org}/teams` | `DELETE_TEAM` (child teams go with their parent) |
 | `UNMANAGED_TEAM_ACCESS` | `GET /repos/{o}/{r}/teams` | `REMOVE_TEAM_REPO` for a known team on a repository not mapped in its project |
 | `TEAM_DRIFT` | team repos and members | `SET_TEAM_REPO_ROLE`, `ADD_MEMBER`, `REMOVE_MEMBER` |
 | `UNMANAGED_COLLABORATOR` | `GET /repos/{o}/{r}/collaborators?affiliation=direct` | `REMOVE_COLLABORATOR` |
@@ -165,7 +166,7 @@ An org admin adds legacy exemptions for teams and people that must keep their ac
 - **FR-009**: In `ENFORCING`, each action MUST be queued as a `ProvisioningTask` and audited in the same transaction. In `DRY_RUN` or a run with `dryRun: true`, nothing is queued.
 - **FR-010**: Subjects with a pending provisioning task MUST be skipped in that run.
 - **FR-011**: Owners MUST never be changed, invited, removed or have their collaborator entries removed (GA-12).
-- **FR-012**: A team with a known descendant MUST NOT be deleted (GitHub deletes child teams with the parent).
+- **FR-012**: Project teams have no parent (spec 004). If a known team has a parent team on GitHub, the run MUST end as `FAILED` without acting, because deleting that parent would delete the project team.
 
 **Exemptions**
 
@@ -213,6 +214,7 @@ Write these back into DESIGN.md and GITHUB_APP.md when the spec is accepted.
 | Outside collaborators are removed from the org's repositories | only from mapped repositories | GITHUB_APP.md 6 |
 | Org invitations not created by Lanyard are cancelled (`direct_member`) | reported only | DESIGN.md 9.4 |
 | Base permission above "none" blocks `ENFORCING` | reported only | DD-8, GA-7 stays |
+| Project teams are top level, no parent team | optional parent team | DESIGN.md, wherever the parent team of a resource appears |
 | New task types and `FindingKind` values (`UNKNOWN_TEAM`, `UNMANAGED_TEAM_ACCESS`) | `UNMANAGED_TEAM` | DESIGN.md 7.4 |
 | An exemption's end date is capped at `maxDuration` | no cap | LEG-1, DD-7 |
 
@@ -230,10 +232,12 @@ Write these back into DESIGN.md and GITHUB_APP.md when the spec is accepted.
 ## Open Decisions
 
 - **OD-1001 — Base permission.** The App cannot change it without Organization administration (write), which GA-7 rules out. Default: report it, and refuse `ENFORCING` while it is above "none"; the org owner changes it on GitHub. Alternative: ask for the extra permission.
-- **OD-1002 — A safety limit on the first enforcing run.** Default: none beyond the required dry run of the last 24 hours and the preview. Alternative: refuse runs that would delete more than N teams without a second confirmation.
+- **OD-1002 — A safety limit on enforcing runs.** *Decided 2026-12-07:* no limit beyond the required dry run of the last 24 hours and the preview; every enforcing run acts. Accepted risk: wrong data in Lanyard's own database (a bad migration, a restore, an org linked again) makes project teams unknown, and the next run deletes them. Rejected: holding a run that would delete more than N teams until an org admin confirms.
 - **OD-1003 — Longest exemption.** Default: `maxDuration` (12 months). Alternative: no limit.
 - **OD-1004 — Notice before an exemption ends.** Default: highlighted in the overview 14 days before; mails come in phase 2.
 - **OD-1005 — Existing teams.** *Decided 2026-12-07:* existing teams need no takeover or exemption before the org is linked. In `DRY_RUN` they are only listed with the action that enforcing would take (`would: DELETE_TEAM`, `would: REMOVE_COLLABORATOR`, …). They are deleted, and people removed, only after an org admin switches the org to `ENFORCING`. Exemptions (LEG-1) and team takeover (PRJ-3) stay available for teams that must survive the switch.
+- **OD-1006 — Unknown teams.** *Decided 2026-12-07:* deleted at once in the first enforcing run, including teams with no repository access. Rejected: removing their roles first and deleting them after a grace period, or never deleting them.
+- **OD-1007 — Unmapped repositories.** *Decided 2026-12-07:* they keep no access; every repository that people need must belong to a project. The dry run lists them as their own group. Rejected: reporting only, or sparing newly created repositories for some days.
 
 ---
 

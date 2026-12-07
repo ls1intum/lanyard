@@ -40,7 +40,6 @@ Classes from DESIGN.md section 7.1 (diagram 04a). Associations across modules ar
 | | `kind` | `varchar(16)` | no | `GITHUB` (`SLACK`, `MONITORING` later) |
 | `github_resource` | `resource_id` | `uuid` | no | primary key, FK `resource` |
 | | `github_org_ref` | `uuid` | no | FK `github_org(id)` |
-| | `parent_team_id` | `bigint` | yes | GitHub team ID of the parent team |
 
 ### `github_team`
 

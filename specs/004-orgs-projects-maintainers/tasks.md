@@ -38,7 +38,7 @@
 
 ## Phase 4: US2 — Projects and teams
 
-- [ ] T012 [US2] Create `organization/internal/service/ProjectSetupService.java`: `preview` (slugs free, parent team exists, repositories in the org, mapped elsewhere) and `create` (rows and `CREATE_TEAM` tasks)
+- [ ] T012 [US2] Create `organization/internal/service/ProjectSetupService.java`: `preview` (slugs free, repositories in the org, mapped elsewhere) and `create` (rows and `CREATE_TEAM` tasks)
 - [ ] T013 [US2] Handle `TEAM_CREATED` (store ID and slug, queue `SET_TEAM_REPO_ROLE`, publish `TeamReady`) and `ROLE_SET` (`roles_set`) in `ProvisioningSubscriber.java`
 - [ ] T014 [US2] Repository changes with preview in `ProjectSetupService.java` (`REMOVE_TEAM_REPO`, new roles, people losing access from `AccessWorkflow`)
 - [ ] T015 [US2] Create `webapi/ProjectController.java` (public lists and details, create with preview, repositories, resources)
@@ -71,7 +71,7 @@
 - [ ] T027 Run `./gradlew updateApi` and `pnpm generate:api`
 - [ ] T028 [P] [US4] `client/src/features/projects/ProjectsPage.tsx` from `projects.html` (request button disabled until spec 005)
 - [ ] T029 [P] [US1] `client/src/features/platform/OrganizationsPage.tsx`, `AddOrganizationPage.tsx` (tutorial, check result), `client/src/features/installed/InstalledPage.tsx`
-- [ ] T030 [P] [US2] `client/src/features/platform/NewProjectPage.tsx` from `project-new.html` (repositories with warnings, team names, parent team, preview, confirm)
+- [ ] T030 [P] [US2] `client/src/features/platform/NewProjectPage.tsx` from `project-new.html` (repositories with warnings, team names, preview, confirm)
 - [ ] T031 [P] [US3] `client/src/features/project/MembersPage.tsx` (maintainers panel: appoint, renew, remove for platform admins; read-only for maintainers)
 - [ ] T032 [P] [US5] `client/src/features/project/ProjectSettingsPage.tsx` (requests switch, setup state, repositories for platform admins)
 - [ ] T033 Component tests with axe for each page; route guards by role from `GET /api/me`

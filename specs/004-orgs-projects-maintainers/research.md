@@ -73,7 +73,7 @@ Both run in the publishing transaction (PROJECT_LAYOUT.md section 2).
 |---|---|---|
 | `platform-orgs.html` | org list, state, "New project", "Check again" | owners column, enforcement and cleanup mode |
 | `add-org.html` | steps 1 to 3: login, tutorial and install link, check result | owners read from GitHub |
-| `project-new.html` | name, description, repositories with warnings, team names, parent team, preview | takeover of existing teams |
+| `project-new.html` | name, description, repositories with warnings, team names, preview | takeover of existing teams, parent team |
 | `members.html` | maintainers panel (appoint, renew, remove for platform admins; read-only for maintainers) | developers list, direct grants, revoke, search |
 | `project-settings.html` | requests switch, setup state, repositories (platform admin) | archive, delete, check switch, Slack |
 | `projects.html` | public list and search | request status per project (spec 005) |

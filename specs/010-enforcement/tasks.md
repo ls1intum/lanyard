@@ -34,7 +34,7 @@
 ## Phase 5: US3, US4, US6 — Acting
 
 - [ ] T014 [US3] [US4] `FindingActions`: queue tasks with `dedupeKey` and audit in one transaction
-- [ ] T015 [US3] Integration test: unknown team deleted; team with a managed child kept and stripped of roles
+- [ ] T015 [US3] Integration test: unknown team deleted together with its unknown child team; a known team with a parent fails the run
 - [ ] T016 [US4] Integration test: mapped repo ends with exactly the two project teams; unmapped repo ends empty; owners untouched (SC-002, SC-003)
 - [ ] T017 [US6] Run summary for org admins and platform admins
 

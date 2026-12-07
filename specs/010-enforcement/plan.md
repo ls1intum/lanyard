@@ -73,7 +73,7 @@ client/src/features/enforcement/
 
 - **Snapshot first.** `GitHubSnapshot` reads the whole org into memory (300 repositories ≈ 1,500 calls). If any call fails, the run is `FAILED`. The comparison never sees a partial picture.
 - **Owner guard twice.** `Comparison` drops owners; each removal task also reads the person's org role before acting, as `REMOVE_FROM_ORG` already does.
-- **Child teams.** The snapshot keeps each team's `parent.id`. A team with any known descendant is never deleted (FR-012).
+- **Child teams.** Project teams are top level (spec 004), so a known team never sits below an unknown one. The snapshot keeps each team's `parent.id` to record an unknown child as its own finding when its parent is deleted, and to stop with `FAILED` if a known team has a parent (FR-012).
 - **Dedupe.** Each action has a `dedupeKey` (`enf:{kind}:{repo}:{subject}`), so a run while the previous run's tasks are pending queues nothing twice.
 - **Exemption check** is in `Comparison` only, so tasks need no knowledge of exemptions.
 - **Mode change back to `DRY_RUN`** cancels pending enforcement tasks by their `enf:` key prefix.
