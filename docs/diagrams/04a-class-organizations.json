@@ -397,7 +397,7 @@
         "attributes": [
           {
             "id": "04a-class-organizations-GitHubResource-a0",
-            "name": "parentTeamId : Integer [0..1]"
+            "name": "reconcile : Boolean = true (DD-33)"
           }
         ],
         "methods": []
@@ -466,7 +466,7 @@
     {
       "id": "04a-class-organizations-n13",
       "width": 250,
-      "height": 130,
+      "height": 190,
       "type": "class",
       "position": {
         "x": 520,
@@ -486,13 +486,21 @@
           {
             "id": "04a-class-organizations-GitHubOrg-a2",
             "name": "installationId : Integer [0..1]"
+          },
+          {
+            "id": "04a-class-organizations-GitHubOrg-a3",
+            "name": "ownersReadAt : Timestamp [0..1]"
+          },
+          {
+            "id": "04a-class-organizations-GitHubOrg-a4",
+            "name": "owners : OrgOwner [0..*]"
           }
         ],
         "methods": []
       },
       "measured": {
         "width": 250,
-        "height": 130
+        "height": 190
       }
     },
     {
@@ -913,7 +921,7 @@
         },
         "targetAnchor": {
           "side": "right",
-          "ratio": 0.5
+          "ratio": 0.342105
         },
         "sourceMultiplicity": "0..*",
         "targetMultiplicity": "1",
@@ -1008,7 +1016,7 @@
         ],
         "sourceAnchor": {
           "side": "left",
-          "ratio": 0.5
+          "ratio": 0.342105
         },
         "targetAnchor": {
           "side": "bottom",
