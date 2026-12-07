@@ -26,10 +26,8 @@ import io.swagger.v3.oas.models.servers.Server;
 class ApiDescription {
 
     private static final Map<String, Set<String>> OPTIONAL = Map.ofEntries(Map.entry("ApiProblem", Set.of("detail")),
-            Map.entry("CreateProject",
-                    Set.of("developersTeamName", "maintainersTeamName", "parentTeamSlug", "acceptsRequests")),
+            Map.entry("CreateProject", Set.of("developersTeamName", "maintainersTeamName", "acceptsRequests")),
             Map.entry("GitHubMembership", Set.of("invitationUrl")),
-            Map.entry("GitHubResourceView", Set.of("parentTeamId")),
             Map.entry("InstallationView", Set.of("installationId", "lastCheckAt", "problem")),
             Map.entry("Maintainer", Set.of("name", "githubLogin", "waitingFor")),
             Map.entry("Me", Set.of("name", "email", "github", "pictureConfirmedAt")),

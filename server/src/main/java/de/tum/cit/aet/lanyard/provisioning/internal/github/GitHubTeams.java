@@ -222,9 +222,6 @@ public class GitHubTeams implements ResourceConnector {
         fields.put("name", payload.name());
         fields.put("description", marker);
         fields.put("privacy", "closed");
-        if (payload.parentTeamId() != null) {
-            fields.put("parent_team_id", payload.parentTeamId());
-        }
         return created(
                 github.call(org.installationId(), TEAM_SETUP, null, POST, fields, "/orgs/{org}/teams", org.login()));
     }

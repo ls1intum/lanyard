@@ -99,8 +99,8 @@ class ProvisioningWorker {
     private Payload activePayload(Payload payload) {
         return installations.active(payload.org().id())
                 .map(org -> new Payload(org, payload.team(), installations.currentRepo(org, payload.repo()),
-                        payload.user(), payload.name(), payload.description(), payload.parentTeamId(),
-                        payload.permission(), payload.invitationId()))
+                        payload.user(), payload.name(), payload.description(), payload.permission(),
+                        payload.invitationId()))
                 .orElse(null);
     }
 

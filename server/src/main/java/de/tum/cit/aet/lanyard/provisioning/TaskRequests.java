@@ -40,22 +40,22 @@ public final class TaskRequests {
             Long invitationId) {
         return new TaskRequest(type, type == Type.ADD_MEMBER ? addition(membership) : removal(membership),
                 personLane(org, user), membership, project,
-                new Payload(org, team, null, user, null, null, null, null, invitationId));
+                new Payload(org, team, null, user, null, null, null, invitationId));
     }
 
     public static TaskRequest removeOrg(UUID project, Org org, User user) {
         return new TaskRequest(Type.REMOVE_FROM_ORG, exit(org, user), personLane(org, user), null, project,
-                new Payload(org, null, null, user, null, null, null, null, null));
+                new Payload(org, null, null, user, null, null, null, null));
     }
 
-    public static TaskRequest createTeam(UUID project, Org org, Team team, String name, Long parent) {
+    public static TaskRequest createTeam(UUID project, Org org, Team team, String name) {
         return new TaskRequest(Type.CREATE_TEAM, "create:" + teamLane(org, team), teamLane(org, team), null, project,
-                new Payload(org, team, null, null, name, name + " (managed by Lanyard)", parent, null, null));
+                new Payload(org, team, null, null, name, name + " (managed by Lanyard)", null, null));
     }
 
     public static TaskRequest repoRole(Type type, UUID project, Org org, Team team, Repo repo, String permission) {
         String lane = teamLane(org, team);
         return new TaskRequest(type, type + ":" + lane + ":" + repo.id(), lane, null, project,
-                new Payload(org, team, repo, null, null, null, null, permission, null));
+                new Payload(org, team, repo, null, null, null, permission, null));
     }
 }

@@ -38,8 +38,8 @@ public interface ProvisioningCommands {
     record User(long id, String login) {
     }
 
-    record Payload(Org org, Team team, Repo repo, User user, String name, String description, Long parentTeamId,
-            String permission, Long invitationId) {
+    record Payload(Org org, Team team, Repo repo, User user, String name, String description, String permission,
+            Long invitationId) {
     }
 
     record TaskRequest(Type type, String dedupeKey, String lane, UUID membershipId, UUID projectId, Payload payload) {

@@ -11,7 +11,6 @@ import type { RepositoryView } from './repository-view';
 import type { TeamView } from './team-view';
 
 export interface GitHubResourceView {
-  readonly parentTeamId?: number;
   readonly repositories: readonly RepositoryView[];
   readonly setupState: GitHubResourceViewSetupStateEnum;
   readonly teams: readonly TeamView[];

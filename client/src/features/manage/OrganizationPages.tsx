@@ -291,7 +291,6 @@ function NewProject({ id }: { id: string }) {
   const [description, setDescription] = useState('');
   const [developers, setDevelopers] = useState('');
   const [maintainers, setMaintainers] = useState('');
-  const [parent, setParent] = useState('');
   const [repositories, setRepositories] = useState<number[]>([]);
   const [open, setOpen] = useState(true);
   const [reviewed, setReviewed] = useState<{ body: CreateProject; result: ProjectSetupPreview }>();
@@ -324,7 +323,6 @@ function NewProject({ id }: { id: string }) {
     acceptsRequests: open,
     ...(developers.trim() && { developersTeamName: developers.trim() }),
     ...(maintainers.trim() && { maintainersTeamName: maintainers.trim() }),
-    ...(parent.trim() && { parentTeamSlug: parent.trim() }),
   };
   const current =
     reviewed?.body && JSON.stringify(reviewed.body) === JSON.stringify(body)
@@ -413,18 +411,6 @@ function NewProject({ id }: { id: string }) {
                     value={maintainers}
                     onChange={(event) => {
                       setMaintainers(event.currentTarget.value);
-                    }}
-                    maxLength={100}
-                  />
-                )}
-              </FormField>
-              <FormField label="Parent team slug">
-                {(field) => (
-                  <Input
-                    {...field}
-                    value={parent}
-                    onChange={(event) => {
-                      setParent(event.currentTarget.value);
                     }}
                     maxLength={100}
                   />

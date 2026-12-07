@@ -228,7 +228,7 @@ class CatalogService implements OrganizationCatalog {
         catalog.lockProject(id);
     }
 
-    private record Plan(ProjectSetupPreview preview, List<Repo> repositories, Long parent, String errorCode) {
+    private record Plan(ProjectSetupPreview preview, List<Repo> repositories, String errorCode) {
     }
 
     @Override
@@ -251,11 +251,11 @@ class CatalogService implements OrganizationCatalog {
         UUID project = UUID.randomUUID();
         projects.save(new CatalogProject(project, id, body.name().strip(), body.description().strip(),
                 !Boolean.FALSE.equals(body.acceptsRequests())));
-        resources.save(new GitHubResource(project, plan.parent()));
+        resources.save(new GitHubResource(project));
         for (TeamPlan team : plan.preview().teams()) {
             teams.save(new GitHubTeam(project, id, team.role(), team.name(), team.slug()));
             github.queue(TaskRequests.createTeam(project, githubOrg(id),
-                    new Team(null, team.slug(), team.role().name()), team.name(), plan.parent()));
+                    new Team(null, team.slug(), team.role().name()), team.name()));
         }
         plan.repositories().forEach(repo -> insertRepo(project, repo));
         audit.append(new AuditLog.Event(actor, null, "PROJECT_CREATED", id, project, body.name(), null, null, null));
@@ -270,7 +270,7 @@ class CatalogService implements OrganizationCatalog {
         Map<String, String> refusals = new LinkedHashMap<>();
         if (org.state() != OrganizationState.READY) {
             refusals.put("installation_not_verified", "Check the GitHub App installation first");
-            return makePlan(teams, warnings, refusals, List.of(), null);
+            return makePlan(teams, warnings, refusals, List.of());
         }
         if (catalog.projects(org.id()).stream()
                 .anyMatch(project -> project.name().equalsIgnoreCase(body.name().strip()))) {
@@ -288,13 +288,6 @@ class CatalogService implements OrganizationCatalog {
                 refusals.put("team_exists", "The GitHub team " + team.slug() + " already exists");
             }
         }
-        Long parent = null;
-        if (body.parentTeamSlug() != null && !body.parentTeamSlug().isBlank()) {
-            parent = github.findTeam(installation, org.login(), body.parentTeamSlug()).map(Team::id).orElse(null);
-            if (parent == null) {
-                refusals.put("parent_team_not_found", "The parent team was not found");
-            }
-        }
         Map<Long, Repo> available = available(installation, org.login());
         List<Repo> selected = new ArrayList<>();
         for (Long repo : new LinkedHashSet<>(body.repositoryIds())) {
@@ -308,13 +301,13 @@ class CatalogService implements OrganizationCatalog {
                         .forEach(name -> warnings.add(item.fullName() + " is mapped in " + name));
             }
         }
-        return makePlan(teams, warnings, refusals, selected, parent);
+        return makePlan(teams, warnings, refusals, selected);
     }
 
     private static Plan makePlan(List<TeamPlan> teams, List<String> warnings, Map<String, String> refusals,
-            List<Repo> repos, Long parent) {
+            List<Repo> repos) {
         return new Plan(new ProjectSetupPreview(teams, List.copyOf(warnings), List.copyOf(refusals.values())), repos,
-                parent, refusals.keySet().stream().findFirst().orElse(null));
+                refusals.keySet().stream().findFirst().orElse(null));
     }
 
     private Map<Long, Repo> available(long installation, String login) {
@@ -336,14 +329,13 @@ class CatalogService implements OrganizationCatalog {
     @Override
     public GitHubResourceView resource(UUID id) {
         var project = project(id);
-        Long parent = resources.findById(id).map(GitHubResource::parentTeamId).orElse(null);
         var teamViews = catalog.teams(id).stream()
                 .map(team -> new TeamView(team.role(), team.name(), team.slug(), team.githubTeamId(),
                         githubWeb.resolve("/orgs/" + project.organizationLogin() + "/teams/" + team.slug())))
                 .toList();
         var repos = catalog.repos(id).stream().map(repo -> new RepositoryView(repo.id(), repo.fullName(),
                 repo.developersRoleSet() && repo.maintainersRoleSet())).toList();
-        return new GitHubResourceView(project.setupState(), parent, teamViews, repos);
+        return new GitHubResourceView(project.setupState(), teamViews, repos);
     }
 
     @Override

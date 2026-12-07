@@ -53,8 +53,7 @@ public interface OrganizationCatalog {
 
     record CreateProject(@NotBlank @Size(max = 100) String name, @NotBlank @Size(max = 2000) String description,
             @NotEmpty List<@NotNull @Positive Long> repositoryIds, @Size(max = 100) String developersTeamName,
-            @Size(max = 100) String maintainersTeamName, @Size(max = 100) String parentTeamSlug,
-            Boolean acceptsRequests) {
+            @Size(max = 100) String maintainersTeamName, Boolean acceptsRequests) {
     }
 
     record TeamPlan(Role role, String name, String slug, String repositoryRole) {
@@ -73,9 +72,7 @@ public interface OrganizationCatalog {
     record RepositoryView(long githubRepoId, String fullName, boolean rolesSet) {
     }
 
-    @JsonInclude(JsonInclude.Include.NON_NULL)
-    record GitHubResourceView(SetupState setupState, Long parentTeamId, List<TeamView> teams,
-            List<RepositoryView> repositories) {
+    record GitHubResourceView(SetupState setupState, List<TeamView> teams, List<RepositoryView> repositories) {
     }
 
     record Project(UUID id, UUID organizationId, String organizationLogin, String name, String description,

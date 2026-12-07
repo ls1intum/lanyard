@@ -16,22 +16,15 @@ class GitHubResource extends AssignedIdEntity<UUID> {
     @Id
     private UUID projectId;
 
-    private Long parentTeamId;
-
     protected GitHubResource() {
     }
 
-    GitHubResource(UUID projectId, Long parentTeamId) {
+    GitHubResource(UUID projectId) {
         this.projectId = projectId;
-        this.parentTeamId = parentTeamId;
     }
 
     @Override
     public UUID getId() {
         return projectId;
-    }
-
-    Long parentTeamId() {
-        return parentTeamId;
     }
 }

@@ -13,4 +13,5 @@
     <include file="changes/009_identity_subject.xml" relativeToChangelogFile="true"/>
     <include file="changes/010_provisioning_webhook_retries.xml" relativeToChangelogFile="true"/>
     <include file="changes/011_platform_server_start.xml" relativeToChangelogFile="true"/>
+    <include file="changes/012_organization_no_parent_team.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

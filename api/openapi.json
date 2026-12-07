@@ -1338,11 +1338,6 @@
             "maxLength" : 100,
             "minLength" : 0
           },
-          "parentTeamSlug" : {
-            "type" : "string",
-            "maxLength" : 100,
-            "minLength" : 0
-          },
           "repositoryIds" : {
             "type" : "array",
             "items" : {
@@ -1395,10 +1390,6 @@
       "GitHubResourceView" : {
         "type" : "object",
         "properties" : {
-          "parentTeamId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
           "repositories" : {
             "type" : "array",
             "items" : {
