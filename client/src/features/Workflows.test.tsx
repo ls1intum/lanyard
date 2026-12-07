@@ -699,4 +699,22 @@ describe('after the MVP', () => {
       ]);
     });
   });
+
+  it('sends a test mail to the platform admin', async () => {
+    mount('/manage/platform/orgs', 'admin', {
+      'POST /api/platform/test-mail': () => ({
+        body: { sentTo: 'admin@example.test', sentAt: at },
+      }),
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Send test mail' }));
+    expect(await screen.findByText(/Test mail sent to admin@example.test/)).toBeTruthy();
+  });
+
+  it('shows why a test mail failed', async () => {
+    mount('/manage/platform/orgs', 'admin', {
+      'POST /api/platform/test-mail': () => ({ status: 503, body: { code: 'mail_unavailable' } }),
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Send test mail' }));
+    expect(await screen.findByText(/mail relay did not accept/)).toBeTruthy();
+  });
 });

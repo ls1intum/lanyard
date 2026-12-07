@@ -21,6 +21,8 @@ export * from './memberships-api';
 export * from './memberships-hooks';
 export * from './organizations-api';
 export * from './organizations-hooks';
+export * from './platform-api';
+export * from './platform-hooks';
 export * from './projects-api';
 export * from './projects-hooks';
 export * from './requests-api';

@@ -8,13 +8,21 @@ import { errorCode } from '../api/fetcher';
 import type { Me } from '../api/generated/models/me';
 
 const errors: Record<string, string> = {
+  already_has_access:
+    'As an owner of the GitHub organization you already have access to this project.',
   already_maintainer: 'This person already maintains the project.',
   already_member: 'You already have access to this project or have a GitHub invitation.',
   comment_required: 'Enter a comment between 1 and 500 characters.',
   conduct_changed: 'The code of conduct changed. Read the updated version and confirm it again.',
   conduct_unavailable: 'The code of conduct is temporarily unavailable. Try again later.',
   csrf: 'Your session needs a fresh security token. Reload the page and try again.',
+  base_permission:
+    'Set the organization’s base permission on GitHub to No permission, run a dry run, then try again.',
+  dry_run_mode: 'Switch enforcement on before starting an enforcing check.',
+  dry_run_required:
+    'Run a dry run first. Enforcement needs a completed dry run from the last 24 hours.',
   end_date_out_of_range: 'Choose an end date after today and within the next 12 months.',
+  end_date_passed: 'The requested end date has passed. Choose a new end date.',
   forbidden: 'You do not have permission to do this.',
   github_not_linked: 'Link your GitHub account first.',
   github_org_not_found: 'GitHub could not find that organization.',
@@ -22,8 +30,14 @@ const errors: Record<string, string> = {
   installation_not_verified: 'Check the GitHub App installation first.',
   internal_error: 'Something went wrong on the server. Please try again later.',
   invalid_input: 'Check the entered values and try again.',
+  exemption_exists: 'This team or person already has an exemption.',
   keycloak_unavailable: 'TUM sign-in is temporarily unavailable. Try again in a moment.',
+  mail_unavailable:
+    'The mail relay did not accept the mail. Check the mail settings and the relay.',
+  membership_not_active: 'You can request more time only for active access.',
+  no_email: 'Your account has no email address. Check the email claim of your TUM sign-in.',
   not_found: 'This item could not be found.',
+  not_open: 'Nobody can decide requests in this project right now.',
   not_pending: 'Someone has already decided this request.',
   org_already_linked: 'This GitHub organization is already linked.',
   own_appointment: 'Ask another platform admin to appoint you or renew your appointment.',
@@ -34,6 +48,7 @@ const errors: Record<string, string> = {
   project_not_ready: 'The project’s GitHub setup is incomplete.',
   repository_not_in_org: 'Choose repositories from this organization.',
   request_open: 'You already have a request in review.',
+  run_in_progress: 'A check of this organization is already running.',
   team_exists: 'A GitHub team already uses that name.',
 };
 

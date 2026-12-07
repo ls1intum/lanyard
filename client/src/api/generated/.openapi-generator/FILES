@@ -14,6 +14,8 @@ api/memberships-api.ts
 api/memberships-hooks.ts
 api/organizations-api.ts
 api/organizations-hooks.ts
+api/platform-api.ts
+api/platform-hooks.ts
 api/projects-api.ts
 api/projects-hooks.ts
 api/query-params.ts
@@ -85,3 +87,4 @@ models/run.ts
 models/sign-out.ts
 models/team-plan.ts
 models/team-view.ts
+models/test-mail.ts

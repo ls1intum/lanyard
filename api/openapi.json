@@ -1154,6 +1154,34 @@
         "tags" : [ "Organizations" ]
       }
     },
+    "/api/platform/test-mail" : {
+      "post" : {
+        "operationId" : "sendTestMail",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TestMail"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Platform" ]
+      }
+    },
     "/api/projects" : {
       "get" : {
         "operationId" : "listProjects",
@@ -3539,6 +3567,19 @@
           }
         },
         "required" : [ "name", "role", "slug", "url" ]
+      },
+      "TestMail" : {
+        "type" : "object",
+        "properties" : {
+          "sentAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "sentTo" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "sentAt", "sentTo" ]
       }
     },
     "securitySchemes" : {

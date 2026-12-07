@@ -46,7 +46,7 @@ Lanyard checks for expired memberships every hour. An end date means the end of 
 
 If GitHub cannot be reached or answers with an error, the worker tries the change again after 1, 2, 4, 8, 16 and 32 minutes. A change fails earlier when retrying cannot help, for example when the GitHub account was deleted or the project team is missing.
 
-Every 15 minutes, Lanyard emails the platform admins and the project's active maintainers about changes that failed. Each mail names the person, the organization, the team, and GitHub's last error. Every day at 02:00 Europe/Berlin, Lanyard queues all failed changes again, except those for deleted GitHub accounts, so a problem that has been fixed clears itself.
+To check that mail reaches you, select **Send test mail** under **Manage → Organizations**. Every 15 minutes, Lanyard emails the platform admins and the project's active maintainers about changes that failed. Each mail names the person, the organization, the team, and GitHub's last error. Every day at 02:00 Europe/Berlin, Lanyard queues all failed changes again, except those for deleted GitHub accounts, so a problem that has been fixed clears itself.
 
 Changes for an organization wait without using up retries while its [installation has a problem](./github-app.md#fix-an-installation-problem) or GitHub's rate limit is reached.
 

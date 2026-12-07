@@ -24,6 +24,7 @@ import {
   getOrganizationQueryKey,
 } from '../../api/generated/api/organizations-hooks';
 import { useCreateProject, listProjectsQueryKey } from '../../api/generated/api/projects-hooks';
+import { useSendTestMail } from '../../api/generated/api/platform-hooks';
 import type { CreateProject } from '../../api/generated/models/create-project';
 import { OrganizationOwners } from '../organizations/OrgAdminPages';
 import type { OrgRepository } from '../../api/generated/models/org-repository';
@@ -40,6 +41,40 @@ import {
   date,
   label,
 } from '../common';
+
+/** Sends a test mail to the signed-in platform admin, to check the mail relay. */
+function TestMailCard() {
+  const send = useSendTestMail();
+  return (
+    <Card>
+      <div className="stack">
+        <h2>Mail delivery</h2>
+        <p className="muted">
+          Lanyard mails failure reports and admin alerts through the configured relay. Send a test
+          mail to your own address to check it.
+        </p>
+        <ErrorMessage error={send.error} />
+        {send.data && (
+          <p role="status">
+            Test mail sent to {send.data.sentTo}. If it does not arrive, check the spam folder and
+            the relay's logs.
+          </p>
+        )}
+        <div className="actions">
+          <Button
+            variant="outlined"
+            disabled={send.isPending}
+            onClick={() => {
+              send.mutate();
+            }}
+          >
+            Send test mail
+          </Button>
+        </div>
+      </div>
+    </Card>
+  );
+}
 
 function Organizations() {
   const organizations = useListOrganizations();
@@ -78,6 +113,7 @@ function Organizations() {
             </li>
           ))}
         </ul>
+        <TestMailCard />
       </div>
     </Page>
   );
