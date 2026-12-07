@@ -197,6 +197,34 @@ class EnforcementIntegrationTest extends ServerIntegration {
         assertThat(UPSTREAM.joinedTeams).contains("alpha-maintainers/memberships/github-8");
     }
 
+    /** FR-013 edge case: GitHub would delete an exempted child with its unknown parent, so the parent stays. */
+    @Test
+    void anExemptedChildKeepsItsUnknownParentWhileOtherUnknownTeamsGoFr013() throws Exception {
+        long parent = UPSTREAM.unknownTeam("legacy-parent", null);
+        long child = UPSTREAM.unknownTeam("legacy-child", parent);
+        UPSTREAM.unknownTeam("legacy-sibling", parent);
+        UPSTREAM.unknownTeam("unrelated", null);
+        role("sandbox/first", "legacy-parent", "push");
+        exemption("TEAM", child, "legacy-child", 201);
+        var dry = findings(uuid(start(true, owner, 202), "id"), owner);
+        assertThat(summary(dry)).contains("UNKNOWN_TEAM:legacy-parent:NONE", "UNKNOWN_TEAM:legacy-child:DELETE_TEAM",
+                "UNKNOWN_TEAM:legacy-sibling:DELETE_TEAM", "UNKNOWN_TEAM:unrelated:DELETE_TEAM");
+        assertThat(dry).filteredOn(finding -> finding.path("subjectName").asString().equals("legacy-child"))
+                .allMatch(finding -> finding.path("action").asString().equals("EXEMPTED"));
+        assertThat(dry)
+                .filteredOn(finding -> finding.path("kind").asString().equals("UNMANAGED_TEAM_ACCESS")
+                        && finding.path("subjectName").asString().equals("legacy-parent"))
+                .singleElement()
+                .satisfies(finding -> assertThat(finding.path("action").asString()).isEqualTo("EXEMPTED"));
+        mode("ENFORCING", false, owner, 200);
+        start(false, owner, 202);
+        processWork();
+        // The sibling is deleted on its own, because its parent stays.
+        assertThat(UPSTREAM.teams.keySet()).contains("legacy-parent", "legacy-child").doesNotContain("legacy-sibling",
+                "unrelated");
+        assertThat(UPSTREAM.repoTeams.get("sandbox/first")).containsEntry("legacy-parent", "push");
+    }
+
     @Test
     void knownTeamWithAParentFailsTheRunFr012() throws Exception {
         long parent = UPSTREAM.unknownTeam("umbrella", null);

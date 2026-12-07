@@ -51,6 +51,6 @@ To switch enforcement on, an org admin needs a completed dry run from the last 2
 
 ### Exemptions
 
-Org admins can add a **legacy exemption** for a team or a person, with a reason and a last day at most 12 months ahead. An exempted team keeps its members and repository roles; an exempted person keeps their direct and outside-collaborator access. An exemption does not keep anyone in the organization. Exemptions that end within 14 days are highlighted. When an exemption ends, the next check treats the team or access as unknown.
+Org admins can add a **legacy exemption** for a team or a person, with a reason and a last day at most 12 months ahead. An exempted team keeps its members and repository roles; an exempted person keeps their direct and outside-collaborator access. An exempted team also keeps the teams above it, because GitHub deletes child teams with their parent; their other child teams are still deleted. An exemption does not keep anyone in the organization. Exemptions that end within 14 days are highlighted. When an exemption ends, the next check treats the team or access as unknown.
 
 To leave a project's own teams as they are, for example because a team holds a bot, an org admin switches off **Correct this project's teams in access checks** in the project's settings. All other access on the same repositories is still checked.

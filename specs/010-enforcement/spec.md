@@ -14,7 +14,7 @@
 
 Lanyard becomes the only way to get access to the repositories of a linked org. For every linked org:
 
-- **Unknown teams are deleted at once** (OD-1006). A team is known when it is a project's developers or maintainers team; both are top-level teams (spec 004). Every other team is deleted, including teams with no repository access and nested teams, which GitHub deletes with their parent.
+- **Unknown teams are deleted at once** (OD-1006). A team is known when it is a project's developers or maintainers team; both are top-level teams (spec 004). Every other team is deleted, including teams with no repository access and nested teams, which GitHub deletes with their parent. A team above an exempted team is kept, because deleting it would delete the exempted team (FR-013).
 - **Unknown repository access is removed on every repository** of the org, not only on mapped ones.
 - **Mapped repositories keep only the developers team (Write) and the maintainers team (Maintain)** of the projects they are mapped in.
 - **Unmapped repositories keep no access at all** (OD-1007). Every repository that people need must belong to a project.
@@ -128,6 +128,7 @@ An org admin adds legacy exemptions for teams and people that must keep their ac
 - **Many findings in the first enforcing run**: the tasks are queued in lanes per installation and run at the gateway's write pace (GITHUB_APP.md section 9).
 - **A finding that disappears before its task runs** (someone fixed it by hand): the task treats "already gone" as success.
 - **Org webhooks during a run**: runs are debounced; a run started by a webhook waits until the current run ends.
+- **An exempted team below an unknown team**: GitHub deletes child teams with their parent, so the unknown team and every team above it are kept. They are reported with no planned action. Their repository access is `EXEMPTED` too, because the exempted team gets its repository roles through them. Their other child teams and every unrelated unknown team are still deleted. Once the exemption ends, the next run deletes the unknown team with its children.
 
 ---
 
@@ -170,7 +171,7 @@ An org admin adds legacy exemptions for teams and people that must keep their ac
 
 **Exemptions**
 
-- **FR-013**: `LegacyExemption` names a team (GitHub team ID and slug) or a person (GitHub user ID and login), has an end date (end of that day, Europe/Berlin) at most `maxDuration` ahead, a reason and its creator. While active, findings about that team (the team itself, its members and its repository roles) or that person's direct and outside-collaborator access are `EXEMPTED`. It does not keep a person in the org (DD-34).
+- **FR-013**: `LegacyExemption` names a team (GitHub team ID and slug) or a person (GitHub user ID and login), has an end date (end of that day, Europe/Berlin) at most `maxDuration` ahead, a reason and its creator. While active, findings about that team (the team itself, its members and its repository roles) or that person's direct and outside-collaborator access are `EXEMPTED`. It does not keep a person in the org (DD-34). An exempted team also keeps the teams above it, which GitHub would otherwise delete it with.
 - **FR-014**: `ORG_MEMBER_WITHOUT_PROJECT` is reported only; removal and the cleanup modes come with ORG-8.
 - **FR-015**: `GitHubResource.reconcile` (default `true`) MUST, when `false`, make the run skip correcting that project's teams and record findings about them as `EXEMPTED` (GA-16). Only org admins switch it.
 
