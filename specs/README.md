@@ -103,14 +103,17 @@ Write these back into DESIGN.md, GITHUB_APP.md and the diagrams when the specs a
 
 ## After the MVP: enforcement (PRJ-6)
 
-The MVP only changes what Lanyard created: the two teams of each project and their roles on the project's repositories. It deletes no team and removes no other access. Unknown teams, direct collaborators, extra permissions of single users and the org base permission stay as they are until enforcement is switched on for an org. Enforcement is the reconciliation slice (slice 6), and no spec in this folder builds it. When it is built, it MUST do the following in every linked org:
+The MVP only changes what Lanyard created: the two teams of each project and their roles on the project's repositories. It deletes no team and removes no other access. Unknown teams, direct collaborators, extra permissions of single users and the org base permission stay as they are until enforcement is switched on for an org. Enforcement is the reconciliation slice (slice 6), built by [spec 010](010-enforcement/spec.md). It MUST do the following in every linked org:
 
-- **Unknown teams are deleted.** Every team in the org that Lanyard did not create (a project's developers or maintainers team, or its parent team) is deleted on GitHub. This includes teams with no repository access, and the deletion takes their members and repository roles with them.
-- **Unknown repository access is removed, on every repository of the org.** On a repository mapped to a project, the only access left is the Write role of the developers team and the Maintain role of the maintainers team. On a repository that no project maps, no access is left. Lanyard removes direct collaborators (including extra permissions of single users), outside collaborators, pending repository invitations, roles of other teams, and an org base permission above "none".
+- **Unknown teams are deleted.** Every team in the org that Lanyard did not create (a project's developers or maintainers team, or its parent team) is deleted on GitHub. This includes teams with no repository access, and the deletion takes their members and repository roles with them. A team with a project team below it is not deleted, because GitHub deletes child teams with their parent; its repository roles are removed instead.
+- **Unknown repository access is removed, on every repository of the org.** On a repository mapped to a project, the only access left is the Write role of the developers team and the Maintain role of the maintainers team. On a repository that no project maps, no access is left. Lanyard removes direct collaborators (including extra permissions of single users), outside collaborators, pending repository invitations and roles of other teams.
+- **Base permission.** The App cannot change the org base permission (GA-7). A base permission above "none" is reported and blocks enforcing mode until the org owner sets it to "none" on GitHub (OD-1001).
 - **Owners are never changed** (ORG-4). Org owners keep their access to every repository, because GitHub gives it to them by their org role.
-- **Dry run first.** Every org starts in dry-run mode. Lanyard lists every team it would delete and every access it would remove, and changes nothing. An org admin switches enforcement on for the org; only then are teams deleted and access removed.
+- **Dry run first.** Every org starts in dry-run mode. Lanyard lists every team it would delete and every access it would remove, and changes nothing. Existing teams need no takeover or exemption first (OD-1005, decided 2026-12-07). An org admin switches enforcement on for the org, which needs a dry run from the last 24 hours; only then are teams deleted and access removed. Org admins and platform admins can start a dry run from the web client at any time; only org admins start an enforcing run, and only in enforcing mode.
 - **Exemptions.** A legacy exemption (LEG-1), with its end date, keeps a team from deletion or a person's access. A resource whose check is switched off (PRJ-8), such as a bot or service account team, is neither deleted nor stripped. Other unknown access to the same repositories is still removed. When an exemption ends, the next run treats the team or access as unknown.
 - **Every deletion and removal is logged** in the audit log, and the dry-run list shows the same entries in advance.
+
+This is stricter than DESIGN.md section 9.4 and GITHUB_APP.md section 8, which checked mapped repositories only and removed unknown teams' repository access instead of deleting the teams. Spec 010 lists the changes to write back.
 
 ---
 
@@ -171,21 +174,7 @@ Draft of 2026-12-07. Items 1 to 4 of MVP.md, "Was in dieser Iteration bewusst fe
 | 009 | [Member overview](009-member-overview/spec.md) | Member lists per project, per org and for all orgs, with search and filters | OVW-1, OVW-2 | 007 for the org view |
 | 010 | [Enforcement](010-enforcement/spec.md) | Dry run, enforcing mode, legacy exemptions, per-resource check switch | PRJ-6, PRJ-8, LEG-1 | 007 |
 
-### Enforcement (PRJ-6)
-
-Applies to every linked org:
-
-- **Unknown teams are deleted.** That is every team Lanyard did not create or name as a project's parent team, including teams with no repo access. A team with a project team below it is not deleted, because GitHub deletes child teams with their parent; its repo roles are removed instead.
-- **Unknown repo access is removed on every repo.**
-- **Mapped repos keep only the developers team (Write) and the maintainers team (Maintain).**
-- **Unmapped repos keep no access at all.**
-- This covers direct collaborators, extra permissions of single users, outside collaborators, pending invitations and other teams' roles. An org base permission above "none" cannot be changed by the App (GA-7), so it blocks enforcing mode until the org owner sets it to "none" (OD-1001).
-- **Owners are never changed**, so they keep access to every repo. GitHub gives them that through their org role, and ORG-4 says Lanyard never changes owners.
-- **Dry run first.** Every org starts in dry-run mode, which lists everything that would be deleted or removed and changes nothing. Changes happen only after an org admin switches enforcement on, which needs a dry run from the last 24 hours.
-- **Exemptions.** LEG-1 (legacy teams and people, each with an end date) and PRJ-8 (check switched off for one project's resource, such as a team with a bot) keep that team or access. Everything else unknown is still removed. Once an exemption ends, the team or access counts as unknown.
-- **Every deletion and removal is logged in the audit log.**
-
-This is stricter than DESIGN.md section 9.4 and GITHUB_APP.md section 8, which checked mapped repos only and removed unknown teams' repo access instead of deleting the teams. Spec 010 lists the changes to write back. Existing teams and access are only listed in dry run, with what enforcing would do; they are deleted or removed only after an org admin switches the org to enforcing mode (OD-1005, decided 2026-12-07).
+The rules for spec 010 are in [After the MVP: enforcement (PRJ-6)](#after-the-mvp-enforcement-prj-6) above.
 
 ---
 
