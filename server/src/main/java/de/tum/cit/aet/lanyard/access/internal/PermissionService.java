@@ -3,15 +3,20 @@ package de.tum.cit.aet.lanyard.access.internal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Clock;
+import java.time.Instant;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import de.tum.cit.aet.lanyard.access.AccessWorkflow.MembershipStatus;
 import de.tum.cit.aet.lanyard.access.PermissionCheck;
 import de.tum.cit.aet.lanyard.identity.Authentication.Caller;
 import de.tum.cit.aet.lanyard.identity.UserDirectory;
 import de.tum.cit.aet.lanyard.organization.OrganizationCatalog;
+import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.Role;
 import de.tum.cit.aet.lanyard.platform.DomainProblem;
 
 @Service
@@ -111,6 +116,36 @@ class PermissionService implements PermissionCheck {
         if (!canManageOrganization(caller) && !isOrgAdmin(caller, organization)) {
             throw DomainProblem.forbidden();
         }
+    }
+
+    @Override
+    public void requireRevocation(Caller caller, UUID project) {
+        if (!canManageOrganization(caller) && !maintains(caller, project)) {
+            throw DomainProblem.forbidden();
+        }
+    }
+
+    @Override
+    public AuditScope auditScope(Caller caller) {
+        if (caller == null) {
+            throw DomainProblem.forbidden();
+        }
+        if (canManageOrganization(caller)) {
+            return new AuditScope(true, Set.of(), Set.of());
+        }
+        Instant now = clock.instant();
+        Set<UUID> projects = memberships.forUser(caller.userId()).stream()
+                .filter(member -> member.role() == Role.MAINTAINER && member.status() == MembershipStatus.ACTIVE
+                        && member.endsAt().isAfter(now))
+                .map(MembershipStore.Member::project).collect(Collectors.toSet());
+        var github = users.get(caller.userId()).github();
+        Set<UUID> orgs = github == null ? Set.of()
+                : catalog.ownedOrgs(Long.parseLong(github.id())).stream().map(OrganizationCatalog.OrganizationRef::id)
+                        .collect(Collectors.toSet());
+        if (projects.isEmpty() && orgs.isEmpty()) {
+            throw DomainProblem.forbidden();
+        }
+        return new AuditScope(false, orgs, projects);
     }
 
     /** An active maintainer of the project, or an org admin of its org (spec 007 FR-005). */

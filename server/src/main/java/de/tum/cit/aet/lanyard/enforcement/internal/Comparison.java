@@ -15,6 +15,7 @@ import java.util.stream.Collectors;
 
 import de.tum.cit.aet.lanyard.access.AccessWorkflow.ExpectedMember;
 import de.tum.cit.aet.lanyard.access.AccessWorkflow.MembershipStatus;
+import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.CleanupMode;
 import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.Exemption;
 import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.ExemptionSubject;
 import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.Expectation;
@@ -77,6 +78,10 @@ final class Comparison {
 
     private final PendingWork pending;
 
+    private final CleanupMode cleanup;
+
+    private final Set<Long> former;
+
     private final Map<Long, Exemption> exemptTeams = new HashMap<>();
 
     private final Map<Long, Exemption> exemptUsers = new HashMap<>();
@@ -90,7 +95,9 @@ final class Comparison {
     private final List<Item> items = new ArrayList<>();
 
     private Comparison(Expectation expectation, OrgSnapshot snapshot, List<ExpectedMember> expected,
-            List<Exemption> exemptions, PendingWork pending) {
+            List<Exemption> exemptions, PendingWork pending, CleanupMode cleanup, Set<Long> former) {
+        this.cleanup = cleanup;
+        this.former = former;
         this.expectation = expectation;
         this.snapshot = snapshot;
         this.expected = expected;
@@ -109,7 +116,16 @@ final class Comparison {
 
     static Result compare(Expectation expectation, OrgSnapshot snapshot, List<ExpectedMember> expected,
             List<Exemption> exemptions, PendingWork pending) {
-        return new Comparison(expectation, snapshot, expected, exemptions, pending).run();
+        return compare(expectation, snapshot, expected, exemptions, pending, CleanupMode.MANUAL, Set.of());
+    }
+
+    /**
+     * With {@code AUTOMATIC} cleanup, org members without a membership whom Lanyard managed before ({@code former}) are
+     * removed from the org (spec 011 FR-004); everyone else without a membership is reported.
+     */
+    static Result compare(Expectation expectation, OrgSnapshot snapshot, List<ExpectedMember> expected,
+            List<Exemption> exemptions, PendingWork pending, CleanupMode cleanup, Set<Long> former) {
+        return new Comparison(expectation, snapshot, expected, exemptions, pending, cleanup, former).run();
     }
 
     private Result run() {
@@ -357,9 +373,12 @@ final class Comparison {
         Set<Long> withProject = expected.stream().map(ExpectedMember::githubUserId).collect(Collectors.toSet());
         for (User member : snapshot.members()) {
             if (!owners.contains(member.id()) && !withProject.contains(member.id())) {
-                items.add(
-                        new Item(FindingKind.ORG_MEMBER_WITHOUT_PROJECT, SubjectType.USER, member.id(), member.login(),
-                                null, "member", null, Disposition.REPORT, null, null, null, member, null, null));
+                boolean remove = cleanup == CleanupMode.AUTOMATIC && former.contains(member.id())
+                        && !pending.users().contains(member.id());
+                items.add(new Item(FindingKind.ORG_MEMBER_WITHOUT_PROJECT, SubjectType.USER, member.id(),
+                        member.login(), null, former.contains(member.id()) ? "managed by Lanyard before" : "member",
+                        remove ? Type.REMOVE_FROM_ORG : null, remove ? Disposition.ACT : Disposition.REPORT, null, null,
+                        null, member, null, null));
             }
         }
     }

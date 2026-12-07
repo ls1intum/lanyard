@@ -41,6 +41,27 @@ class MembershipStore {
         return memberships.findMemberById(id);
     }
 
+    List<Member> endedInOrg(UUID org) {
+        return memberships.findByOrgAndStatus(org, MembershipStatus.ENDED);
+    }
+
+    List<Member> openForUser(UUID user) {
+        return memberships.findByUserAndStatusNot(user, MembershipStatus.ENDED);
+    }
+
+    /** Active memberships ending after {@code from} and at most at {@code to}. */
+    List<Member> activeEndingBetween(Instant from, Instant to) {
+        return memberships.findByStatusAndEndsAtGreaterThanAndEndsAtLessThanEqual(MembershipStatus.ACTIVE, from, to);
+    }
+
+    List<Member> provisioning() {
+        return memberships.findByStatus(MembershipStatus.PROVISIONING);
+    }
+
+    boolean anyForUser(UUID user) {
+        return memberships.existsByUser(user);
+    }
+
     List<Member> openInOrg(UUID org) {
         return memberships.findByOrgAndStatusNot(org, MembershipStatus.ENDED);
     }

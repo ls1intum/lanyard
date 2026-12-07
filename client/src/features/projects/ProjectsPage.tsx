@@ -5,7 +5,7 @@ import { useGetMe } from '../../api/generated/api/me-hooks';
 import { useListOwnMemberships } from '../../api/generated/api/memberships-hooks';
 import { useListProjects } from '../../api/generated/api/projects-hooks';
 import { useListOwnRequests } from '../../api/generated/api/requests-hooks';
-import { Blank, ErrorMessage, Loading, Page, signInPath } from '../common';
+import { Blank, ErrorMessage, Loading, Page, needsSetup, signInPath } from '../common';
 
 export default function ProjectsPage() {
   const [search, setSearch] = useState('');
@@ -96,11 +96,8 @@ export default function ProjectsPage() {
                       </Link>
                     ) : project.openForRequests.open ? (
                       me.data ? (
-                        <Link
-                          {...buttonAttributes()}
-                          to={me.data.openSteps.length ? '/setup' : path}
-                        >
-                          {me.data.openSteps.length ? 'Set up account' : 'Request access'}
+                        <Link {...buttonAttributes()} to={needsSetup(me.data) ? '/setup' : path}>
+                          {needsSetup(me.data) ? 'Set up account' : 'Request access'}
                         </Link>
                       ) : (
                         <a {...buttonAttributes()} href={signInPath(path)}>

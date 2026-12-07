@@ -33,10 +33,10 @@ Lanyard checks pending invitations every 15 minutes, and right away when GitHub 
 
 ## Ending access
 
-When a membership ends, because it expired, was revoked, or the person's maintainer appointment ended, Lanyard:
+When a membership ends, because it expired, was revoked, the person was offboarded, or the person's maintainer appointment ended, Lanyard:
 
 1. Removes the person from the project's team, or cancels their invitation if it is still pending.
-2. Removes the person from the organization if they have no other pending or active membership in it. This also removes them from every other team and repository of the organization.
+2. Removes the person from the organization if they have no other pending or active membership in it and the organization cleans up automatically, see [Organization cleanup](./org-admins.md#organization-cleanup). This also removes them from every other team and repository of the organization. Offboarding always removes them.
 
 Lanyard never removes an organization owner. If an owner's last membership ends, Lanyard skips the removal and emails the platform admins, because owners keep full access to the organization anyway.
 

@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -83,6 +84,9 @@ public final class GitHubAndKeycloakStub {
 
     volatile String repositorySelection = "all";
 
+    /** Extra repositories the installation can reach, for the load check of spec 010 SC-004. */
+    volatile int loadRepositories;
+
     volatile boolean revoked;
 
     volatile boolean outage;
@@ -138,6 +142,7 @@ public final class GitHubAndKeycloakStub {
         revoked = false;
         outage = false;
         repositorySelection = "all";
+        loadRepositories = 0;
         githubUser = 8;
     }
 
@@ -258,8 +263,14 @@ public final class GitHubAndKeycloakStub {
                     exchange.getResponseHeaders().set("Link",
                             "<" + url() + "/installation/repositories?page=2>; rel=\"next\"");
                 }
-                reply(exchange, 200, Map.of("repositories",
-                        List.of(Map.of("id", next ? 42 : 41, "full_name", next ? "sandbox/second" : "sandbox/first"))));
+                var repositories = new ArrayList<Map<String, Object>>();
+                repositories.add(Map.of("id", next ? 42 : 41, "full_name", next ? "sandbox/second" : "sandbox/first"));
+                if (next) {
+                    for (int i = 0; i < loadRepositories; i++) {
+                        repositories.add(Map.of("id", 10_000 + i, "full_name", "sandbox/load-" + i));
+                    }
+                }
+                reply(exchange, 200, Map.of("repositories", repositories));
                 return;
             }
             if (path.matches("/user/[0-9]+")) {

@@ -146,11 +146,11 @@
           },
           {
             "id": "04d-enumerations-GrantStatus-a3",
-            "name": "WITHDRAWN (phase 2)"
+            "name": "WITHDRAWN"
           },
           {
             "id": "04d-enumerations-GrantStatus-a4",
-            "name": "CANCELLED (phase 2)"
+            "name": "CANCELLED"
           }
         ],
         "methods": [],

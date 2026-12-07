@@ -11,6 +11,7 @@ export interface OwnRequest {
   readonly currentEndsAt?: string;
   readonly decidedAt?: string;
   readonly id: string;
+  readonly justification?: string;
   readonly kind: OwnRequestKindEnum;
   readonly membershipId?: string;
   readonly period: string;
@@ -34,6 +35,8 @@ export const OwnRequestStatusEnum = {
   Pending: 'PENDING',
   Approved: 'APPROVED',
   Rejected: 'REJECTED',
+  Withdrawn: 'WITHDRAWN',
+  Cancelled: 'CANCELLED',
 } as const;
 
 export type OwnRequestStatusEnum = (typeof OwnRequestStatusEnum)[keyof typeof OwnRequestStatusEnum];

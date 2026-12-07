@@ -66,6 +66,7 @@ function ManageMenu({ me }: { me: Me }) {
         <RouteMenuItem to="/manage/platform/orgs">Organizations</RouteMenuItem>
       )}
       {me.roles.platformAdmin && <RouteMenuItem to="/manage/members">All members</RouteMenuItem>}
+      {me.roles.platformAdmin && <RouteMenuItem to="/manage/people">People</RouteMenuItem>}
       {me.roles.orgAdminOf.length > 0 && (
         <RouteMenuItem to="/manage/orgs">Your organizations</RouteMenuItem>
       )}
@@ -75,6 +76,7 @@ function ManageMenu({ me }: { me: Me }) {
           {counts[index]?.data ? ` (${String(counts[index].data.total)})` : ''}
         </RouteMenuItem>
       ))}
+      <RouteMenuItem to="/manage/audit">Audit log</RouteMenuItem>
     </DropdownMenu>
   );
 }
@@ -152,6 +154,7 @@ export function AppShell() {
                 }
               >
                 <RouteMenuItem to="/setup">Account setup</RouteMenuItem>
+                <RouteMenuItem to="/settings/email">Email settings</RouteMenuItem>
                 <MenuItem
                   onClick={() => {
                     signOut.mutate();

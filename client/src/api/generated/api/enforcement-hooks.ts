@@ -15,6 +15,9 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query';
 import type { SkipToken } from '@tanstack/react-query';
+import type { CleanupList } from '../models/cleanup-list';
+import type { CleanupModeChange } from '../models/cleanup-mode-change';
+import type { CleanupRemovals } from '../models/cleanup-removals';
 import type { EnforcementState } from '../models/enforcement-state';
 import type { Exemption } from '../models/exemption';
 import type { Finding } from '../models/finding';
@@ -23,26 +26,33 @@ import type { ReconcileState } from '../models/reconcile-state';
 import type { Run } from '../models/run';
 import {
   addLegacyExemption,
+  changeCleanupMode,
   changeEnforcement,
   changeLegacyExemption,
   endLegacyExemption,
+  getCleanupList,
   getEnforcement,
   getReconciliationRun,
   listFindings,
   listLegacyExemptions,
   listReconciliationRuns,
+  removeFromOrganization,
   setResourceReconcile,
   startReconciliationRun,
 } from './enforcement-api';
 import type {
   AddLegacyExemptionParams,
   AddLegacyExemptionError,
+  ChangeCleanupModeParams,
+  ChangeCleanupModeError,
   ChangeEnforcementParams,
   ChangeEnforcementError,
   ChangeLegacyExemptionParams,
   ChangeLegacyExemptionError,
   EndLegacyExemptionParams,
   EndLegacyExemptionError,
+  GetCleanupListParams,
+  GetCleanupListError,
   GetEnforcementParams,
   GetEnforcementError,
   GetReconciliationRunParams,
@@ -53,6 +63,8 @@ import type {
   ListLegacyExemptionsError,
   ListReconciliationRunsParams,
   ListReconciliationRunsError,
+  RemoveFromOrganizationParams,
+  RemoveFromOrganizationError,
   SetResourceReconcileParams,
   SetResourceReconcileError,
   StartReconciliationRunParams,
@@ -75,6 +87,18 @@ export function useAddLegacyExemption(
 ) {
   return useMutation<Exemption, AddLegacyExemptionError, AddLegacyExemptionParams>({
     mutationFn: (params) => addLegacyExemption(params),
+    ...options,
+  });
+}
+
+/**
+ * Runs {@link changeCleanupMode} as a mutation: call `mutate(params)` to send the request.
+ */
+export function useChangeCleanupMode(
+  options?: MutationHookOptions<CleanupModeChange, ChangeCleanupModeParams, ChangeCleanupModeError>,
+) {
+  return useMutation<CleanupModeChange, ChangeCleanupModeError, ChangeCleanupModeParams>({
+    mutationFn: (params) => changeCleanupMode(params),
     ...options,
   });
 }
@@ -111,6 +135,54 @@ export function useEndLegacyExemption(
 ) {
   return useMutation<undefined, EndLegacyExemptionError, EndLegacyExemptionParams>({
     mutationFn: (params) => endLegacyExemption(params),
+    ...options,
+  });
+}
+
+/**
+ * The query key of {@link getCleanupList} for these arguments.
+ */
+export function getCleanupListQueryKey(params: GetCleanupListParams) {
+  return [...enforcementQueryKey, 'getCleanupList', params] as const;
+}
+
+/**
+ * The query options of {@link getCleanupList}, for `queryClient.query` and the other functions of the query client.
+ */
+export function getCleanupListQueryOptions(params: GetCleanupListParams) {
+  return queryOptions<CleanupList, GetCleanupListError>({
+    queryKey: getCleanupListQueryKey(params),
+    queryFn: ({ signal }) => getCleanupList(params, { signal }),
+  });
+}
+
+/**
+ * Runs {@link getCleanupList} as a query. Pass `skipToken` as the arguments to wait for them without fetching. `select` may return a part of the data, so that the component renders again only when that part changes.
+ */
+export function useGetCleanupList<TSelected = CleanupList>(
+  params: GetCleanupListParams | SkipToken,
+  options?: QueryHookOptions<CleanupList, GetCleanupListError, TSelected>,
+) {
+  return useQuery<CleanupList, GetCleanupListError, TSelected>({
+    queryKey:
+      params === skipToken
+        ? [...enforcementQueryKey, 'getCleanupList']
+        : getCleanupListQueryKey(params),
+    queryFn: params === skipToken ? skipToken : ({ signal }) => getCleanupList(params, { signal }),
+    ...options,
+  });
+}
+
+/**
+ * Runs {@link getCleanupList} as a query that suspends the component until the data is there, for `<Suspense>` and error boundaries.
+ */
+export function useSuspenseGetCleanupList<TSelected = CleanupList>(
+  params: GetCleanupListParams,
+  options?: SuspenseQueryHookOptions<CleanupList, GetCleanupListError, TSelected>,
+) {
+  return useSuspenseQuery<CleanupList, GetCleanupListError, TSelected>({
+    queryKey: getCleanupListQueryKey(params),
+    queryFn: ({ signal }) => getCleanupList(params, { signal }),
     ...options,
   });
 }
@@ -354,6 +426,22 @@ export function useSuspenseListReconciliationRuns<TSelected = readonly Run[]>(
   return useSuspenseQuery<readonly Run[], ListReconciliationRunsError, TSelected>({
     queryKey: listReconciliationRunsQueryKey(params),
     queryFn: ({ signal }) => listReconciliationRuns(params, { signal }),
+    ...options,
+  });
+}
+
+/**
+ * Runs {@link removeFromOrganization} as a mutation: call `mutate(params)` to send the request.
+ */
+export function useRemoveFromOrganization(
+  options?: MutationHookOptions<
+    CleanupRemovals,
+    RemoveFromOrganizationParams,
+    RemoveFromOrganizationError
+  >,
+) {
+  return useMutation<CleanupRemovals, RemoveFromOrganizationError, RemoveFromOrganizationParams>({
+    mutationFn: (params) => removeFromOrganization(params),
     ...options,
   });
 }

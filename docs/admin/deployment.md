@@ -26,7 +26,7 @@ Create `deploy/.env` with these values:
 | `LANYARD_GITHUB_APP_SLUG` | App slug shown in the GitHub App URL |
 | `LANYARD_ACCESS_CONDUCT_SOURCE_URL` | Public HTTPS conduct page |
 | `LANYARD_MAIL_RELAY_HOST` | SMTP relay hostname |
-| `LANYARD_MAIL_FROM` | Sender address for failure alerts |
+| `LANYARD_MAIL_FROM` | Sender address of all Lanyard mails |
 | `LANYARD_MAIL_USERNAME` | Relay username if required |
 
 Place credentials in `deploy/secrets/`. Create `db-password` for the `lanyard` database user, which owns the schema; the application server applies the Liquibase changelog with it at start. Also create `cookie-signing-key`, `keycloak-client-secret`, `github-app-private-key`, `github-app-client-secret`, `github-webhook-secret`, `mail-password`, `tls-cert`, and `tls-key`. Use a cookie-signing key of at least 32 random bytes.

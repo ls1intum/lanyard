@@ -45,7 +45,7 @@ class ExpiryIntegrationTest extends ServerIntegration {
         access.appoint(second, future.tumId(), LocalDate.parse("2026-11-30"), admin.caller());
         processWork();
         conduct();
-        UUID request = access.request(first, HASH, Period.ofMonths(12), null, member.caller()).id();
+        UUID request = access.request(first, HASH, Period.ofMonths(12), null, null, member.caller()).id();
         access.approve(request, true, null, maintainer.caller());
         processWork();
         var memberships = access.ownMemberships(member.caller());

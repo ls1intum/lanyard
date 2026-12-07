@@ -7,6 +7,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
+import de.tum.cit.aet.lanyard.access.AccessActions;
 import de.tum.cit.aet.lanyard.platform.JobRunner;
 import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands;
 import de.tum.cit.aet.lanyard.provisioning.ProvisioningEvents;
@@ -25,8 +26,14 @@ class AccessJobs {
 
     private final ConductService conduct;
 
+    private final Notifications notifications;
+
+    private final AccessActions actions;
+
     AccessJobs(JobRunner jobs, ExpiryJob expiry, MembershipLifecycle lifecycle, ProvisioningCommands provisioning,
-            ConductService conduct) {
+            ConductService conduct, Notifications notifications, AccessActions actions) {
+        this.notifications = notifications;
+        this.actions = actions;
         this.jobs = jobs;
         this.expiry = expiry;
         this.lifecycle = lifecycle;
@@ -48,6 +55,21 @@ class AccessJobs {
     @Scheduled(fixedDelayString = "${lanyard.jobs.conduct.interval:PT1H}", initialDelayString = "${lanyard.jobs.conduct.interval:PT1H}")
     void refreshConduct() {
         jobs.run("conduct-refresh", conduct::refresh);
+    }
+
+    @Scheduled(cron = "${lanyard.jobs.reminders.cron:0 0 7 * * *}", zone = "Europe/Berlin")
+    void remind() {
+        jobs.run("reminders", notifications::remind);
+    }
+
+    @Scheduled(cron = "${lanyard.jobs.digest.cron:0 0 8 * * MON}", zone = "Europe/Berlin")
+    void digest() {
+        jobs.run("expiring-members-digest", notifications::digest);
+    }
+
+    @Scheduled(cron = "${lanyard.jobs.grant-lapse.cron:0 15 * * * *}", zone = "Europe/Berlin")
+    void lapseGrants() {
+        jobs.run("direct-grant-lapse", actions::lapseGrants);
     }
 
     @TransactionalEventListener

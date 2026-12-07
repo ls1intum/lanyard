@@ -8,6 +8,10 @@
  */
 
 import type { ApiProblem } from '../models/api-problem';
+import type { CleanupList } from '../models/cleanup-list';
+import type { CleanupModeChange } from '../models/cleanup-mode-change';
+import type { CleanupModeSwitch } from '../models/cleanup-mode-switch';
+import type { CleanupRemovals } from '../models/cleanup-removals';
 import type { EnforcementState } from '../models/enforcement-state';
 import type { Exemption } from '../models/exemption';
 import type { ExemptionChange } from '../models/exemption-change';
@@ -44,6 +48,35 @@ export function addLegacyExemption(
     {
       method: 'POST',
       path: `/api/organizations/${encodeURIComponent(params.id)}/legacy-exemptions`,
+      body: params.body,
+      responseType: 'json',
+    },
+    options,
+  );
+}
+
+/** The arguments of {@link changeCleanupMode}. */
+export interface ChangeCleanupModeParams {
+  readonly id: string;
+  readonly body: CleanupModeSwitch;
+}
+
+/** What {@link changeCleanupMode} throws for a response with an error status. */
+export type ChangeCleanupModeError = ApiError<ApiProblem>;
+
+/** Tells whether something that {@link changeCleanupMode} threw is a {@link ChangeCleanupModeError}; it looks at the class only, and trusts the API description for the body. */
+export function isChangeCleanupModeError(error: unknown): error is ChangeCleanupModeError {
+  return error instanceof ApiError;
+}
+
+export function changeCleanupMode(
+  params: ChangeCleanupModeParams,
+  options?: RequestOptions,
+): Promise<CleanupModeChange> {
+  return request<CleanupModeChange>(
+    {
+      method: 'PUT',
+      path: `/api/organizations/${encodeURIComponent(params.id)}/cleanup-mode`,
       body: params.body,
       responseType: 'json',
     },
@@ -131,6 +164,33 @@ export function endLegacyExemption(
       method: 'DELETE',
       path: `/api/legacy-exemptions/${encodeURIComponent(params.id)}`,
       responseType: 'void',
+    },
+    options,
+  );
+}
+
+/** The arguments of {@link getCleanupList}. */
+export interface GetCleanupListParams {
+  readonly id: string;
+}
+
+/** What {@link getCleanupList} throws for a response with an error status. */
+export type GetCleanupListError = ApiError<ApiProblem>;
+
+/** Tells whether something that {@link getCleanupList} threw is a {@link GetCleanupListError}; it looks at the class only, and trusts the API description for the body. */
+export function isGetCleanupListError(error: unknown): error is GetCleanupListError {
+  return error instanceof ApiError;
+}
+
+export function getCleanupList(
+  params: GetCleanupListParams,
+  options?: RequestOptions,
+): Promise<CleanupList> {
+  return request<CleanupList>(
+    {
+      method: 'GET',
+      path: `/api/organizations/${encodeURIComponent(params.id)}/cleanup-list`,
+      responseType: 'json',
     },
     options,
   );
@@ -283,6 +343,37 @@ export function listReconciliationRuns(
     {
       method: 'GET',
       path: `/api/organizations/${encodeURIComponent(params.id)}/reconciliation-runs`,
+      responseType: 'json',
+    },
+    options,
+  );
+}
+
+/** The arguments of {@link removeFromOrganization}. */
+export interface RemoveFromOrganizationParams {
+  readonly id: string;
+  readonly body: CleanupRemovals;
+}
+
+/** What {@link removeFromOrganization} throws for a response with an error status. */
+export type RemoveFromOrganizationError = ApiError<ApiProblem>;
+
+/** Tells whether something that {@link removeFromOrganization} threw is a {@link RemoveFromOrganizationError}; it looks at the class only, and trusts the API description for the body. */
+export function isRemoveFromOrganizationError(
+  error: unknown,
+): error is RemoveFromOrganizationError {
+  return error instanceof ApiError;
+}
+
+export function removeFromOrganization(
+  params: RemoveFromOrganizationParams,
+  options?: RequestOptions,
+): Promise<CleanupRemovals> {
+  return request<CleanupRemovals>(
+    {
+      method: 'POST',
+      path: `/api/organizations/${encodeURIComponent(params.id)}/cleanup-list/removals`,
+      body: params.body,
       responseType: 'json',
     },
     options,

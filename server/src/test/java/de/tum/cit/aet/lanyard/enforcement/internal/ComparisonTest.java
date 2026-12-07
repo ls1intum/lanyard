@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import de.tum.cit.aet.lanyard.access.AccessWorkflow.ExpectedMember;
 import de.tum.cit.aet.lanyard.access.AccessWorkflow.MembershipStatus;
 import de.tum.cit.aet.lanyard.enforcement.Enforcement.FindingKind;
+import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.CleanupMode;
 import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.EnforcementMode;
 import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.Exemption;
 import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.ExemptionSubject;
@@ -84,6 +85,37 @@ class ComparisonTest {
                 List.of(), List.of(), List.of(), List.of(), List.of());
         assertThat(Comparison.compare(expectation, snapshot, expected, List.of(), new PendingWork(Set.of(), Set.of()))
                 .failure()).contains("alpha-developers");
+    }
+
+    /** Spec 011 (ORG-8): automatic cleanup removes only people Lanyard managed before; manual mode only reports. */
+    @Test
+    void automaticCleanupPlansOrgExitsOnlyForFormerMembers() {
+        var former = new User(3, "former");
+        var stranger = new User(4, "stranger");
+        var snapshot = new OrgSnapshot(List.of(team(10, "alpha-developers", null, STUDENT)), List.of(), List.of(OWNER),
+                List.of(OWNER, STUDENT, former, stranger), List.of(), List.of());
+        var pending = new PendingWork(Set.of(), Set.of());
+        var automatic = Comparison
+                .compare(expectation, snapshot, expected, List.of(), pending, CleanupMode.AUTOMATIC, Set.of(3L, 2L))
+                .items();
+        assertThat(automatic).filteredOn(item -> item.kind() == FindingKind.ORG_MEMBER_WITHOUT_PROJECT)
+                .extracting(item -> item.subjectName()).containsExactlyInAnyOrder("former", "stranger");
+        assertThat(automatic).filteredOn(item -> "former".equals(item.subjectName())).singleElement()
+                .satisfies(item -> {
+                    assertThat(item.planned()).isEqualTo(Type.REMOVE_FROM_ORG);
+                    assertThat(item.disposition()).isEqualTo(Comparison.Disposition.ACT);
+                });
+        assertThat(automatic).filteredOn(item -> "stranger".equals(item.subjectName())).singleElement()
+                .satisfies(item -> assertThat(item.planned()).isNull());
+        var manual = Comparison
+                .compare(expectation, snapshot, expected, List.of(), pending, CleanupMode.MANUAL, Set.of(3L)).items();
+        assertThat(manual).filteredOn(item -> item.kind() == FindingKind.ORG_MEMBER_WITHOUT_PROJECT)
+                .allSatisfy(item -> assertThat(item.planned()).isNull());
+        // Someone with work in flight is reported, but nothing is planned.
+        var busy = Comparison.compare(expectation, snapshot, expected, List.of(), new PendingWork(Set.of(3L), Set.of()),
+                CleanupMode.AUTOMATIC, Set.of(3L)).items();
+        assertThat(busy).filteredOn(item -> "former".equals(item.subjectName()))
+                .allSatisfy(item -> assertThat(item.planned()).isNull());
     }
 
     private static SnapshotTeam team(long id, String slug, Long parent, User... members) {

@@ -50,6 +50,22 @@ const errors: Record<string, string> = {
   request_open: 'You already have a request in review.',
   run_in_progress: 'A check of this organization is already running.',
   team_exists: 'A GitHub team already uses that name.',
+  comment_too_long: 'Shorten the comment to at most 500 characters.',
+  duration_or_end_date: 'Choose a preset or an end date.',
+  error_mails_required: 'Error mails cannot be switched off.',
+  grant_lapsed: 'This grant lapsed. Ask a maintainer to grant access again.',
+  invalid_format: 'Choose CSV or JSON for the export.',
+  invalid_page: 'Check the page and page size and try again.',
+  justification_too_long: 'Shorten the justification to at most 1,000 characters.',
+  membership_ended: 'This membership has already ended.',
+  not_a_candidate:
+    'This person cannot be granted access directly. They need an earlier membership, a linked GitHub account and nothing open in this project.',
+  not_developer:
+    'Only developer access can be revoked or extended here. Maintainers are managed on the Maintainers page.',
+  not_on_cleanup_list: 'This person is no longer on the cleanup list. Run a dry run to refresh it.',
+  not_waiting: 'This grant is no longer waiting for acceptance.',
+  own_offboarding: 'Ask another platform admin to offboard you.',
+  reason_required: 'Enter a reason between 1 and 500 characters.',
 };
 
 export function ErrorMessage({ error }: { error: unknown }) {
@@ -101,6 +117,18 @@ export function Blank({ title, description }: { title: string; description?: str
   return <EmptyState className="blank" headingLevel={3} title={title} description={description} />;
 }
 
+/**
+ * The horizontal scroll area of a wide table. It is a focusable, named region, so keyboard users can scroll it on
+ * narrow screens (WCAG 2.1.1).
+ */
+export function TableScroll({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="table-scroll" role="region" aria-label={label} tabIndex={0}>
+      {children}
+    </div>
+  );
+}
+
 /** A quiet link back to the parent page, shown above the page heading's content. */
 export function BackLink({ to, children }: { to: string; children: ReactNode }) {
   return (
@@ -138,6 +166,11 @@ function RedirectToSignIn({ path }: { path: string }) {
       </a>
     </Page>
   );
+}
+
+/** Whether the account still needs setup; a waiting direct grant is not a setup step for this purpose. */
+export function needsSetup(me: Me) {
+  return me.openSteps.some((step) => step !== 'ACCEPT_GRANT');
 }
 
 export function RequireAccount({

@@ -26,6 +26,17 @@ interface MembershipRepository extends JpaRepository<Membership, UUID>, JpaSpeci
 
     List<Member> findByOrgAndStatusNot(UUID org, MembershipStatus status);
 
+    List<Member> findByOrgAndStatus(UUID org, MembershipStatus status);
+
+    List<Member> findByUserAndStatusNot(UUID user, MembershipStatus status);
+
+    List<Member> findByStatusAndEndsAtGreaterThanAndEndsAtLessThanEqual(MembershipStatus status, Instant from,
+            Instant to);
+
+    List<Member> findByStatus(MembershipStatus status);
+
+    boolean existsByUser(UUID user);
+
     Optional<Member> findByProjectAndUserAndRoleAndStatusNot(UUID project, UUID user, Role role,
             MembershipStatus status);
 

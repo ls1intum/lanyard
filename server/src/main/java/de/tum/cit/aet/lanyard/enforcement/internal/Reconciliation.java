@@ -28,6 +28,7 @@ import tools.jackson.databind.json.JsonMapper;
 import de.tum.cit.aet.lanyard.access.AccessWorkflow;
 import de.tum.cit.aet.lanyard.enforcement.Enforcement;
 import de.tum.cit.aet.lanyard.organization.OrganizationCatalog;
+import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.CleanupMode;
 import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.EnforcementMode;
 import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.OrganizationState;
 import de.tum.cit.aet.lanyard.platform.AuditLog;
@@ -55,7 +56,7 @@ class Reconciliation implements Enforcement, DisposableBean {
             "COLLABORATOR_REMOVED", Type.REMOVE_OUTSIDE_COLLABORATOR, "COLLABORATOR_REMOVED",
             Type.CANCEL_REPO_INVITATION, "INVITATION_CANCELLED", Type.CANCEL_ORG_INVITATION, "INVITATION_CANCELLED",
             Type.REMOVE_TEAM_REPO, "TEAM_ACCESS_REMOVED", Type.SET_TEAM_REPO_ROLE, "TEAM_CORRECTED", Type.ADD_MEMBER,
-            "TEAM_CORRECTED", Type.REMOVE_MEMBER, "TEAM_CORRECTED");
+            "TEAM_CORRECTED", Type.REMOVE_MEMBER, "TEAM_CORRECTED", Type.REMOVE_FROM_ORG, "ORG_MEMBER_REMOVED");
 
     private final ReconciliationRunRepository runs;
 
@@ -164,7 +165,8 @@ class Reconciliation implements Enforcement, DisposableBean {
             var exemptions = catalog.exemptions(org);
             var pending = provisioning.pendingWork(expectation.org().id());
             var snapshot = provisioning.snapshot(expectation.org());
-            var result = Comparison.compare(expectation, snapshot, expected, exemptions, pending);
+            var result = Comparison.compare(expectation, snapshot, expected, exemptions, pending,
+                    catalog.cleanupMode(org), access.formerMembers(org));
             if (result.failure() != null) {
                 fail(id, org, result.failure());
                 return;
@@ -290,7 +292,8 @@ class Reconciliation implements Enforcement, DisposableBean {
         }
         var planned = items.stream().filter(finding -> finding.action() == FindingAction.REPORTED).toList();
         int teams = count(planned, Set.of("DELETE_TEAM"));
-        int people = count(planned, Set.of("REMOVE_COLLABORATOR", "REMOVE_OUTSIDE_COLLABORATOR", "REMOVE_MEMBER"));
+        int people = count(planned,
+                Set.of("REMOVE_COLLABORATOR", "REMOVE_OUTSIDE_COLLABORATOR", "REMOVE_MEMBER", "REMOVE_FROM_ORG"));
         int invitations = count(planned, Set.of("CANCEL_REPO_INVITATION", "CANCEL_ORG_INVITATION"));
         int accessRemoved = count(planned, Set.of("REMOVE_TEAM_REPO"));
         if (!preview) {
@@ -298,6 +301,54 @@ class Reconciliation implements Enforcement, DisposableBean {
         }
         return new ModeChange(mode, !preview, latest.id(), latest.startedAt(), teams, people, invitations,
                 accessRemoved, null);
+    }
+
+    @Override
+    public CleanupList cleanupList(UUID organization) {
+        catalog.organization(organization, false);
+        var mode = catalog.cleanupMode(organization);
+        var latest = runs.findFirstByOrganizationIdAndStatusOrderByStartedAtDesc(organization, RunStatus.COMPLETED);
+        if (latest.isEmpty()) {
+            return new CleanupList(mode, null, null, List.of());
+        }
+        var former = access.formerMembers(organization);
+        var people = findings.findByRunId(latest.get().id()).stream().map(ReconciliationFinding::view)
+                .filter(finding -> finding.kind() == FindingKind.ORG_MEMBER_WITHOUT_PROJECT)
+                .map(finding -> new CleanupEntry(finding.subjectGithubId(), finding.subjectName(),
+                        former.contains(finding.subjectGithubId()), finding.action()))
+                .toList();
+        return new CleanupList(mode, latest.get().id(), latest.get().startedAt(), people);
+    }
+
+    @Override
+    public int removeFromOrg(UUID organization, List<Long> githubIds, UUID actor) {
+        var list = cleanupList(organization).people().stream()
+                .collect(Collectors.toMap(CleanupEntry::githubId, CleanupEntry::login, (left, right) -> left));
+        if (githubIds.isEmpty() || !list.keySet().containsAll(githubIds)) {
+            throw DomainProblem.invalid("not_on_cleanup_list");
+        }
+        var githubOrg = catalog.githubOrg(organization);
+        transactions.executeWithoutResult(status -> {
+            for (Long id : githubIds) {
+                var user = new ProvisioningCommands.User(id, list.get(id));
+                provisioning.queue(TaskRequests.removeOrg(null, githubOrg, user));
+                audit.append(new AuditLog.Event(actor, null, "ORG_MEMBER_REMOVED", organization, null,
+                        "USER:" + id + ":" + user.login(), null, null, "cleanup list"));
+            }
+        });
+        return githubIds.size();
+    }
+
+    @Override
+    public CleanupModeChange changeCleanupMode(UUID organization, CleanupMode mode, boolean preview, UUID actor) {
+        var list = cleanupList(organization);
+        int remove = mode == CleanupMode.AUTOMATIC
+                ? (int) list.people().stream().filter(CleanupEntry::managedBefore).count()
+                : 0;
+        if (!preview) {
+            catalog.setCleanupMode(organization, mode, actor);
+        }
+        return new CleanupModeChange(mode, !preview, remove);
     }
 
     private static int count(List<Finding> findings, Set<String> actions) {

@@ -114,7 +114,7 @@ abstract class ServerIntegration {
     @BeforeEach
     void reset() throws Exception {
         sql.sql("""
-                TRUNCATE reconciliation_finding, reconciliation_run, legacy_exemption, failure_recipient, admin_alert, job_run, github_delivery, provisioning_task,
+                TRUNCATE mail_outbox, membership_reminder, notification_preference, reconciliation_finding, reconciliation_run, legacy_exemption, failure_recipient, admin_alert, job_run, github_delivery, provisioning_task,
                     github_installation, github_repository_name, conduct_acceptance, conduct_copy, membership, access_grant, github_repository,
                     github_team, github_resource, project, github_org_owner, github_org, linked_account, user_account, audit_event
                 RESTART IDENTITY CASCADE

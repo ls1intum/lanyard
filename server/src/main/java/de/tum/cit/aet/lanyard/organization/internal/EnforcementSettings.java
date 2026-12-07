@@ -1,5 +1,6 @@
 package de.tum.cit.aet.lanyard.organization.internal;
 
+import static de.tum.cit.aet.lanyard.organization.OrganizationCatalog.CleanupMode;
 import static de.tum.cit.aet.lanyard.organization.OrganizationCatalog.EnforcementMode;
 import static de.tum.cit.aet.lanyard.organization.OrganizationCatalog.Exemption;
 import static de.tum.cit.aet.lanyard.organization.OrganizationCatalog.ExemptionChange;
@@ -84,6 +85,22 @@ class EnforcementSettings {
         if (previous != mode) {
             org.enforcementMode(mode);
             audit.append(new AuditLog.Event(actor, null, "ENFORCEMENT_MODE_CHANGED", orgId, null, null, previous.name(),
+                    mode.name(), null));
+        }
+    }
+
+    CleanupMode cleanupMode(UUID org) {
+        return orgs.findById(org).orElseThrow(DomainProblem::notFound).cleanupMode();
+    }
+
+    @Transactional
+    void setCleanupMode(UUID orgId, CleanupMode mode, UUID actor) {
+        catalog.lockOrg(orgId);
+        var org = orgs.findById(orgId).orElseThrow(DomainProblem::notFound);
+        var previous = org.cleanupMode();
+        if (previous != mode) {
+            org.cleanupMode(mode);
+            audit.append(new AuditLog.Event(actor, null, "CLEANUP_MODE_CHANGED", orgId, null, null, previous.name(),
                     mode.name(), null));
         }
     }

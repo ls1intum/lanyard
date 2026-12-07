@@ -51,6 +51,11 @@ class AuditEvent {
     protected AuditEvent() {
     }
 
+    AuditLog.Entry entry() {
+        return new AuditLog.Entry(id, occurredAt, actorType, actorId, affectedUserId, action, organizationId, projectId,
+                subject, oldValue, newValue, details);
+    }
+
     AuditEvent(Instant occurredAt, AuditLog.Event event) {
         this.occurredAt = occurredAt;
         this.actorType = event.actor() == null ? "SYSTEM" : "USER";

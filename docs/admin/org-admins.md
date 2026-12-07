@@ -13,8 +13,9 @@ An owner who links the same GitHub account in Lanyard sees **Manage → Your org
 
 - decide requests and switch requests on and off in every project of the organization, without a maintainer appointment;
 - appoint, renew and remove maintainers, within the same 12-month limit as platform admins;
-- list the members of the organization's projects;
-- run access checks and switch enforcement on.
+- list the members of the organization's projects, revoke developer access, extend it and grant it directly;
+- run access checks, switch enforcement on and choose how people leave the organization;
+- read the audit log of the organization.
 
 An org admin cannot request developer access in their own organization: owners already have access to every repository.
 
@@ -22,7 +23,16 @@ Platform admins see the owners on the organization's page, with their Lanyard na
 
 ## Members
 
-**Members** on a project, **Members** on an organization, and **Manage → All members** for platform admins list the memberships with name, TUM ID, GitHub login, project, role, state and end date. Search by TUM ID, GitHub login or name; filter by role, state, project and end date. The list shows invited and active members by default; choose **Ended** to see ended memberships. The list offers no actions.
+**Members** on a project, **Members** on an organization, and **Manage → All members** for platform admins list the memberships with name, TUM ID, GitHub login, project, role, state and end date. Search by TUM ID, GitHub login or name; filter by role, state, project and end date. The list shows invited and active members by default; choose **Ended** to see ended memberships. Org admins and platform admins can **Revoke** a developer's access from every list; maintainers and org admins can also **Extend** it and **Grant access** on a project's list, see [Review access requests](/maintainer/).
+
+## Organization cleanup
+
+**Access checks** on the organization shows how people leave the organization once their last membership ends:
+
+- **Automatic** (the default): Lanyard removes them from the organization at once. Enforcing checks also remove people without a membership whom Lanyard managed before.
+- **Manual**: people stay in the organization. They appear under **People without a membership** with **Managed before** or **Never managed**. An org admin selects people there and selects **Remove from organization**.
+
+The list comes from the latest check; start a dry run to refresh it. Owners never appear. Switching to automatic shows how many people the next enforcing check would remove. Offboarding always removes a person from the organization, whatever the mode.
 
 ## Access checks
 

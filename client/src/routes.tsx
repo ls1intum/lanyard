@@ -41,6 +41,30 @@ export const appRoutes: RouteObject[] = [
         }),
       },
       {
+        path: 'grants/:id',
+        lazy: async () => ({
+          Component: (await import('./features/requests/RequestPages')).GrantPage,
+        }),
+      },
+      {
+        path: 'settings/email',
+        lazy: async () => ({
+          Component: (await import('./features/identity/EmailSettingsPage')).EmailSettingsPage,
+        }),
+      },
+      {
+        path: 'manage/people',
+        lazy: async () => ({
+          Component: (await import('./features/manage/PeoplePage')).PeoplePage,
+        }),
+      },
+      {
+        path: 'manage/audit',
+        lazy: async () => ({
+          Component: (await import('./features/manage/AuditPage')).AuditPage,
+        }),
+      },
+      {
         path: 'manage',
         lazy: async () => ({
           Component: (await import('./features/manage/OrganizationPages')).OrganizationsPage,

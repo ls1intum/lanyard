@@ -19,8 +19,9 @@ import type { Finding } from '../../api/generated/models/finding';
 import type { ModeChange } from '../../api/generated/models/mode-change';
 import type { Run } from '../../api/generated/models/run';
 import { ModalDialog } from '../../layout/Overlays';
-import { BackLink, Blank, ErrorMessage, Loading, Page, date, label } from '../common';
+import { BackLink, Blank, ErrorMessage, Loading, Page, TableScroll, date, label } from '../common';
 import { RequireOrganization } from '../members/MembersPages';
+import { Cleanup } from './Cleanup';
 
 const actions: Record<Finding['action'], string> = {
   REMOVED: 'Removed',
@@ -53,7 +54,7 @@ function Findings({ run }: { run: Run }) {
           <h3>
             {actions[group.action]} ({group.items.length})
           </h3>
-          <div className="table-scroll">
+          <TableScroll label={`${actions[group.action]} findings`}>
             <table className="data-table">
               <thead>
                 <tr>
@@ -76,7 +77,7 @@ function Findings({ run }: { run: Run }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </section>
       ))}
     </div>
@@ -435,6 +436,7 @@ function Enforcement({ id, platformAdmin }: { id: string; platformAdmin: boolean
             </div>
           </Card>
         )}
+        {state.data && <Cleanup id={id} mode={state.data.cleanupMode} orgAdmin={orgAdmin} />}
         <Exemptions id={id} orgAdmin={orgAdmin} />
         <h2>Checks</h2>
         {runs.isPending && <Loading />}

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <!-- Mails are queued with the change and sent by a job (spec 016); the audit log is searched (spec 015). -->
+    <changeSet id="019_platform_mail_outbox" author="lanyard">
+        <createTable tableName="mail_outbox">
+            <column name="id" type="bigint" autoIncrement="true" generationType="ALWAYS">
+                <constraints primaryKey="true" primaryKeyName="mail_outbox_pkey"/>
+            </column>
+            <column name="recipient_name" type="text"/>
+            <column name="recipient_email" type="text"><constraints nullable="false"/></column>
+            <column name="subject" type="text"><constraints nullable="false"/></column>
+            <column name="body" type="text"><constraints nullable="false"/></column>
+            <column name="created_at" type="timestamptz"><constraints nullable="false"/></column>
+            <column name="next_attempt_at" type="timestamptz"><constraints nullable="false"/></column>
+            <column name="attempts" type="integer" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="sent_at" type="timestamptz"/>
+            <column name="dropped_at" type="timestamptz"/>
+            <column name="last_error" type="text"/>
+        </createTable>
+        <sql>CREATE INDEX mail_outbox_due ON mail_outbox(next_attempt_at, id) WHERE sent_at IS NULL AND dropped_at IS NULL</sql>
+        <createIndex tableName="audit_event" indexName="audit_event_occurred">
+            <column name="occurred_at"/>
+        </createIndex>
+        <createIndex tableName="audit_event" indexName="audit_event_project">
+            <column name="project_id"/>
+            <column name="occurred_at"/>
+        </createIndex>
+        <createIndex tableName="audit_event" indexName="audit_event_organization">
+            <column name="organization_id"/>
+            <column name="occurred_at"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>

@@ -12,6 +12,7 @@ export interface Requester {
   readonly githubId: string;
   readonly githubLogin: string;
   readonly name?: string;
+  readonly offboardedAt?: string;
   readonly profileUrl: string;
   readonly tumId: string;
   readonly userId: string;

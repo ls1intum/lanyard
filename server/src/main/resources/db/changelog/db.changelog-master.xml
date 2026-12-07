@@ -17,4 +17,8 @@
     <include file="changes/013_organization_owners.xml" relativeToChangelogFile="true"/>
     <include file="changes/014_access_grant_membership.xml" relativeToChangelogFile="true"/>
     <include file="changes/015_enforcement.xml" relativeToChangelogFile="true"/>
+    <include file="changes/016_organization_cleanup_mode.xml" relativeToChangelogFile="true"/>
+    <include file="changes/017_identity_offboarding_notifications.xml" relativeToChangelogFile="true"/>
+    <include file="changes/018_access_phase_two.xml" relativeToChangelogFile="true"/>
+    <include file="changes/019_platform_mail_outbox.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

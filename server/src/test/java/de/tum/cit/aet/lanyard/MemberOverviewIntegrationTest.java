@@ -43,7 +43,7 @@ class MemberOverviewIntegrationTest extends ServerIntegration {
         access.appoint(beta, student.tumId(), LocalDate.parse("2027-01-31"), admin.caller());
         processWork();
         conduct();
-        var request = access.request(alpha, HASH, Period.ofMonths(4), null, student.caller());
+        var request = access.request(alpha, HASH, Period.ofMonths(4), null, null, student.caller());
         access.approve(request.id(), true, null, maintainer.caller());
         processWork();
     }

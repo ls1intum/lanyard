@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Button, Input, Tag } from '@tumaet/ui-react';
@@ -24,10 +24,13 @@ import {
   Loading,
   Page,
   RequireAccount,
+  TableScroll,
   date,
   label,
 } from '../common';
 import { ProjectNav, withProject } from '../manage/ProjectPages';
+import type { ProjectRoles } from '../manage/ProjectPages';
+import { GrantAccessButton, MemberRowActions, WaitingDirectGrants } from './MemberActions';
 
 const pageSize = 50;
 
@@ -167,17 +170,22 @@ function Filters({
   );
 }
 
-/** The shared member table of the three views (spec 009 FR-008); it offers no actions (ORG-7, OVW-3 later). */
+/**
+ * The shared member table of the three views (spec 009 FR-008). Revocation (spec 013) and direct extension (spec
+ * 014) show only to callers who may use them.
+ */
 function MembersTable({
   scope,
   query,
   filters,
   update,
+  actions,
 }: {
   scope: Scope;
   query: UseQueryResult<MemberPage>;
   filters: ListAllMembershipsParams;
   update: (next: Record<string, string | undefined>) => void;
+  actions?: ((row: MemberRow) => ReactNode) | undefined;
 }) {
   const page = filters.page ?? 0;
   const data = query.data;
@@ -188,7 +196,7 @@ function MembersTable({
       {query.isPending && <Loading />}
       {data?.total === 0 && <Blank title="No members match these filters" />}
       {data && data.total > 0 && (
-        <div className="table-scroll">
+        <TableScroll label="Memberships">
           <table className="data-table">
             <caption className="visually-hidden">
               {data.total} {data.total === 1 ? 'membership' : 'memberships'}
@@ -202,6 +210,11 @@ function MembersTable({
                 <th scope="col">State</th>
                 <th scope="col">Started</th>
                 <th scope="col">Ends</th>
+                {actions && (
+                  <th scope="col">
+                    <span className="visually-hidden">Actions</span>
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody>
@@ -254,11 +267,12 @@ function MembersTable({
                   <td>
                     {row.endedAt ? date(row.endedAt) : row.endsAt ? date(row.endsAt, true) : '—'}
                   </td>
+                  {actions && <td>{actions(row)}</td>}
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
       {data && data.total > pageSize && (
         <div className="actions">
@@ -289,8 +303,10 @@ function MembersTable({
   );
 }
 
-function ProjectMembers({ id }: { id: string }) {
+function ProjectMembers({ id, roles, me }: { id: string; roles: ProjectRoles; me: Me }) {
   const [filters, update] = useFilters();
+  const [notice, setNotice] = useState('');
+  const revokes = roles.decides || me.roles.platformAdmin;
   const project = useGetProject({ id });
   const query = useListProjectMemberships({
     id,
@@ -303,10 +319,25 @@ function ProjectMembers({ id }: { id: string }) {
     size: filters.size,
   });
   return (
-    <Page title={project.data ? `${project.data.name} members` : 'Members'}>
+    <Page
+      title={project.data ? `${project.data.name} members` : 'Members'}
+      action={roles.decides ? <GrantAccessButton id={id} onDone={setNotice} /> : undefined}
+    >
       <div className="stack">
         <ProjectNav id={id} />
-        <MembersTable scope="project" query={query} filters={filters} update={update} />
+        {notice && <p role="status">{notice}</p>}
+        <MembersTable
+          scope="project"
+          query={query}
+          filters={filters}
+          update={update}
+          actions={
+            revokes
+              ? (row) => <MemberRowActions row={row} extend={roles.decides} onDone={setNotice} />
+              : undefined
+          }
+        />
+        <WaitingDirectGrants id={id} canCancel={roles.decides} onDone={setNotice} />
       </div>
     </Page>
   );
@@ -316,7 +347,11 @@ export function ProjectMembersPage() {
   const { id } = useParams();
   return (
     <RequireAccount>
-      {(me) => withProject(me, id, (project) => <ProjectMembers id={project} />)}
+      {(me) =>
+        withProject(me, id, (project, roles) => (
+          <ProjectMembers id={project} roles={roles} me={me} />
+        ))
+      }
     </RequireAccount>
   );
 }
@@ -350,6 +385,7 @@ function canViewOrganization(me: Me, id: string) {
 
 function OrganizationMembers({ id, me }: { id: string; me: Me }) {
   const [filters, update] = useFilters();
+  const [notice, setNotice] = useState('');
   const org = useGetOrganization({ id });
   const query = useListOrganizationMemberships({
     id,
@@ -370,7 +406,14 @@ function OrganizationMembers({ id, me }: { id: string; me: Me }) {
         </BackLink>
         <OrgAdminsBlock id={id} />
         <h2>Memberships</h2>
-        <MembersTable scope="organization" query={query} filters={filters} update={update} />
+        {notice && <p role="status">{notice}</p>}
+        <MembersTable
+          scope="organization"
+          query={query}
+          filters={filters}
+          update={update}
+          actions={(row) => <MemberRowActions row={row} extend={false} onDone={setNotice} />}
+        />
       </div>
     </Page>
   );
@@ -401,10 +444,20 @@ export function OrganizationMembersPage() {
 
 function AllMembers() {
   const [filters, update] = useFilters();
+  const [notice, setNotice] = useState('');
   const query = useListAllMemberships(filters);
   return (
     <Page title="All members" description="Memberships across all linked organizations.">
-      <MembersTable scope="all" query={query} filters={filters} update={update} />
+      <div className="stack">
+        {notice && <p role="status">{notice}</p>}
+        <MembersTable
+          scope="all"
+          query={query}
+          filters={filters}
+          update={update}
+          actions={(row) => <MemberRowActions row={row} extend={false} onDone={setNotice} />}
+        />
+      </div>
     </Page>
   );
 }

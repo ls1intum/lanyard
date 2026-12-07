@@ -74,12 +74,14 @@ class MembershipController {
     @ResponseStatus(HttpStatus.CREATED)
     OwnRequest requestExtension(@PathVariable UUID id, @Valid @RequestBody ExtensionRequest body,
             @AuthenticationPrincipal Caller caller) {
-        return access.requestExtension(id, body.conductSha256(), body.duration(), body.endDate(), caller);
+        return access.requestExtension(id, body.conductSha256(), body.duration(), body.endDate(), body.justification(),
+                caller);
     }
 
     /** Exactly one of {@code duration} (added to the current end) and {@code endDate}. */
     record ExtensionRequest(@NotNull @Pattern(regexp = "[0-9a-f]{64}") String conductSha256,
-            @Schema(type = "string", example = "P1M") Period duration, LocalDate endDate) {
+            @Schema(type = "string", example = "P1M") Period duration, LocalDate endDate,
+            @Schema(maxLength = 1000) String justification) {
     }
 
     /** The members of a project: its maintainers, the org admins of its org and platform admins (spec 009 FR-001). */

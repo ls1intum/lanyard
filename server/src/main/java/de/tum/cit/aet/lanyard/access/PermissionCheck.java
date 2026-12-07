@@ -1,5 +1,6 @@
 package de.tum.cit.aet.lanyard.access;
 
+import java.util.Set;
 import java.util.UUID;
 
 import de.tum.cit.aet.lanyard.identity.Authentication.Caller;
@@ -31,4 +32,13 @@ public interface PermissionCheck {
     void requireOrgView(Caller caller, UUID organization);
 
     boolean canListActiveProjectMembers(String bearerToken);
+
+    /** Maintainers and org admins of the project, and platform admins, revoke memberships (spec 013 OVW-3). */
+    void requireRevocation(Caller caller, UUID project);
+
+    /** Which audit events the caller may read: all, or those of these orgs and projects (spec 015, DD-41). */
+    record AuditScope(boolean all, Set<UUID> organizations, Set<UUID> projects) {
+    }
+
+    AuditScope auditScope(Caller caller);
 }

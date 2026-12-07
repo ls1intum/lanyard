@@ -10,4 +10,5 @@
 export interface ExtensionRequestWithDuration {
   readonly conductSha256: string;
   readonly duration: string;
+  readonly justification?: string;
 }

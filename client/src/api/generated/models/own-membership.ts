@@ -27,6 +27,7 @@ export const OwnMembershipEndReasonEnum = {
   Expired: 'EXPIRED',
   InvitationExpired: 'INVITATION_EXPIRED',
   ProvisioningFailed: 'PROVISIONING_FAILED',
+  Offboarded: 'OFFBOARDED',
 } as const;
 
 export type OwnMembershipEndReasonEnum =

@@ -28,7 +28,16 @@ class ApiDescription {
     private static final Map<String, Set<String>> OPTIONAL = Map.ofEntries(Map.entry("ApiProblem", Set.of("detail")),
             Map.entry("Approval", Set.of("endDate")),
             Map.entry("CreateProject", Set.of("developersTeamName", "maintainersTeamName", "acceptsRequests")),
-            Map.entry("Exemption", Set.of("endedAt")), Map.entry("ExemptionChange", Set.of("reason")),
+            Map.entry("Candidate", Set.of("name", "avatarUrl")), Map.entry("CleanupList", Set.of("runId", "runAt")),
+            Map.entry("DirectGrant", Set.of("name", "githubLogin", "reason")),
+            Map.entry("AuditEntryView",
+                    Set.of("actorId", "actorName", "actorTumId", "affectedUserId", "affectedUserName",
+                            "affectedUserTumId", "organizationId", "organizationLogin", "projectId", "projectName",
+                            "subject", "oldValue", "newValue", "details")),
+            Map.entry("Exemption", Set.of("endedAt")), Map.entry("NewDirectGrant", Set.of("duration", "endDate")),
+            Map.entry("OtherMembership", Set.of("startsAt", "endsAt", "endedAt", "endReason")),
+            Map.entry("Person", Set.of("name", "email", "githubLogin", "lastSignInAt", "offboardedAt")),
+            Map.entry("Revocation", Set.of("comment")), Map.entry("ExemptionChange", Set.of("reason")),
             Map.entry("Finding",
                     Set.of("subjectGithubId", "subjectName", "repository", "found", "exemptionId", "resourceId",
                             "taskId")),
@@ -46,10 +55,11 @@ class ApiDescription {
             Map.entry("OwnMembership", Set.of("startsAt", "endsAt", "endedAt", "endReason")),
             Map.entry("OwnRequest",
                     Set.of("decidedAt", "rejectionComment", "requestedDuration", "requestedEndDate", "membershipId",
-                            "currentEndsAt")),
-            Map.entry("Requester", Set.of("name")),
+                            "currentEndsAt", "justification")),
+            Map.entry("Requester", Set.of("name", "offboardedAt")),
             Map.entry("ReviewItem",
-                    Set.of("rejectionComment", "requestedDuration", "requestedEndDate", "currentEndsAt")),
+                    Set.of("rejectionComment", "requestedDuration", "requestedEndDate", "currentEndsAt",
+                            "justification")),
             Map.entry("Run", Set.of("finishedAt", "startedBy", "error")),
             Map.entry("TeamView", Set.of("githubTeamId")));
 
@@ -74,6 +84,7 @@ class ApiDescription {
             var variant = new ObjectSchema();
             variant.addProperty("conductSha256", original.getProperties().get("conductSha256"));
             variant.addProperty(field, original.getProperties().get(field));
+            variant.addProperty("justification", original.getProperties().get("justification"));
             variant.setRequired(List.of("conductSha256", field));
             String variantName = name + (field.equals("duration") ? "WithDuration" : "WithEndDate");
             schemas.put(variantName, variant);

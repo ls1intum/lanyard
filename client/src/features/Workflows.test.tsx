@@ -34,6 +34,7 @@ const request = {
   requestedAt: at,
   period: '12 months from joining',
   latestEndDate: '2027-11-28',
+  otherMemberships: [],
 };
 const org = {
   id: 'org',
@@ -107,6 +108,9 @@ function mount(path: string, identity: Role, overrides: Handlers = {}, orgAdmin 
     'GET /api/me/requests': () => ({ body: requests }),
     'GET /api/requests/request': () => ({ body: { ...request, status } }),
     'GET /api/me/memberships': () => ({ body: [] }),
+    'GET /api/me/grants': () => ({ body: [] }),
+    'GET /api/projects/project/direct-grants': () => ({ body: [] }),
+    'GET /api/organizations/org/cleanup-list': () => ({ body: { mode: 'AUTOMATIC', people: [] } }),
     'GET /api/organizations': () => ({ body: [org] }),
     'GET /api/organizations/org': () => ({ body: org }),
     'GET /api/organizations/org/projects': () => ({ body: [project] }),
@@ -666,7 +670,7 @@ describe('after the MVP', () => {
       'student',
       {
         'GET /api/organizations/org/enforcement': () => ({
-          body: { mode: 'DRY_RUN', orgAdmin: true },
+          body: { mode: 'DRY_RUN', cleanupMode: 'AUTOMATIC', orgAdmin: true },
         }),
         'GET /api/organizations/org/reconciliation-runs': () => ({ body: [] }),
         'GET /api/organizations/org/legacy-exemptions': () => ({ body: [] }),
@@ -716,5 +720,320 @@ describe('after the MVP', () => {
     });
     fireEvent.click(await screen.findByRole('button', { name: 'Send test mail' }));
     expect(await screen.findByText(/mail relay did not accept/)).toBeTruthy();
+  });
+});
+
+describe('phase two (specs 011 to 016)', () => {
+  const row = {
+    membershipId: 'membership',
+    userId: 'student',
+    tumId: 'student',
+    name: 'Student Tester',
+    githubLogin: 'student',
+    projectId: 'project',
+    projectName: 'Hyperion',
+    organizationId: 'org',
+    organizationLogin: 'sandbox',
+    role: 'DEVELOPER',
+    status: 'ACTIVE',
+    resourceState: 'IN_TEAM',
+    startsAt: at,
+    endsAt: '2027-03-29T22:00:00Z',
+    extensionPending: false,
+  };
+  const memberPage = { items: [row], total: 1, page: 0, size: 50 };
+
+  it('switches to manual cleanup and removes chosen people (spec 011)', async () => {
+    const bodies: unknown[] = [];
+    let mode = 'AUTOMATIC';
+    mount(
+      '/manage/orgs/org/enforcement',
+      'student',
+      {
+        'GET /api/organizations/org/enforcement': () => ({
+          body: { mode: 'DRY_RUN', cleanupMode: mode, orgAdmin: true },
+        }),
+        'GET /api/organizations/org/reconciliation-runs': () => ({ body: [] }),
+        'GET /api/organizations/org/legacy-exemptions': () => ({ body: [] }),
+        'GET /api/organizations/org/cleanup-list': () => ({
+          body: {
+            mode,
+            runAt: at,
+            runId: 'run',
+            people: [
+              { githubId: 8, login: 'former', managedBefore: true, action: 'REPORTED' },
+              { githubId: 9, login: 'stranger', managedBefore: false, action: 'REPORTED' },
+            ],
+          },
+        }),
+        'PUT /api/organizations/org/cleanup-mode': (init) => {
+          const body = jsonBody(init) as { mode: string; preview: boolean };
+          bodies.push(body);
+          if (!body.preview) mode = body.mode;
+          return { body: { mode: body.mode, applied: !body.preview, peopleToRemove: 1 } };
+        },
+        'POST /api/organizations/org/cleanup-list/removals': (init) => {
+          bodies.push(jsonBody(init));
+          return { body: jsonBody(init) };
+        },
+      },
+      true,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Switch to manual cleanup' }));
+    expect(await screen.findByRole('button', { name: 'Switch to automatic cleanup' })).toBeTruthy();
+    expect(screen.getByText('Managed before')).toBeTruthy();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select @former' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove from organization' }));
+    expect(await screen.findByText(/queued the removal of 1 person/)).toBeTruthy();
+    expect(bodies).toEqual([{ mode: 'MANUAL', preview: false }, { githubIds: [8] }]);
+  });
+
+  it('previews and applies an offboarding (spec 012)', async () => {
+    const calls: string[] = [];
+    mount('/manage/people', 'admin', {
+      'GET /api/users?q=stud': () => ({
+        body: [
+          {
+            userId: 'student',
+            tumId: 'student',
+            name: 'Student Tester',
+            openMemberships: 1,
+            offboarded: false,
+            lastSignInAt: at,
+          },
+        ],
+      }),
+      'POST /api/users/student/offboard?preview=true': () => {
+        calls.push('preview');
+        return {
+          body: {
+            applied: false,
+            grantsCancelled: 1,
+            memberships: [
+              {
+                membershipId: 'm',
+                projectId: 'project',
+                projectName: 'Hyperion',
+                role: 'DEVELOPER',
+              },
+            ],
+          },
+        };
+      },
+      'POST /api/users/student/offboard?preview=false': () => {
+        calls.push('apply');
+        return { body: { applied: true, grantsCancelled: 1, memberships: [] } };
+      },
+    });
+    fireEvent.change(await screen.findByRole('searchbox'), { target: { value: 'stud' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Offboard' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/Hyperion · Developer/)).toBeTruthy();
+    expect(within(dialog).getByText(/1 open request or grant/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Offboard' }));
+    expect(await screen.findByText(/Student Tester is offboarded/)).toBeTruthy();
+    expect(calls).toEqual(['preview', 'apply']);
+  });
+
+  it('revokes a developer membership with a comment (spec 013)', async () => {
+    let sent: unknown;
+    mount('/manage/projects/project/members', 'maintainer', {
+      'GET /api/projects/project/memberships': () => ({ body: memberPage }),
+      'POST /api/memberships/membership/revoke': (init) => {
+        sent = jsonBody(init);
+        return { status: 204, body: undefined };
+      },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Revoke' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Course ended' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Revoke access' }));
+    expect(await screen.findByText(/Access of Student Tester revoked/)).toBeTruthy();
+    expect(sent).toEqual({ comment: 'Course ended' });
+  });
+
+  it('sends a justification and withdraws the request (spec 013)', async () => {
+    let sent: unknown;
+    let status = 'PENDING';
+    mount('/projects/project/request', 'student', {
+      'POST /api/projects/project/requests': (init) => {
+        sent = jsonBody(init);
+        return { status: 201, body: { ...request, status, justification: 'Thesis' } };
+      },
+      'GET /api/requests/request': () => ({
+        body: { ...request, status, justification: 'Thesis' },
+      }),
+      'POST /api/requests/request/withdraw': () => {
+        status = 'WITHDRAWN';
+        return { body: { ...request, status, justification: 'Thesis' } };
+      },
+    });
+    fireEvent.click(await screen.findByRole('radio', { name: /4 months/ }));
+    fireEvent.change(screen.getByRole('textbox', { name: /Justification/ }), {
+      target: { value: ' Thesis ' },
+    });
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
+    expect(await screen.findByText('Thesis')).toBeTruthy();
+    expect(sent).toEqual({ conductSha256: hash, duration: 'P4M', justification: 'Thesis' });
+    fireEvent.click(screen.getByRole('button', { name: 'Withdraw request' }));
+    expect(await screen.findByText('Withdrawn')).toBeTruthy();
+  });
+
+  it('shows justification, offboarding and other memberships on the review (specs 012, 013, 015)', async () => {
+    mount('/manage/projects/project/review', 'maintainer', {
+      'GET /api/projects/project/requests': () => ({
+        body: {
+          items: [
+            {
+              ...request,
+              status: 'PENDING',
+              conductAcceptedAt: at,
+              justification: 'Master thesis',
+              requester: { ...requester, offboardedAt: at },
+              otherMemberships: [
+                {
+                  projectId: 'other',
+                  projectName: 'Athena',
+                  organizationLogin: 'sandbox',
+                  role: 'DEVELOPER',
+                  status: 'ENDED',
+                  endedAt: at,
+                  endReason: 'OFFBOARDED',
+                  sameProject: false,
+                },
+              ],
+            },
+          ],
+          total: 1,
+        },
+      }),
+    });
+    expect(await screen.findByText('Master thesis')).toBeTruthy();
+    expect(screen.getByText(/offboarded this person/)).toBeTruthy();
+    expect(screen.getByText('1 other membership')).toBeTruthy();
+    expect(screen.getByText(/Athena/)).toBeTruthy();
+  });
+
+  it('grants access directly to a returning person (spec 014)', async () => {
+    let sent: unknown;
+    mount('/manage/projects/project/members', 'maintainer', {
+      'GET /api/projects/project/memberships': () => ({ body: memberPage }),
+      'GET /api/projects/project/grant-candidates?q=ret': () => ({
+        body: [{ userId: 'back', tumId: 'back', name: 'Returning Tester', githubLogin: 'back' }],
+      }),
+      'POST /api/projects/project/direct-grants': (init) => {
+        sent = jsonBody(init);
+        return { status: 201, body: {} };
+      },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Grant access' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByRole('searchbox'), { target: { value: 'ret' } });
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'Choose' }));
+    fireEvent.click(within(dialog).getByRole('radio', { name: /4 months/ }));
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /Reason/ }), {
+      target: { value: 'Back for the lab' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Grant access' }));
+    expect(await screen.findByText(/Access granted to Returning Tester/)).toBeTruthy();
+    expect(sent).toEqual({ userId: 'back', duration: 'P4M', reason: 'Back for the lab' });
+  });
+
+  it('accepts a waiting grant with the code of conduct (spec 014)', async () => {
+    let sent: unknown;
+    const grant = {
+      id: 'grant',
+      projectId: 'project',
+      projectName: 'Hyperion',
+      userId: 'student',
+      tumId: 'student',
+      period: '4 months',
+      reason: 'Back for the lab',
+      grantedAt: at,
+      expiresAt: '2026-12-28T23:00:00Z',
+    };
+    const { router } = mount('/access', 'student', {
+      'GET /api/me/grants': () => ({ body: sent ? [] : [grant] }),
+      'POST /api/grants/grant/acceptance': (init) => {
+        sent = jsonBody(init);
+        return { body: {} };
+      },
+    });
+    fireEvent.click(await screen.findByRole('link', { name: 'Review and accept' }));
+    expect(await screen.findByText('Back for the lab')).toBeTruthy();
+    fireEvent.click(await screen.findByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Accept access' }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/access');
+    });
+    expect(sent).toEqual({ conductSha256: hash });
+  });
+
+  it('filters the audit log and offers exports with the same filters (spec 015)', async () => {
+    const { transport } = mount('/manage/audit?action=MEMBERSHIP_REVOKED', 'maintainer', {
+      'GET /api/audit-events': () => ({
+        body: {
+          items: [
+            {
+              id: 1,
+              occurredAt: at,
+              actorType: 'USER',
+              actorName: 'Maintainer Tester',
+              action: 'MEMBERSHIP_REVOKED',
+              affectedUserName: 'Student Tester',
+              affectedUserTumId: 'student',
+              projectName: 'Hyperion',
+              organizationLogin: 'sandbox',
+              details: 'Course ended',
+            },
+          ],
+          total: 1,
+          page: 0,
+          size: 50,
+        },
+      }),
+    });
+    expect(await screen.findByText('Membership revoked')).toBeTruthy();
+    expect(screen.getByText('Student Tester (student)')).toBeTruthy();
+    const urls = transport.mock.calls.map(([input]) =>
+      typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
+    );
+    expect(urls.some((url) => url.includes('action=MEMBERSHIP_REVOKED'))).toBe(true);
+    expect(screen.getByRole('link', { name: 'Export CSV' }).getAttribute('href')).toBe(
+      '/api/audit-events?action=MEMBERSHIP_REVOKED&format=csv',
+    );
+  });
+
+  it('saves email settings without the error mails (spec 016)', async () => {
+    let sent: unknown;
+    mount('/settings/email', 'student', {
+      'GET /api/me/email-settings': () => ({
+        body: {
+          NEW_REQUEST: true,
+          REQUEST_DECIDED: true,
+          ACCESS_ENDING: true,
+          EXPIRING_MEMBERS_DIGEST: true,
+          APPOINTMENT_ENDING: true,
+          INVITATION_PENDING: true,
+          NO_MAINTAINER: true,
+          ERROR: true,
+        },
+      }),
+      'PUT /api/me/email-settings': (init) => {
+        sent = jsonBody(init);
+        return { body: { ...(sent as object), ERROR: true } };
+      },
+    });
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Your access ends soon/ }));
+    expect(screen.queryByRole('checkbox', { name: /New requests/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Save email settings' }));
+    expect(await screen.findByText('Your email settings are saved.')).toBeTruthy();
+    expect(sent).toEqual({
+      REQUEST_DECIDED: true,
+      ACCESS_ENDING: false,
+      INVITATION_PENDING: true,
+    });
   });
 });

@@ -20,6 +20,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import de.tum.cit.aet.lanyard.access.PermissionCheck;
 import de.tum.cit.aet.lanyard.enforcement.Enforcement;
+import de.tum.cit.aet.lanyard.enforcement.Enforcement.CleanupList;
+import de.tum.cit.aet.lanyard.enforcement.Enforcement.CleanupModeChange;
 import de.tum.cit.aet.lanyard.enforcement.Enforcement.Finding;
 import de.tum.cit.aet.lanyard.enforcement.Enforcement.FindingAction;
 import de.tum.cit.aet.lanyard.enforcement.Enforcement.FindingKind;
@@ -27,6 +29,7 @@ import de.tum.cit.aet.lanyard.enforcement.Enforcement.ModeChange;
 import de.tum.cit.aet.lanyard.enforcement.Enforcement.Run;
 import de.tum.cit.aet.lanyard.identity.Authentication.Caller;
 import de.tum.cit.aet.lanyard.organization.OrganizationCatalog;
+import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.CleanupMode;
 import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.EnforcementMode;
 import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.Exemption;
 import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.ExemptionChange;
@@ -56,7 +59,8 @@ class EnforcementController {
     EnforcementState getEnforcement(@PathVariable UUID id, @AuthenticationPrincipal Caller caller) {
         catalog.organization(id, false);
         permissions.requireOrgView(caller, id);
-        return new EnforcementState(catalog.enforcementMode(id), permissions.isOrgAdmin(caller, id));
+        return new EnforcementState(catalog.enforcementMode(id), catalog.cleanupMode(id),
+                permissions.isOrgAdmin(caller, id));
     }
 
     @PutMapping("/api/organizations/{id}/enforcement")
@@ -134,6 +138,36 @@ class EnforcementController {
         catalog.endExemption(id, caller.userId());
     }
 
+    @GetMapping("/api/organizations/{id}/cleanup-list")
+    CleanupList getCleanupList(@PathVariable UUID id, @AuthenticationPrincipal Caller caller) {
+        catalog.organization(id, false);
+        permissions.requireOrgView(caller, id);
+        return enforcement.cleanupList(id);
+    }
+
+    @PostMapping("/api/organizations/{id}/cleanup-list/removals")
+    CleanupRemovals removeFromOrganization(@PathVariable UUID id, @Valid @RequestBody CleanupRemovals body,
+            @AuthenticationPrincipal Caller caller) {
+        catalog.organization(id, false);
+        permissions.requireOrgAdmin(caller, id);
+        enforcement.removeFromOrg(id, body.githubIds(), caller.userId());
+        return body;
+    }
+
+    @PutMapping("/api/organizations/{id}/cleanup-mode")
+    CleanupModeChange changeCleanupMode(@PathVariable UUID id, @Valid @RequestBody CleanupModeSwitch body,
+            @AuthenticationPrincipal Caller caller) {
+        catalog.organization(id, false);
+        permissions.requireOrgAdmin(caller, id);
+        return enforcement.changeCleanupMode(id, body.mode(), Boolean.TRUE.equals(body.preview()), caller.userId());
+    }
+
+    record CleanupRemovals(@NotNull List<@NotNull Long> githubIds) {
+    }
+
+    record CleanupModeSwitch(@NotNull CleanupMode mode, Boolean preview) {
+    }
+
     /** The resource of a project is the project's GitHub resource; its ID is the project ID (PRJ-8). */
     @PutMapping("/api/resources/{id}/reconcile")
     ReconcileState setResourceReconcile(@PathVariable UUID id, @Valid @RequestBody ReconcileState body,
@@ -142,7 +176,7 @@ class EnforcementController {
         return new ReconcileState(catalog.setReconcile(id, body.enabled(), caller.userId()));
     }
 
-    record EnforcementState(EnforcementMode mode, boolean orgAdmin) {
+    record EnforcementState(EnforcementMode mode, CleanupMode cleanupMode, boolean orgAdmin) {
     }
 
     record ModeSwitch(@NotNull EnforcementMode mode, Boolean preview) {

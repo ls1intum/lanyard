@@ -100,6 +100,13 @@
   gap: var(--space-4);
 }
 
+/* Grid items may shrink below their content, so wide tables scroll inside .table-scroll on phones. */
+.page > *,
+.stack > *,
+.review-list > * {
+  min-width: 0;
+}
+
 .actions,
 .split,
 .profile,
@@ -710,6 +717,8 @@
 }
 
 .table-scroll {
+  /* Positioned, so visually hidden headers stay inside the scroll area instead of widening the page. */
+  position: relative;
   overflow-x: auto;
 }
 

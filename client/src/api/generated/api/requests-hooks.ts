@@ -25,6 +25,7 @@ import {
   listProjectRequests,
   rejectRequest,
   requestAccess,
+  withdrawRequest,
 } from './requests-api';
 import type {
   ApproveRequestParams,
@@ -38,6 +39,8 @@ import type {
   RejectRequestError,
   RequestAccessParams,
   RequestAccessError,
+  WithdrawRequestParams,
+  WithdrawRequestError,
 } from './requests-api';
 import type {
   MutationHookOptions,
@@ -218,6 +221,18 @@ export function useRequestAccess(
 ) {
   return useMutation<OwnRequest, RequestAccessError, RequestAccessParams>({
     mutationFn: (params) => requestAccess(params),
+    ...options,
+  });
+}
+
+/**
+ * Runs {@link withdrawRequest} as a mutation: call `mutate(params)` to send the request.
+ */
+export function useWithdrawRequest(
+  options?: MutationHookOptions<OwnRequest, WithdrawRequestParams, WithdrawRequestError>,
+) {
+  return useMutation<OwnRequest, WithdrawRequestError, WithdrawRequestParams>({
+    mutationFn: (params) => withdrawRequest(params),
     ...options,
   });
 }

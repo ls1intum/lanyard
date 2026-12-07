@@ -503,6 +503,16 @@ class CatalogService implements OrganizationCatalog {
         enforcement.end(id, actor);
     }
 
+    @Override
+    public CleanupMode cleanupMode(UUID org) {
+        return enforcement.cleanupMode(org);
+    }
+
+    @Override
+    public void setCleanupMode(UUID org, CleanupMode mode, UUID actor) {
+        enforcement.setCleanupMode(org, mode, actor);
+    }
+
     private static long verified(CatalogQueries.Organization org) {
         if (org.state() != OrganizationState.READY || org.installationId() == null) {
             throw DomainProblem.conflict("installation_not_verified");

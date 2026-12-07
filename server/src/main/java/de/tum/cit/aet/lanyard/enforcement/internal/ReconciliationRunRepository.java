@@ -21,6 +21,9 @@ interface ReconciliationRunRepository extends JpaRepository<ReconciliationRun, U
 
     List<ReconciliationRun> findByStartedAtBefore(Instant before);
 
+    Optional<ReconciliationRun> findFirstByOrganizationIdAndStatusOrderByStartedAtDesc(UUID organizationId,
+            RunStatus status);
+
     Optional<ReconciliationRun> findFirstByOrganizationIdAndDryRunTrueAndStatusOrderByStartedAtDesc(UUID organizationId,
             RunStatus status);
 }

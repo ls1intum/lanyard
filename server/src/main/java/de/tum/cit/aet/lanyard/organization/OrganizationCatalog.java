@@ -107,6 +107,11 @@ public interface OrganizationCatalog {
         DRY_RUN, ENFORCING
     }
 
+    /** What happens to org membership when a person's last membership in the org ends (spec 011, ORG-8). */
+    enum CleanupMode {
+        AUTOMATIC, MANUAL
+    }
+
     enum ExemptionSubject {
         TEAM, USER
     }
@@ -202,4 +207,8 @@ public interface OrganizationCatalog {
     Exemption changeExemption(UUID id, ExemptionChange body, UUID actor);
 
     void endExemption(UUID id, UUID actor);
+
+    CleanupMode cleanupMode(UUID org);
+
+    void setCleanupMode(UUID org, CleanupMode mode, UUID actor);
 }

@@ -7,14 +7,17 @@
  * NOTE: This file is auto-generated. Do not edit manually.
  */
 
+import type { OtherMembership } from './other-membership';
 import type { Requester } from './requester';
 
 export interface ReviewItem {
   readonly conductAcceptedAt: string;
   readonly currentEndsAt?: string;
   readonly id: string;
+  readonly justification?: string;
   readonly kind: ReviewItemKindEnum;
   readonly latestEndDate: string;
+  readonly otherMemberships: readonly OtherMembership[];
   readonly period: string;
   readonly rejectionComment?: string;
   readonly requestedAt: string;
@@ -35,6 +38,8 @@ export const ReviewItemStatusEnum = {
   Pending: 'PENDING',
   Approved: 'APPROVED',
   Rejected: 'REJECTED',
+  Withdrawn: 'WITHDRAWN',
+  Cancelled: 'CANCELLED',
 } as const;
 
 export type ReviewItemStatusEnum = (typeof ReviewItemStatusEnum)[keyof typeof ReviewItemStatusEnum];

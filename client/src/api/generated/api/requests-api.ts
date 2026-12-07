@@ -96,7 +96,7 @@ export function listOwnRequests(options?: RequestOptions): Promise<readonly OwnR
 /** The arguments of {@link listProjectRequests}. */
 export interface ListProjectRequestsParams {
   readonly id: string;
-  readonly status?: 'PENDING' | 'APPROVED' | 'REJECTED' | undefined;
+  readonly status?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN' | 'CANCELLED' | undefined;
   readonly page?: number | undefined;
   readonly size?: number | undefined;
 }
@@ -180,6 +180,33 @@ export function requestAccess(
       method: 'POST',
       path: `/api/projects/${encodeURIComponent(params.id)}/requests`,
       body: params.body,
+      responseType: 'json',
+    },
+    options,
+  );
+}
+
+/** The arguments of {@link withdrawRequest}. */
+export interface WithdrawRequestParams {
+  readonly id: string;
+}
+
+/** What {@link withdrawRequest} throws for a response with an error status. */
+export type WithdrawRequestError = ApiError<ApiProblem>;
+
+/** Tells whether something that {@link withdrawRequest} threw is a {@link WithdrawRequestError}; it looks at the class only, and trusts the API description for the body. */
+export function isWithdrawRequestError(error: unknown): error is WithdrawRequestError {
+  return error instanceof ApiError;
+}
+
+export function withdrawRequest(
+  params: WithdrawRequestParams,
+  options?: RequestOptions,
+): Promise<OwnRequest> {
+  return request<OwnRequest>(
+    {
+      method: 'POST',
+      path: `/api/requests/${encodeURIComponent(params.id)}/withdraw`,
       responseType: 'json',
     },
     options,

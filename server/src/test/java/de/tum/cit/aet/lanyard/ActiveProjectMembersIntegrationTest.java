@@ -71,7 +71,7 @@ class ActiveProjectMembersIntegrationTest extends ServerIntegration {
         processWork();
         access.remove(project, former.id(), admin.caller());
         conduct();
-        var requested = access.request(project, HASH, Period.ofMonths(12), null, bob.caller());
+        var requested = access.request(project, HASH, Period.ofMonths(12), null, null, bob.caller());
         access.approve(requested.id(), true, null, alice.caller());
         access.appoint(project, bob.tumId(), LocalDate.parse("2027-03-10"), admin.caller());
         processWork();

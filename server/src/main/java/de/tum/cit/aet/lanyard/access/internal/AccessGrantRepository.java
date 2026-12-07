@@ -2,6 +2,7 @@ package de.tum.cit.aet.lanyard.access.internal;
 
 import static de.tum.cit.aet.lanyard.access.AccessWorkflow.RequestStatus;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -26,6 +27,22 @@ interface AccessGrantRepository extends JpaRepository<AccessGrant, UUID> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<AccessGrant> findLockedByIdAndOrigin(UUID id, Origin origin);
+
+    List<Grant> findByUserAndStatusInOrderByRequestedAtAscIdAsc(UUID user, Collection<RequestStatus> status);
+
+    boolean existsByUserAndProjectAndAwaitsAcceptanceTrueAndStatus(UUID user, UUID project, RequestStatus status);
+
+    List<Grant> findByUserAndAwaitsAcceptanceTrueAndStatusOrderByRequestedAtAscIdAsc(UUID user, RequestStatus status);
+
+    List<Grant> findByProjectAndAwaitsAcceptanceTrueAndStatusOrderByRequestedAtAscIdAsc(UUID project,
+            RequestStatus status);
+
+    List<Grant> findByAwaitsAcceptanceTrueAndStatusOrderByRequestedAtAscIdAsc(RequestStatus status);
+
+    Optional<Grant> findFirstByMembershipAndKindAndStatus(UUID membership, AccessGrant.Kind kind, RequestStatus status);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<AccessGrant> findLockedById(UUID id);
 
     boolean existsByMembershipAndKindAndStatus(UUID membership, AccessGrant.Kind kind, RequestStatus status);
 

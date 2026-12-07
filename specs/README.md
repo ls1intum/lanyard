@@ -166,7 +166,20 @@ Draft of 2026-12-07. Items 1 to 4 of MVP.md, "Was in dieser Iteration bewusst fe
 | 009 | [Member overview](009-member-overview/spec.md) | Member lists per project, per org and for all orgs, with search and filters | OVW-1, OVW-2 | 007 for the org view |
 | 010 | [Enforcement](010-enforcement/spec.md) | Dry run, enforcing mode, legacy exemptions, per-resource check switch | PRJ-6, PRJ-8, LEG-1 | 007 |
 
-Built on 2026-12-07 (migrations 013 to 015). Their open decisions were decided with the defaults. Still open: the staging checks and quickstarts, the load tests (spec 009 SC-002, spec 010 SC-004) and the axe checks of the new pages.
+Built on 2026-12-07 (migrations 013 to 015). Their open decisions were decided with the defaults. The load criteria (spec 009 SC-002, spec 010 SC-004) run in `LoadIntegrationTest` on the test stack, and every new screen passes the axe check in light, dark and phone layouts. Still open: the staging checks and quickstarts.
+
+### Phase 2
+
+Built on 2026-12-07 (migrations 016 to 019). Builds on specs 001 to 010. Their open decisions were decided with the defaults. Still open: the quickstarts on the staging App and the TUM mail relay.
+
+| # | Spec | What it builds | Requirements |
+|---|---|---|---|
+| 011 | [Org cleanup modes](011-org-cleanup/spec.md) | Automatic or manual removal from the org after the last membership; the cleanup list | ORG-8 |
+| 012 | [Offboarding](012-offboarding/spec.md) | Platform admins end all access of a person at once | ACC-7 |
+| 013 | [Revoke, withdraw and justify](013-revoke-withdraw-justify/spec.md) | Early revocation, withdrawing requests, justification text | OVW-3, REQ-7, REQ-8 |
+| 014 | [Direct grants](014-direct-grants/spec.md) | Grants without a request, acceptance at next sign-in, direct extensions | REQ-9 |
+| 015 | [Audit log and request history](015-audit-and-history/spec.md) | Scoped audit log with export; other memberships on requests | OVW-4, OVW-5 |
+| 016 | [Notifications](016-notifications/spec.md) | Request, decision, reminder and digest mails; email settings | REQ-6, MEM-4, REQ-10 |
 
 ---
 

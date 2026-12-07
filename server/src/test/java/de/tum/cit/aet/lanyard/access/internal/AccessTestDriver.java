@@ -22,4 +22,12 @@ public final class AccessTestDriver {
     public static void expire(ApplicationContext context, UUID id) {
         context.getBean(MembershipLifecycle.class).expire(id);
     }
+
+    public static int remind(ApplicationContext context) {
+        return context.getBean(Notifications.class).remind();
+    }
+
+    public static int digest(ApplicationContext context) {
+        return context.getBean(Notifications.class).digest();
+    }
 }

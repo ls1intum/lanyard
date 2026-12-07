@@ -3,10 +3,15 @@ package de.tum.cit.aet.lanyard.identity.internal;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Collection;
+import java.util.EnumMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.context.ApplicationEventPublisher;
@@ -34,8 +39,11 @@ class Accounts implements UserDirectory {
 
     private final ApplicationEventPublisher events;
 
+    private final NotificationPreferenceRepository preferences;
+
     Accounts(UserAccountRepository users, LinkedAccountRepository linkedAccounts, Clock clock, AuditLog audit,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events, NotificationPreferenceRepository preferences) {
+        this.preferences = preferences;
         this.users = users;
         this.linkedAccounts = linkedAccounts;
         this.clock = clock;
@@ -180,5 +188,55 @@ class Accounts implements UserDirectory {
             return List.of();
         }
         return users.findProfilesByGithubIdIn(githubIds).stream().map(UserAccountRepository.Profile::account).toList();
+    }
+
+    @Override
+    public void markOffboarded(UUID id) {
+        users.findLockedById(id).orElseThrow(DomainProblem::notFound).offboard(clock.instant());
+    }
+
+    @Override
+    public List<Contact> recipients(Collection<UUID> ids, NotificationKind kind) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        var unique = new LinkedHashSet<>(ids);
+        var off = kind == NotificationKind.ERROR ? Set.<UUID>of()
+                : preferences.findByUserIdInAndKindAndEnabledFalse(unique, kind).stream()
+                        .map(NotificationPreference::userId).collect(Collectors.toSet());
+        return users.findByIdInAndEmailNotNull(unique).stream().filter(contact -> !off.contains(contact.id())).toList();
+    }
+
+    @Override
+    public Map<NotificationKind, Boolean> emailSettings(UUID user) {
+        var settings = new EnumMap<NotificationKind, Boolean>(NotificationKind.class);
+        for (NotificationKind kind : NotificationKind.values()) {
+            settings.put(kind, true);
+        }
+        preferences.findByUserId(user).forEach(preference -> settings.put(preference.kind(), preference.enabled()));
+        return settings;
+    }
+
+    @Override
+    @Transactional
+    public Map<NotificationKind, Boolean> setEmailSettings(UUID user, Map<NotificationKind, Boolean> settings) {
+        if (Boolean.FALSE.equals(settings.get(NotificationKind.ERROR))) {
+            throw DomainProblem.invalid("error_mails_required");
+        }
+        var current = preferences.findByUserId(user).stream()
+                .collect(Collectors.toMap(NotificationPreference::kind, preference -> preference));
+        settings.forEach((kind, enabled) -> {
+            if (kind == NotificationKind.ERROR || enabled == null) {
+                return;
+            }
+            var existing = current.get(kind);
+            if (existing != null) {
+                existing.enabled(enabled);
+            }
+            else {
+                preferences.save(new NotificationPreference(user, kind, enabled));
+            }
+        });
+        return emailSettings(user);
     }
 }

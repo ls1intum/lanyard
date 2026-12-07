@@ -28,7 +28,7 @@ interface UserAccountRepository extends JpaRepository<UserAccount, UUID> {
 
     String PROFILE = """
             SELECT u.id, u.tumId, u.name,
-                u.email, u.lastSignInAt, u.pictureConfirmedAt, g.githubId, g.login, g.linkedAt
+                u.email, u.lastSignInAt, u.pictureConfirmedAt, u.offboardedAt, g.githubId, g.login, g.linkedAt
             FROM UserAccount u LEFT JOIN LinkedAccount g ON g.userId = u.id
             """;
 
@@ -90,13 +90,13 @@ interface UserAccountRepository extends JpaRepository<UserAccount, UUID> {
     int insertSignedIn(UUID id, String tumId, String issuer, String subject);
 
     record Profile(UUID id, String tumId, String name, String email, Instant lastSignInAt, Instant pictureConfirmedAt,
-            Long githubId, String login, Instant linkedAt) {
+            Instant offboardedAt, Long githubId, String login, Instant linkedAt) {
 
         Account account() {
             var github = githubId == null ? null
                     : new LinkedGitHubAccount(Long.toString(githubId), login,
                             URI.create("https://avatars.githubusercontent.com/u/" + githubId), linkedAt);
-            return new Account(id, tumId, name, email, lastSignInAt, pictureConfirmedAt, github);
+            return new Account(id, tumId, name, email, lastSignInAt, pictureConfirmedAt, offboardedAt, github);
         }
     }
 }

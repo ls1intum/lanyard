@@ -1,5 +1,6 @@
 package de.tum.cit.aet.lanyard.organization.internal;
 
+import static de.tum.cit.aet.lanyard.organization.OrganizationCatalog.CleanupMode;
 import static de.tum.cit.aet.lanyard.organization.OrganizationCatalog.EnforcementMode;
 import static de.tum.cit.aet.lanyard.organization.OrganizationCatalog.InstallationProblem;
 import static de.tum.cit.aet.lanyard.organization.OrganizationCatalog.OrganizationState;
@@ -44,6 +45,10 @@ class GitHubOrganization extends AssignedIdEntity<UUID> {
     @Column(nullable = false)
     private EnforcementMode enforcementMode = EnforcementMode.DRY_RUN;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private CleanupMode cleanupMode = CleanupMode.AUTOMATIC;
+
     protected GitHubOrganization() {
     }
 
@@ -61,6 +66,14 @@ class GitHubOrganization extends AssignedIdEntity<UUID> {
 
     void rename(String newLogin) {
         this.login = newLogin;
+    }
+
+    CleanupMode cleanupMode() {
+        return cleanupMode;
+    }
+
+    void cleanupMode(CleanupMode mode) {
+        this.cleanupMode = mode;
     }
 
     EnforcementMode enforcementMode() {

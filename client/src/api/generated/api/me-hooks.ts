@@ -10,8 +10,21 @@
 import { queryOptions, useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import type { GitHubLinkStart } from '../models/git-hub-link-start';
 import type { Me } from '../models/me';
-import { confirmPicture, getMe, startGitHubLink } from './me-api';
-import type { ConfirmPictureError, GetMeError, StartGitHubLinkError } from './me-api';
+import {
+  confirmPicture,
+  getEmailSettings,
+  getMe,
+  setEmailSettings,
+  startGitHubLink,
+} from './me-api';
+import type {
+  ConfirmPictureError,
+  GetEmailSettingsError,
+  GetMeError,
+  SetEmailSettingsParams,
+  SetEmailSettingsError,
+  StartGitHubLinkError,
+} from './me-api';
 import type {
   MutationHookOptions,
   QueryHookOptions,
@@ -27,6 +40,53 @@ export const meQueryKey = ['me'] as const;
 export function useConfirmPicture(options?: MutationHookOptions<Me, void, ConfirmPictureError>) {
   return useMutation<Me, ConfirmPictureError>({
     mutationFn: () => confirmPicture(),
+    ...options,
+  });
+}
+
+/**
+ * The query key of {@link getEmailSettings} for these arguments.
+ */
+export function getEmailSettingsQueryKey() {
+  return [...meQueryKey, 'getEmailSettings'] as const;
+}
+
+/**
+ * The query options of {@link getEmailSettings}, for `queryClient.query` and the other functions of the query client.
+ */
+export function getEmailSettingsQueryOptions() {
+  return queryOptions<Readonly<Record<string, boolean>>, GetEmailSettingsError>({
+    queryKey: getEmailSettingsQueryKey(),
+    queryFn: ({ signal }) => getEmailSettings({ signal }),
+  });
+}
+
+/**
+ * Runs {@link getEmailSettings} as a query. `select` may return a part of the data, so that the component renders again only when that part changes.
+ */
+export function useGetEmailSettings<TSelected = Readonly<Record<string, boolean>>>(
+  options?: QueryHookOptions<Readonly<Record<string, boolean>>, GetEmailSettingsError, TSelected>,
+) {
+  return useQuery<Readonly<Record<string, boolean>>, GetEmailSettingsError, TSelected>({
+    queryKey: getEmailSettingsQueryKey(),
+    queryFn: ({ signal }) => getEmailSettings({ signal }),
+    ...options,
+  });
+}
+
+/**
+ * Runs {@link getEmailSettings} as a query that suspends the component until the data is there, for `<Suspense>` and error boundaries.
+ */
+export function useSuspenseGetEmailSettings<TSelected = Readonly<Record<string, boolean>>>(
+  options?: SuspenseQueryHookOptions<
+    Readonly<Record<string, boolean>>,
+    GetEmailSettingsError,
+    TSelected
+  >,
+) {
+  return useSuspenseQuery<Readonly<Record<string, boolean>>, GetEmailSettingsError, TSelected>({
+    queryKey: getEmailSettingsQueryKey(),
+    queryFn: ({ signal }) => getEmailSettings({ signal }),
     ...options,
   });
 }
@@ -68,6 +128,26 @@ export function useSuspenseGetMe<TSelected = Me>(
   return useSuspenseQuery<Me, GetMeError, TSelected>({
     queryKey: getMeQueryKey(),
     queryFn: ({ signal }) => getMe({ signal }),
+    ...options,
+  });
+}
+
+/**
+ * Runs {@link setEmailSettings} as a mutation: call `mutate(params)` to send the request.
+ */
+export function useSetEmailSettings(
+  options?: MutationHookOptions<
+    Readonly<Record<string, boolean>>,
+    SetEmailSettingsParams,
+    SetEmailSettingsError
+  >,
+) {
+  return useMutation<
+    Readonly<Record<string, boolean>>,
+    SetEmailSettingsError,
+    SetEmailSettingsParams
+  >({
+    mutationFn: (params) => setEmailSettings(params),
     ...options,
   });
 }

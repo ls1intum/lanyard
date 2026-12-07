@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Period;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -20,7 +21,7 @@ public interface AccessWorkflow {
     }
 
     enum EndReason {
-        REVOKED, EXPIRED, INVITATION_EXPIRED, PROVISIONING_FAILED
+        REVOKED, EXPIRED, INVITATION_EXPIRED, PROVISIONING_FAILED, OFFBOARDED
     }
 
     enum WaitingFor {
@@ -32,7 +33,7 @@ public interface AccessWorkflow {
     }
 
     enum RequestStatus {
-        PENDING, APPROVED, REJECTED
+        PENDING, APPROVED, REJECTED, WITHDRAWN, CANCELLED
     }
 
     /** A request for new access, or an extension of a membership (spec 008). */
@@ -71,18 +72,27 @@ public interface AccessWorkflow {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     record OwnRequest(UUID id, UUID projectId, String projectName, GrantKind kind, RequestStatus status,
             Instant requestedAt, Instant decidedAt, String rejectionComment, String period, String requestedDuration,
-            LocalDate requestedEndDate, UUID membershipId, Instant currentEndsAt) {
+            LocalDate requestedEndDate, UUID membershipId, Instant currentEndsAt, String justification) {
     }
 
+    /** {@code offboardedAt}: the person's last offboarding, shown on every later request (ACC-7, DD-40). */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     record Requester(UUID userId, String name, String tumId, String githubId, String githubLogin, URI avatarUrl,
-            URI profileUrl) {
+            URI profileUrl, Instant offboardedAt) {
+    }
+
+    /** A membership of the requester, shown on the review without audit details (OVW-4). */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record OtherMembership(UUID projectId, String projectName, String organizationLogin, Role role,
+            MembershipStatus status, Instant startsAt, Instant endsAt, Instant endedAt, EndReason endReason,
+            boolean sameProject) {
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     record ReviewItem(UUID id, GrantKind kind, RequestStatus status, Instant requestedAt, Requester requester,
             String period, String requestedDuration, LocalDate requestedEndDate, LocalDate latestEndDate,
-            Instant currentEndsAt, Instant conductAcceptedAt, String rejectionComment) {
+            Instant currentEndsAt, Instant conductAcceptedAt, String rejectionComment, String justification,
+            List<OtherMembership> otherMemberships) {
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -155,10 +165,11 @@ public interface AccessWorkflow {
     AccessPeriods accessPeriods();
 
     /** Exactly one of {@code duration} (a preset) and {@code endDate} (spec 008 FR-002). */
-    OwnRequest request(UUID project, String conductSha256, Period duration, LocalDate endDate, Caller caller);
+    OwnRequest request(UUID project, String conductSha256, Period duration, LocalDate endDate, String justification,
+            Caller caller);
 
     OwnRequest requestExtension(UUID membership, String conductSha256, Period duration, LocalDate endDate,
-            Caller caller);
+            String justification, Caller caller);
 
     List<OwnRequest> ownRequests(Caller caller);
 
@@ -178,4 +189,10 @@ public interface AccessWorkflow {
 
     /** The people expected in the project teams of an org, for enforcement (spec 010 FR-007). */
     List<ExpectedMember> expectedTeamMembers(UUID organization);
+
+    /**
+     * The GitHub user IDs of people Lanyard managed in the org before: an ended membership there and none pending or
+     * active (spec 011 FR-004).
+     */
+    Set<Long> formerMembers(UUID organization);
 }

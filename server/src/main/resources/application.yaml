@@ -67,6 +67,7 @@ lanyard:
     max-duration: P12M
     max-appointment: P12M
     acceptance-timeout: P30D
+    reminder-offsets: P14D,P3D
   mail:
     port: 587
     starttls: true

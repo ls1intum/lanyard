@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <!-- What happens to org membership after a person's last membership ends (spec 011, ORG-8). -->
+    <changeSet id="016_organization_cleanup_mode" author="lanyard">
+        <addColumn tableName="github_org">
+            <column name="cleanup_mode" type="text" defaultValue="AUTOMATIC"><constraints nullable="false"/></column>
+        </addColumn>
+        <sql>ALTER TABLE github_org ADD CONSTRAINT github_org_cleanup_mode_check CHECK (cleanup_mode IN ('AUTOMATIC','MANUAL'))</sql>
+    </changeSet>
+</databaseChangeLog>

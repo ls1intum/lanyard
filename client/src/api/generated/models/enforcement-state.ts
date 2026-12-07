@@ -8,9 +8,18 @@
  */
 
 export interface EnforcementState {
+  readonly cleanupMode: EnforcementStateCleanupModeEnum;
   readonly mode: EnforcementStateModeEnum;
   readonly orgAdmin: boolean;
 }
+
+export const EnforcementStateCleanupModeEnum = {
+  Automatic: 'AUTOMATIC',
+  Manual: 'MANUAL',
+} as const;
+
+export type EnforcementStateCleanupModeEnum =
+  (typeof EnforcementStateCleanupModeEnum)[keyof typeof EnforcementStateCleanupModeEnum];
 
 export const EnforcementStateModeEnum = {
   DryRun: 'DRY_RUN',

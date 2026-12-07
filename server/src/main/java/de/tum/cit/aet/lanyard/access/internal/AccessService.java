@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -65,11 +66,14 @@ class AccessService implements AccessWorkflow {
 
     private final MemberQueries memberQueries;
 
+    private final Notifications notifications;
+
     AccessService(MembershipStore members, GrantStore grants, UserDirectory users, OrganizationCatalog catalog,
             PermissionCheck permissions, MembershipLifecycle lifecycle, ProvisioningCommands provisioning,
             ConductService conduct, Settings settings, Clock clock, AuditLog audit, MemberQueries memberQueries,
-            @Value("${lanyard.github.web-url:https://github.com}") URI githubWeb) {
+            Notifications notifications, @Value("${lanyard.github.web-url:https://github.com}") URI githubWeb) {
         this.memberQueries = memberQueries;
+        this.notifications = notifications;
         this.members = members;
         this.grants = grants;
         this.users = users;
@@ -101,6 +105,7 @@ class AccessService implements AccessWorkflow {
         }
         UUID grant = grants.assign(account.id(), id, caller.userId(), end, false);
         UUID memberId = members.create(account.id(), project.organizationId(), id, grant, Role.MAINTAINER, end);
+        grants.link(grant, memberId);
         var member = members.find(memberId).orElseThrow();
         lifecycle.queueAddition(member);
         append(caller, account.id(), "MAINTAINER_APPOINTED", project, memberId, null, day.toString(), null);
@@ -119,6 +124,7 @@ class AccessService implements AccessWorkflow {
         users.lock(user);
         var member = openMaintainer(project, user);
         UUID grant = grants.assign(user, project, caller.userId(), end, true);
+        grants.link(grant, member.id());
         members.renew(member.id(), grant, end);
         var updated = members.find(member.id()).orElseThrow();
         if (updated.status() == MembershipStatus.PROVISIONING) {
@@ -249,6 +255,17 @@ class AccessService implements AccessWorkflow {
                 settings.access().maxDuration().toString());
     }
 
+    /** An optional free text of at most 1,000 characters (spec 013 REQ-7). */
+    static String justification(String text) {
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        if (text.strip().length() > 1000) {
+            throw new DomainProblem(400, "justification_too_long");
+        }
+        return text.strip();
+    }
+
     private static void requireOnePeriod(Period duration, LocalDate endDate) {
         if ((duration == null) == (endDate == null)) {
             throw new DomainProblem(400, "duration_or_end_date", "Send either duration or endDate");
@@ -257,8 +274,10 @@ class AccessService implements AccessWorkflow {
 
     @Override
     @Transactional
-    public OwnRequest request(UUID id, String digest, Period duration, LocalDate endDate, Caller caller) {
+    public OwnRequest request(UUID id, String digest, Period duration, LocalDate endDate, String justification,
+            Caller caller) {
         requireOnePeriod(duration, endDate);
+        String reason = justification(justification);
         Instant end = null;
         if (duration != null) {
             AccessDates.preset(duration, settings.access().durationPresets());
@@ -296,15 +315,18 @@ class AccessService implements AccessWorkflow {
         if (!text.sha256().equals(digest)) {
             throw DomainProblem.conflict("conduct_changed");
         }
-        UUID grant = grants.request(user.id(), id, duration, end, text);
+        UUID grant = grants.request(user.id(), id, duration, end, reason, text);
         append(caller, user.id(), "REQUEST_SENT", project, grant, null, null, describe(duration, end));
+        notifications.requestSent(project, user, false);
         return own(grants.get(grant));
     }
 
     @Override
     @Transactional
-    public OwnRequest requestExtension(UUID id, String digest, Period duration, LocalDate endDate, Caller caller) {
+    public OwnRequest requestExtension(UUID id, String digest, Period duration, LocalDate endDate, String justification,
+            Caller caller) {
         requireOnePeriod(duration, endDate);
+        String reason = justification(justification);
         var initial = members.find(id).filter(member -> member.user().equals(caller.userId()))
                 .orElseThrow(DomainProblem::notFound);
         catalog.lockProject(initial.project());
@@ -331,7 +353,8 @@ class AccessService implements AccessWorkflow {
         if (!text.sha256().equals(digest)) {
             throw DomainProblem.conflict("conduct_changed");
         }
-        UUID grant = grants.extension(member.user(), project.id(), member.id(), end, text);
+        UUID grant = grants.extension(member.user(), project.id(), member.id(), end, reason, text);
+        notifications.requestSent(project, users.get(member.user()), true);
         append(caller, member.user(), "EXTENSION_REQUESTED", project, grant, member.endsAt().toString(), end.toString(),
                 describe(duration, end));
         return own(grants.get(grant));
@@ -383,6 +406,10 @@ class AccessService implements AccessWorkflow {
         lifecycle.queueAddition(members.find(member).orElseThrow());
         append(caller, grant.user(), "REQUEST_APPROVED", project, id, "PENDING", "APPROVED",
                 describe(end == null ? grant.duration() : null, end));
+        notifications.decided(grant.user(), project, "Your access request was approved",
+                "Your request for access to " + project.name() + " was approved. Lanyard now adds you to the GitHub "
+                        + "team, or GitHub sends you an invitation to accept.",
+                "/access");
         return review(grants.get(id));
     }
 
@@ -440,6 +467,8 @@ class AccessService implements AccessWorkflow {
         }
         append(caller, grant.user(), "EXTENSION_APPROVED", project, grant.id(), "PENDING", "APPROVED",
                 describe(null, end));
+        notifications.decided(grant.user(), project, "Your extension was approved",
+                "Your access to " + project.name() + " now lasts until " + Notifications.day(end) + ".", "/access");
     }
 
     @Override
@@ -450,8 +479,15 @@ class AccessService implements AccessWorkflow {
             throw DomainProblem.invalid("comment_required");
         }
         grants.decide(id, caller.userId(), RequestStatus.REJECTED, comment.strip());
+        var project = catalog.project(grant.project());
         append(caller, grant.user(), grant.kind() == AccessGrant.Kind.RENEW ? "EXTENSION_REJECTED" : "REQUEST_REJECTED",
-                catalog.project(grant.project()), id, "PENDING", "REJECTED", comment.strip());
+                project, id, "PENDING", "REJECTED", comment.strip());
+        notifications.decided(grant.user(), project,
+                grant.kind() == AccessGrant.Kind.RENEW ? "Your extension was rejected"
+                        : "Your access request was rejected",
+                "Your " + (grant.kind() == AccessGrant.Kind.RENEW ? "extension request" : "request for access") + " to "
+                        + project.name() + " was rejected.\n\nComment:\n" + comment.strip(),
+                "/requests/" + id);
         return review(grants.get(id));
     }
 
@@ -473,19 +509,40 @@ class AccessService implements AccessWorkflow {
                 grant.status(), grant.requestedAt(), grant.decidedAt(), grant.rejectionComment(), period(grant),
                 grant.duration() == null ? null : grant.duration().toString(),
                 grant.endsAt() == null ? null : AccessDates.lastDay(grant.endsAt()), grant.membership(),
-                currentEnd(grant));
+                currentEnd(grant), grant.justification());
     }
 
     private ReviewItem review(GrantStore.Grant grant) {
         var user = users.get(grant.user());
         var github = user.github();
         var requester = new Requester(user.id(), user.name(), user.tumId(), github.id(), github.login(),
-                github.avatarUrl(), githubWeb.resolve("/" + github.login()));
+                github.avatarUrl(), githubWeb.resolve("/" + github.login()), user.offboardedAt());
         LocalDate latest = AccessDates.day(grant.requestedAt()).plus(settings.access().maxDuration());
         return new ReviewItem(grant.id(), kind(grant), grant.status(), grant.requestedAt(), requester, period(grant),
                 grant.duration() == null ? null : grant.duration().toString(),
                 grant.endsAt() == null ? null : AccessDates.lastDay(grant.endsAt()), latest, currentEnd(grant),
-                grants.acceptedAt(grant.id()), grant.rejectionComment());
+                grants.acceptedAt(grant.id()), grant.rejectionComment(), grant.justification(),
+                otherMemberships(grant.user(), grant.project()));
+    }
+
+    /** The requester's memberships, newest first, without audit details (OVW-4). */
+    private List<OtherMembership> otherMemberships(UUID user, UUID project) {
+        return members.forUser(user).stream().map(member -> {
+            var data = catalog.project(member.project());
+            return new OtherMembership(data.id(), data.name(), data.organizationLogin(), member.role(), member.status(),
+                    member.startsAt(), member.endsAt(), member.endedAt(), member.endReason(),
+                    member.project().equals(project));
+        }).toList();
+    }
+
+    @Override
+    public Set<Long> formerMembers(UUID organization) {
+        var open = members.openInOrg(organization).stream().map(MembershipStore.Member::user)
+                .collect(Collectors.toSet());
+        var former = members.endedInOrg(organization).stream().map(MembershipStore.Member::user)
+                .filter(user -> !open.contains(user)).collect(Collectors.toSet());
+        return users.accounts(former).stream().filter(account -> account.github() != null)
+                .map(account -> Long.parseLong(account.github().id())).collect(Collectors.toSet());
     }
 
     private static GrantKind kind(GrantStore.Grant grant) {

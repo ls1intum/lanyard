@@ -10,4 +10,5 @@
 export interface NewRequestWithEndDate {
   readonly conductSha256: string;
   readonly endDate: string;
+  readonly justification?: string;
 }
