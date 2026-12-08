@@ -2958,6 +2958,36 @@
         "tags" : [ "Users" ]
       }
     },
+    "/api/users/{id}/github" : {
+      "delete" : {
+        "operationId" : "unlinkUserGitHub",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Users" ]
+      }
+    },
     "/api/users/{id}/offboard" : {
       "post" : {
         "operationId" : "offboardUser",

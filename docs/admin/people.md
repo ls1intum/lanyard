@@ -15,6 +15,14 @@ When someone leaves TUM or a group, open **Manage → People**, search by TUM ID
 
 You cannot offboard yourself. If the person signs in again later, they can request access as usual; maintainers see the offboarding date on the review.
 
+## Unlink a wrongly linked GitHub account
+
+A person's GitHub link is permanent for them, but a platform admin can remove it when the wrong account was linked. Open **Manage → People**, find the person and select **Unlink GitHub**.
+
+Lanyard only unlinks a person without pending or active memberships, open requests or direct grants waiting for acceptance; otherwise it tells you to offboard them first. Offboarding removes the wrongly linked account from every team and organization. Unlinking itself changes nothing on GitHub.
+
+After unlinking, the person links a GitHub account and confirms its picture again at their next sign-in, and can then request access as usual. The GitHub account that was unlinked is free to be linked by its owner. The audit log records the unlinked account as **GITHUB_UNLINKED**. You cannot unlink yourself.
+
 ## Audit log
 
 **Manage → Audit log** lists every change Lanyard records: requests and decisions, revocations, grants and extensions, appointments, offboardings, settings and GitHub changes. Platform admins see all events, org admins the events of their organizations, and maintainers those of their projects. Search the action, subject and details, filter by action and date, and choose the order. **Export CSV** and **Export JSON** download up to 10,000 events with the same filters. Cells that a spreadsheet would read as a formula are prefixed with an apostrophe.

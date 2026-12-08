@@ -1543,3 +1543,38 @@ describe('deleting projects and organizations (PRJ-9, spec 017)', () => {
     expect(calls).toEqual(['preview', 'remove']);
   });
 });
+
+describe('unlinking a GitHub account (spec 018)', () => {
+  it('tells the admin to offboard first, then unlinks', async () => {
+    let open = true;
+    mount('/manage/people', 'admin', {
+      'GET /api/users?q=stud': () => ({
+        body: [
+          {
+            userId: 'student',
+            tumId: 'student',
+            name: 'Student Tester',
+            githubLogin: 'wrong-account',
+            openMemberships: open ? 1 : 0,
+            offboarded: !open,
+            lastSignInAt: at,
+          },
+        ],
+      }),
+      'DELETE /api/users/student/github': () =>
+        open ? { status: 409, body: { code: 'open_access' } } : { status: 204, body: undefined },
+    });
+    fireEvent.change(await screen.findByRole('searchbox'), { target: { value: 'stud' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Unlink GitHub' }));
+    let dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Unlink GitHub' }));
+    expect(await within(dialog).findByText(/Offboard them first, then unlink/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    open = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Unlink GitHub' }));
+    dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Unlink GitHub' }));
+    expect(await screen.findByText(/@wrong-account is unlinked from Student Tester/)).toBeTruthy();
+  });
+});
