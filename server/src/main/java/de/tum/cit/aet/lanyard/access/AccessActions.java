@@ -46,6 +46,12 @@ public interface AccessActions {
 
     Offboarding offboard(UUID user, boolean preview, Caller caller);
 
+    /**
+     * Removes a person's GitHub link (spec 018). Refused with {@code 409 open_access} while the person has a pending or
+     * active membership, a pending request or a waiting direct grant: offboard them first.
+     */
+    void unlinkGitHub(UUID user, Caller caller);
+
     void revoke(UUID membership, String comment, Caller caller);
 
     OwnRequest withdraw(UUID grant, Caller caller);

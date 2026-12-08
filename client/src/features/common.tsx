@@ -65,6 +65,10 @@ const errors: Record<string, string> = {
   not_on_cleanup_list: 'This person is no longer on the cleanup list. Run a dry run to refresh it.',
   not_waiting: 'This grant is no longer waiting for acceptance.',
   own_offboarding: 'Ask another platform admin to offboard you.',
+  own_unlink: 'Ask another platform admin to unlink your GitHub account.',
+  open_access:
+    'This person still has open memberships, requests or grants. Offboard them first, then unlink.',
+  not_linked: 'This person has no linked GitHub account.',
   reason_required: 'Enter a reason between 1 and 500 characters.',
 };
 

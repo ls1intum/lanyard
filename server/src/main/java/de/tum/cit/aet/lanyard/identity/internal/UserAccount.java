@@ -67,6 +67,11 @@ class UserAccount {
         this.offboardedAt = at;
     }
 
+    /** The confirmation was for the picture of the unlinked GitHub account (spec 018). */
+    void resetPicture() {
+        this.pictureConfirmedAt = null;
+    }
+
     void confirmPicture(Instant at) {
         this.pictureConfirmedAt = at;
     }

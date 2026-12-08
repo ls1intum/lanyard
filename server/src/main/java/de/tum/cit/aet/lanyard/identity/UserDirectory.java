@@ -32,6 +32,12 @@ public interface UserDirectory {
     /** Records an offboarding (spec 012); the caller ends the access in the same transaction. */
     void markOffboarded(UUID id);
 
+    /**
+     * Removes the person's GitHub link and picture confirmation, so their next sign-in links an account again (ACC-3,
+     * spec 018). The caller checks that no access is open; returns the removed link.
+     */
+    LinkedGitHubAccount unlinkGitHub(UUID id);
+
     /** The people among {@code ids} with an email address who have not switched this kind off. */
     List<Contact> recipients(Collection<UUID> ids, NotificationKind kind);
 
