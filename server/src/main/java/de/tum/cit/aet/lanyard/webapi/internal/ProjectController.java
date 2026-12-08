@@ -3,6 +3,7 @@ package de.tum.cit.aet.lanyard.webapi.internal;
 import static de.tum.cit.aet.lanyard.organization.OrganizationCatalog.CreateProject;
 import static de.tum.cit.aet.lanyard.organization.OrganizationCatalog.GitHubResourceView;
 import static de.tum.cit.aet.lanyard.organization.OrganizationCatalog.Project;
+import static de.tum.cit.aet.lanyard.organization.OrganizationCatalog.ProjectDeletion;
 import static de.tum.cit.aet.lanyard.organization.OrganizationCatalog.ProjectSetupPreview;
 import static de.tum.cit.aet.lanyard.organization.OrganizationCatalog.RepositoryChangePreview;
 import static de.tum.cit.aet.lanyard.organization.OrganizationCatalog.SetupState;
@@ -18,6 +19,7 @@ import jakarta.validation.constraints.Positive;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -81,6 +83,16 @@ class ProjectController {
             @AuthenticationPrincipal Caller caller) {
         permissions.requirePlatformAdmin(caller);
         return catalog.replaceRepositories(id, body.repositoryIds(), preview, access.memberCount(id), caller.userId());
+    }
+
+    /** Ends all access in the project and deletes it (PRJ-9, DD-35); {@code preview} only reports the effects. */
+    @DeleteMapping("/api/projects/{id}")
+    ProjectDeletion deleteProject(@PathVariable UUID id, @RequestParam(defaultValue = "false") boolean preview,
+            @RequestParam(defaultValue = "false") boolean deleteTeams, @AuthenticationPrincipal Caller caller) {
+        permissions.requirePlatformAdmin(caller);
+        catalog.project(id);
+        return catalog.deleteProject(id, preview, deleteTeams, access.memberCount(id), access.openRequestCount(id),
+                caller.userId());
     }
 
     @GetMapping("/api/projects/{id}/resources")

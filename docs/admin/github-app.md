@@ -107,6 +107,16 @@ Ask an organization owner to fix the cause on GitHub under **Settings → GitHub
 
 GitHub reports these changes to Lanyard, which checks the installation again. If the status does not change, select **Check installation**.
 
+## Remove an organization
+
+Remove an organization when Lanyard should no longer manage it. Removing changes nothing on GitHub.
+
+1. Open the organization under **Manage → Organizations** and select **Remove organization**.
+2. Review the number of projects and of people with access whose Lanyard records are deleted.
+3. Select **Remove organization**.
+
+Lanyard deletes the organization, its projects, their requests and memberships, legacy exemptions and access check results. People keep their access on GitHub, and teams and repository roles stay as they are. Lanyard cancels the organization's queued GitHub changes and no longer ends anyone's access there, so review the organization's members on GitHub yourself. The audit log keeps what happened. To stop GitHub from sending events, ask an organization owner to uninstall the App. You can link the organization again later; it then starts without projects.
+
 ## Recommended organization settings
 
 Lanyard grants access through teams. Ask the organization owners to set up the organization so that access outside Lanyard stays small:

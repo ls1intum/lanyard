@@ -81,6 +81,10 @@ class CatalogQueries {
         return projects.findProject(id).map(ProjectRow::project).orElseThrow(DomainProblem::notFound);
     }
 
+    Optional<Project> findProject(UUID id) {
+        return projects.findProject(id).map(ProjectRow::project);
+    }
+
     void lockProject(UUID id) {
         projects.findLockedById(id).orElseThrow(DomainProblem::notFound);
     }

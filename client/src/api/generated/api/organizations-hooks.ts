@@ -17,10 +17,12 @@ import {
 import type { SkipToken } from '@tanstack/react-query';
 import type { OrgAdmins } from '../models/org-admins';
 import type { OrgRepository } from '../models/org-repository';
+import type { OrganizationDeletion } from '../models/organization-deletion';
 import type { OrganizationDetails } from '../models/organization-details';
 import type { OrganizationSummary } from '../models/organization-summary';
 import type { ProjectSummary } from '../models/project-summary';
 import {
+  deleteOrganization,
   getOrganization,
   linkOrganization,
   listOrganizationAdmins,
@@ -31,6 +33,8 @@ import {
   verifyInstallation,
 } from './organizations-api';
 import type {
+  DeleteOrganizationParams,
+  DeleteOrganizationError,
   GetOrganizationParams,
   GetOrganizationError,
   LinkOrganizationParams,
@@ -55,6 +59,22 @@ import type {
 
 /** The start of the key of every query in OrganizationsApi; invalidate it to refetch them all. */
 export const organizationsQueryKey = ['organizations'] as const;
+
+/**
+ * Runs {@link deleteOrganization} as a mutation: call `mutate(params)` to send the request.
+ */
+export function useDeleteOrganization(
+  options?: MutationHookOptions<
+    OrganizationDeletion,
+    DeleteOrganizationParams,
+    DeleteOrganizationError
+  >,
+) {
+  return useMutation<OrganizationDeletion, DeleteOrganizationError, DeleteOrganizationParams>({
+    mutationFn: (params) => deleteOrganization(params),
+    ...options,
+  });
+}
 
 /**
  * The query key of {@link getOrganization} for these arguments.

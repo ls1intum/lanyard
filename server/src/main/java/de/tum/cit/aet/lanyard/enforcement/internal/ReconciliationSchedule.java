@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 import de.tum.cit.aet.lanyard.enforcement.Enforcement.Trigger;
 import de.tum.cit.aet.lanyard.organization.OrganizationCatalog;
 import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.OrganizationState;
+import de.tum.cit.aet.lanyard.organization.OrganizationEvents;
 import de.tum.cit.aet.lanyard.provisioning.ProvisioningEvents;
 
 /** Runs the access checks every night and 5 minutes after the last "GitHub changed" event of an org (FR-003). */
@@ -40,6 +41,12 @@ class ReconciliationSchedule {
         catalog.organizations().stream().filter(
                 org -> org.state() == OrganizationState.READY && catalog.githubOrg(org.id()).id() == event.orgId())
                 .forEach(org -> changed.put(org.id(), clock.instant()));
+    }
+
+    /** A removed org gets no more runs (spec 017). */
+    @EventListener
+    public void organizationDeleted(OrganizationEvents.OrganizationDeleted event) {
+        changed.remove(event.organizationId());
     }
 
     void purge() {

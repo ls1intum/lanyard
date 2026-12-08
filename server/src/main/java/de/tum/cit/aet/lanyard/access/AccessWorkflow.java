@@ -156,6 +156,12 @@ public interface AccessWorkflow {
 
     int memberCount(UUID project);
 
+    /** Pending requests and direct grants waiting for acceptance in the project. */
+    int openRequestCount(UUID project);
+
+    /** People with a pending or active membership in any project of the org. */
+    int organizationMemberCount(UUID organization);
+
     OpenState openState(UUID project, boolean reasons);
 
     Conduct conduct();

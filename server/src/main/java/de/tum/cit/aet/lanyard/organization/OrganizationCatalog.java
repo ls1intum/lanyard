@@ -89,6 +89,17 @@ public interface OrganizationCatalog {
     record OrganizationRef(UUID id, String login) {
     }
 
+    /**
+     * The effects of deleting a project (PRJ-9, DD-35): {@code peopleLosingAccess} people with a pending or active
+     * membership, and the GitHub teams that are deleted too when asked.
+     */
+    record ProjectDeletion(boolean applied, int peopleLosingAccess, int openRequests, List<String> teamsToDelete) {
+    }
+
+    /** The effects of removing an org from Lanyard (spec 017); nothing changes on GitHub. */
+    record OrganizationDeletion(boolean applied, int projects, int peopleWithAccess, int cancelledTasks) {
+    }
+
     /** An owner of the org on GitHub, with the Lanyard user linked to that GitHub account, if any. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     record OrgAdmin(long githubId, String login, URI avatarUrl, UUID userId, String name, String tumId) {
@@ -159,6 +170,9 @@ public interface OrganizationCatalog {
 
     Project project(UUID id);
 
+    /** The project, or empty when it was deleted. */
+    Optional<Project> findProject(UUID id);
+
     void lockProject(UUID id);
 
     ProjectSetupPreview preview(UUID org, CreateProject body);
@@ -171,6 +185,19 @@ public interface OrganizationCatalog {
             UUID actor);
 
     Project setAcceptsRequests(UUID project, boolean accepts, UUID actor);
+
+    /**
+     * Deletes a project after ending its access (PRJ-9, DD-35). {@code people} and {@code requests} are the counts the
+     * preview reports; {@code deleteTeams} also queues the deletion of both GitHub teams.
+     */
+    ProjectDeletion deleteProject(UUID project, boolean preview, boolean deleteTeams, int people, int requests,
+            UUID actor);
+
+    /**
+     * Removes an org and its projects from Lanyard without changing anything on GitHub (spec 017): access, teams and
+     * repository roles stay, and open GitHub changes of the org are cancelled.
+     */
+    OrganizationDeletion deleteOrganization(UUID org, boolean preview, int people, UUID actor);
 
     Optional<MembershipTarget> target(UUID project, Role role);
 

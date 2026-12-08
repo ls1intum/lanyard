@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Button, Card, FormField, Input, Tag, ToggleSwitch } from '@tumaet/ui-react';
+import { Button, Card, Checkbox, FormField, Input, Tag, ToggleSwitch } from '@tumaet/ui-react';
 import { ModalDialog } from '../../layout/Overlays';
-import { Link, NavLink, useParams } from 'react-router';
+import { Link, NavLink, useNavigate, useParams } from 'react-router';
 import {
   listMaintainersQueryKey,
   useAppointMaintainer,
@@ -10,7 +10,11 @@ import {
   useRemoveMaintainer,
   useRenewMaintainer,
 } from '../../api/generated/api/maintainers-hooks';
-import { useListOrganizationRepositories } from '../../api/generated/api/organizations-hooks';
+import {
+  listOrganizationProjectsQueryKey,
+  listOrganizationsQueryKey,
+  useListOrganizationRepositories,
+} from '../../api/generated/api/organizations-hooks';
 import {
   getProjectQueryKey,
   getProjectResourcesQueryKey,
@@ -18,12 +22,15 @@ import {
   useGetProject,
   useGetProjectResources,
   useReplaceProjectRepositories,
+  useDeleteProject,
   useSetAcceptsRequests,
 } from '../../api/generated/api/projects-hooks';
 import { useSetResourceReconcile } from '../../api/generated/api/enforcement-hooks';
 import type { GitHubResourceView } from '../../api/generated/models/git-hub-resource-view';
 import type { Maintainer } from '../../api/generated/models/maintainer';
 import type { Me } from '../../api/generated/models/me';
+import type { ProjectDetails } from '../../api/generated/models/project-details';
+import type { ProjectDeletion } from '../../api/generated/models/project-deletion';
 import type { RepositoryChangePreview } from '../../api/generated/models/repository-change-preview';
 import { Blank, ErrorMessage, Loading, Page, RequireAccount, label } from '../common';
 import { RepositoryPicker } from './OrganizationPages';
@@ -147,6 +154,102 @@ function EditRepositories({
   );
 }
 
+/** Platform admins delete a project after a preview of who loses access (PRJ-9). */
+function DeleteProject({ project }: { project: ProjectDetails }) {
+  const [preview, setPreview] = useState<ProjectDeletion>();
+  const [deleteTeams, setDeleteTeams] = useState(false);
+  const navigate = useNavigate();
+  const cache = useQueryClient();
+  const remove = useDeleteProject({
+    onSuccess: async (result) => {
+      if (!result.applied) {
+        setPreview(result);
+        return;
+      }
+      await navigate(`/manage/platform/orgs/${project.organizationId}`);
+      cache.removeQueries({ queryKey: getProjectQueryKey({ id: project.id }) });
+      cache.removeQueries({ queryKey: getProjectResourcesQueryKey({ id: project.id }) });
+      await Promise.all([
+        cache.invalidateQueries({ queryKey: listProjectsQueryKey() }),
+        cache.invalidateQueries({
+          queryKey: listOrganizationProjectsQueryKey({ id: project.organizationId }),
+        }),
+        cache.invalidateQueries({ queryKey: listOrganizationsQueryKey() }),
+      ]);
+    },
+  });
+  const close = () => {
+    setPreview(undefined);
+    setDeleteTeams(false);
+    remove.reset();
+  };
+  return (
+    <Card>
+      <div className="stack">
+        <h2>Delete project</h2>
+        <p className="muted">
+          Deleting ends every membership in the project, cancels open requests and removes the
+          people from its GitHub teams. It cannot be undone.
+        </p>
+        <div className="actions">
+          <Button
+            severity="danger"
+            variant="outlined"
+            disabled={remove.isPending}
+            onClick={() => {
+              // The preview names the teams, so it always asks with deleteTeams.
+              remove.mutate({ id: project.id, preview: true, deleteTeams: true });
+            }}
+          >
+            Delete project
+          </Button>
+        </div>
+        {!preview && <ErrorMessage error={remove.error} />}
+        {preview && (
+          <ModalDialog header={`Delete ${project.name}?`} onClose={close}>
+            <div className="stack">
+              <p>
+                {preview.peopleLosingAccess === 1
+                  ? '1 person loses access.'
+                  : `${String(preview.peopleLosingAccess)} people lose access.`}{' '}
+                {preview.openRequests === 1
+                  ? '1 open request is cancelled.'
+                  : `${String(preview.openRequests)} open requests are cancelled.`}
+              </p>
+              {preview.teamsToDelete.length > 0 && (
+                <label className="choice">
+                  <Checkbox
+                    checked={deleteTeams}
+                    onChange={(event) => {
+                      setDeleteTeams(event.currentTarget.checked);
+                    }}
+                  />{' '}
+                  Also delete the GitHub teams {preview.teamsToDelete.join(' and ')}
+                </label>
+              )}
+              <ErrorMessage error={remove.error} />
+              <div className="actions">
+                <Button
+                  severity="danger"
+                  disabled={remove.isPending}
+                  onClick={() => {
+                    remove.mutate({ id: project.id, deleteTeams });
+                  }}
+                >
+                  Delete project
+                </Button>
+                <Button variant="outlined" onClick={close}>
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          </ModalDialog>
+        )}
+      </div>
+    </Card>
+  );
+}
+
 /** Polls while GitHub setup runs and stops once it is ready. */
 function untilReady(query: { state: { data?: { setupState: string } | undefined } }) {
   return query.state.data?.setupState === 'READY' ? false : 10_000;
@@ -265,6 +368,7 @@ function ProjectSettings({ id, me, roles }: { id: string; me: Me; roles: Project
             onSavedChange={setRepositoriesSaved}
           />
         )}
+        {project.data && me.roles.platformAdmin && <DeleteProject project={project.data} />}
       </div>
     </Page>
   );

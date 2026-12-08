@@ -148,6 +148,12 @@ class MembershipLifecycle {
      * {@code forceOrgExit}, which offboarding sets (spec 011 FR-002, spec 012).
      */
     void end(MembershipStore.Member member, EndReason reason, UUID actor, boolean forceOrgExit) {
+        end(member, reason, actor, forceOrgExit, true);
+    }
+
+    /** {@code projectContinues} is false while the project is deleted: nobody is told it lacks a maintainer then. */
+    void end(MembershipStore.Member member, EndReason reason, UUID actor, boolean forceOrgExit,
+            boolean projectContinues) {
         if (member.status() == MembershipStatus.ENDED) {
             return;
         }
@@ -180,7 +186,7 @@ class MembershipLifecycle {
             }
         }
         audit(member, actor, "MEMBERSHIP_ENDED", reason.name());
-        if (member.role() == OrganizationCatalog.Role.MAINTAINER
+        if (projectContinues && member.role() == OrganizationCatalog.Role.MAINTAINER
                 && members.activeMaintainers(member.project(), clock.instant()).isEmpty()) {
             notifications.noMaintainer(catalog.project(member.project()));
         }

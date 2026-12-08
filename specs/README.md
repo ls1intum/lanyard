@@ -180,6 +180,7 @@ Built on 2026-12-07 (migrations 016 to 019). Builds on specs 001 to 010. Their o
 | 014 | [Direct grants](014-direct-grants/spec.md) | Grants without a request, acceptance at next sign-in, direct extensions | REQ-9 |
 | 015 | [Audit log and request history](015-audit-and-history/spec.md) | Scoped audit log with export; other memberships on requests | OVW-4, OVW-5 |
 | 016 | [Notifications](016-notifications/spec.md) | Request, decision, reminder and digest mails; email settings | REQ-6, MEM-4, REQ-10 |
+| 017 | [Deleting projects and removing organizations](017-delete-projects-and-orgs/spec.md) | Project deletion with its access and optionally its teams; removing an org from Lanyard without changing GitHub | PRJ-9 (deletion), ORG-9 |
 
 ---
 

@@ -86,6 +86,11 @@ class ProvisioningService implements ProvisioningCommands {
     }
 
     @Override
+    public int cancelOpenTasks(long githubOrgId) {
+        return tasks.cancelOrg(githubOrgId);
+    }
+
+    @Override
     public List<Task> tasksOf(UUID membershipId) {
         return tasks.forMembership(membershipId);
     }

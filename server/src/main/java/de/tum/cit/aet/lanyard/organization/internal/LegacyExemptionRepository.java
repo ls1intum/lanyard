@@ -7,6 +7,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 
 interface LegacyExemptionRepository extends JpaRepository<LegacyExemption, UUID> {
 
@@ -14,4 +16,9 @@ interface LegacyExemptionRepository extends JpaRepository<LegacyExemption, UUID>
 
     Optional<LegacyExemption> findByOrganizationIdAndSubjectTypeAndGithubIdAndEndedAtIsNull(UUID organizationId,
             ExemptionSubject subjectType, long githubId);
+
+    /** Deletes in bulk (PRJ-9, spec 017); the transaction writes pending changes first. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("DELETE FROM LegacyExemption l WHERE l.organizationId = :id")
+    int deleteByOrganization(UUID id);
 }

@@ -53,6 +53,12 @@ public final class TaskRequests {
                 new Payload(org, team, null, null, name, name + " (managed by Lanyard)", null, null));
     }
 
+    /** Deletes a project team on GitHub when its project is deleted (PRJ-9, DD-35); runs in the team's lane. */
+    public static TaskRequest deleteTeam(UUID project, Org org, Team team) {
+        return new TaskRequest(Type.DELETE_TEAM, "delete:" + teamLane(org, team), teamLane(org, team), null, project,
+                new Payload(org, team, null, null, null, null, null, null));
+    }
+
     /** The deduplication key prefix of every enforcement task of the org (spec 010). */
     public static String enforcementPrefix(Org org) {
         return "enf:" + org.id() + ":";

@@ -6,6 +6,7 @@ import static de.tum.cit.aet.lanyard.access.AccessWorkflow.RequestStatus;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.Period;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -123,6 +124,20 @@ class GrantStore {
     /** Whether an extension of this membership is pending. */
     boolean extensionPending(UUID membership) {
         return grants.existsByMembershipAndKindAndStatus(membership, Kind.RENEW, RequestStatus.PENDING);
+    }
+
+    int openCount(UUID project) {
+        return Math.toIntExact(grants.countOpen(project, RequestStatus.PENDING, RequestStatus.APPROVED));
+    }
+
+    /** Drops the links to memberships and the acceptances, so that the memberships can be deleted next. */
+    void unlinkProjects(Collection<UUID> projects) {
+        grants.unlinkMemberships(projects);
+        grants.deleteAcceptances(projects);
+    }
+
+    void deleteProjects(Collection<UUID> projects) {
+        grants.deleteByProjects(projects);
     }
 
     boolean pending(UUID user, UUID project) {

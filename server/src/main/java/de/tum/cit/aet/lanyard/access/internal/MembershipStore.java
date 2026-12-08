@@ -4,6 +4,7 @@ import static de.tum.cit.aet.lanyard.access.AccessWorkflow.EndReason;
 import static de.tum.cit.aet.lanyard.access.AccessWorkflow.MembershipStatus;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -100,6 +101,18 @@ class MembershipStore {
 
     int count(UUID project) {
         return Math.toIntExact(memberships.countUsersByProjectAndStatusNot(project, MembershipStatus.ENDED));
+    }
+
+    int countInOrg(UUID org) {
+        return Math.toIntExact(memberships.countUsersByOrgAndStatusNot(org, MembershipStatus.ENDED));
+    }
+
+    List<Member> openInProject(UUID project) {
+        return memberships.findByProjectAndStatusNotOrderByUserAscIdAsc(project, MembershipStatus.ENDED);
+    }
+
+    void deleteProjects(Collection<UUID> projects) {
+        memberships.deleteByProjects(projects);
     }
 
     // The callers run in a transaction, which writes the changes on flush.

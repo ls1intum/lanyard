@@ -95,6 +95,22 @@ interface ProvisioningTaskRepository extends JpaRepository<ProvisioningTask, UUI
             """)
     List<String> findOpenPayloads(long org);
 
+    // Native: reads the org from the JSON payload.
+    @Query(nativeQuery = true, value = """
+            SELECT id FROM provisioning_task
+            WHERE status IN ('PENDING','FAILED') AND CAST(payload -> 'org' ->> 'id' AS bigint) = :org
+            ORDER BY position
+            """)
+    List<UUID> findOpenIds(long org);
+
+    /** Stops watching the invitations sent in the org (spec 017); like {@link #cancelInvitations}. */
+    @Modifying(flushAutomatically = true)
+    @Query(nativeQuery = true, value = """
+            UPDATE provisioning_task SET outcome = 'CANCELLED', outcome_details = NULL, outcome_applied_at = :now
+            WHERE status = 'DONE' AND outcome = 'INVITED' AND CAST(payload -> 'org' ->> 'id' AS bigint) = :org
+            """)
+    int cancelWatchedInvitations(long org, Instant now);
+
     List<ProvisioningTask> findByMembershipIdInAndTypeOrderByPosition(Collection<UUID> membershipIds, Type type);
 
     @Query("""

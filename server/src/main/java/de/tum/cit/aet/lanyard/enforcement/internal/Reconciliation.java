@@ -16,6 +16,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.event.EventListener;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
@@ -31,6 +32,7 @@ import de.tum.cit.aet.lanyard.organization.OrganizationCatalog;
 import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.CleanupMode;
 import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.EnforcementMode;
 import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.OrganizationState;
+import de.tum.cit.aet.lanyard.organization.OrganizationEvents;
 import de.tum.cit.aet.lanyard.platform.AuditLog;
 import de.tum.cit.aet.lanyard.platform.DomainProblem;
 import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands;
@@ -184,9 +186,9 @@ class Reconciliation implements Enforcement, DisposableBean {
 
     private void record(UUID runId, UUID org, ProvisioningCommands.Org githubOrg, List<Comparison.Item> items,
             boolean dryRun) {
-        var run = runs.findLockedById(runId).orElseThrow();
-        if (run.status() != RunStatus.RUNNING) {
-            // The stale-run sweep failed it meanwhile; acting now would contradict its status.
+        var run = runs.findLockedById(runId).orElse(null);
+        if (run == null || run.status() != RunStatus.RUNNING) {
+            // The stale-run sweep failed it meanwhile, or its org was removed (spec 017); acting now would be wrong.
             return;
         }
         var counts = new TreeMap<String, Integer>();
@@ -226,8 +228,8 @@ class Reconciliation implements Enforcement, DisposableBean {
 
     private void fail(UUID id, UUID org, String message) {
         boolean failed = Boolean.TRUE.equals(transactions.execute(status -> {
-            var run = runs.findLockedById(id).orElseThrow();
-            if (run.status() != RunStatus.RUNNING) {
+            var run = runs.findLockedById(id).orElse(null);
+            if (run == null || run.status() != RunStatus.RUNNING) {
                 return false;
             }
             run.fail(clock.instant(), message);
@@ -239,6 +241,15 @@ class Reconciliation implements Enforcement, DisposableBean {
         var login = catalog.organization(org, false).login();
         alerts.add("reconciliation:" + id, "The access check of " + login + " failed",
                 "Lanyard could not check the access in " + login + " and changed nothing.\nReason: " + message);
+    }
+
+    /**
+     * Deletes the runs of an org removed from Lanyard with their findings (spec 017), in the removing transaction. The
+     * lock waits for a run that is recording its findings; a run still reading GitHub then finds no row and stops.
+     */
+    @EventListener
+    public void organizationDeleted(OrganizationEvents.OrganizationDeleted event) {
+        runs.deleteByOrganization(event.organizationId());
     }
 
     /**

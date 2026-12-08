@@ -220,6 +220,16 @@ class AccessService implements AccessWorkflow {
     }
 
     @Override
+    public int openRequestCount(UUID project) {
+        return grants.openCount(project);
+    }
+
+    @Override
+    public int organizationMemberCount(UUID organization) {
+        return members.countInOrg(organization);
+    }
+
+    @Override
     public OpenState openState(UUID id, boolean showReasons) {
         var project = catalog.project(id);
         var reasons = new ArrayList<NotOpenBecause>();

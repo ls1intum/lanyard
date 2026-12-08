@@ -82,6 +82,7 @@ models/open-state.ts
 models/org-admin.ts
 models/org-admins.ts
 models/org-repository.ts
+models/organization-deletion.ts
 models/organization-details.ts
 models/organization-ref.ts
 models/organization-summary.ts
@@ -90,6 +91,7 @@ models/own-membership.ts
 models/own-request.ts
 models/periods.ts
 models/person.ts
+models/project-deletion.ts
 models/project-details.ts
 models/project-setup-preview.ts
 models/project-summary.ts

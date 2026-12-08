@@ -12,12 +12,19 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 
 interface ReconciliationRunRepository extends JpaRepository<ReconciliationRun, UUID> {
 
     /** Locks the run, so the stale-run sweep and the end of the run cannot both decide its status. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<ReconciliationRun> findLockedById(UUID id);
+
+    /** Deletes the org's runs; the database deletes their findings (spec 017). */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("DELETE FROM ReconciliationRun r WHERE r.organizationId = :organization")
+    int deleteByOrganization(UUID organization);
 
     List<ReconciliationRun> findByOrganizationIdOrderByStartedAtDesc(UUID organizationId, Limit limit);
 

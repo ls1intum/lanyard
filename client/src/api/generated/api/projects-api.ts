@@ -11,6 +11,7 @@ import type { ApiProblem } from '../models/api-problem';
 import type { CreateProject } from '../models/create-project';
 import type { CreateProjectResult } from '../models/create-project-result';
 import type { GitHubResourceView } from '../models/git-hub-resource-view';
+import type { ProjectDeletion } from '../models/project-deletion';
 import type { ProjectDetails } from '../models/project-details';
 import type { ProjectSummary } from '../models/project-summary';
 import type { Repositories } from '../models/repositories';
@@ -47,6 +48,39 @@ export function createProject(
       path: `/api/organizations/${encodeURIComponent(params.id)}/projects`,
       query,
       body: params.body,
+      responseType: 'json',
+    },
+    options,
+  );
+}
+
+/** The arguments of {@link deleteProject}. */
+export interface DeleteProjectParams {
+  readonly id: string;
+  readonly preview?: boolean | undefined;
+  readonly deleteTeams?: boolean | undefined;
+}
+
+/** What {@link deleteProject} throws for a response with an error status. */
+export type DeleteProjectError = ApiError<ApiProblem>;
+
+/** Tells whether something that {@link deleteProject} threw is a {@link DeleteProjectError}; it looks at the class only, and trusts the API description for the body. */
+export function isDeleteProjectError(error: unknown): error is DeleteProjectError {
+  return error instanceof ApiError;
+}
+
+export function deleteProject(
+  params: DeleteProjectParams,
+  options?: RequestOptions,
+): Promise<ProjectDeletion> {
+  const query = new URLSearchParams();
+  appendQueryParam(query, 'preview', params.preview);
+  appendQueryParam(query, 'deleteTeams', params.deleteTeams);
+  return request<ProjectDeletion>(
+    {
+      method: 'DELETE',
+      path: `/api/projects/${encodeURIComponent(params.id)}`,
+      query,
       responseType: 'json',
     },
     options,
