@@ -1,6 +1,6 @@
 [versions]
 spring-boot = "4.2.0"
-tomcat = "11.0.29"
+tomcat = "11.0.30"
 springdoc = "3.2.1"
 archunit = "1.5.1"
 jacoco = "0.8.16"
