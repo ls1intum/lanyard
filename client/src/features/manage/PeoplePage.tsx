@@ -4,6 +4,7 @@ import { Button, Input, Tag } from '@tumaet/ui-react';
 import {
   useOffboardUser,
   useSearchUsers,
+  useUnlinkUserGitHub,
   usersQueryKey,
 } from '../../api/generated/api/users-hooks';
 import { membershipsQueryKey } from '../../api/generated/api/memberships-hooks';
@@ -93,17 +94,70 @@ function OffboardDialog({
   );
 }
 
+/** Removes a wrongly linked GitHub account once the person has no open access (spec 018). */
+function UnlinkDialog({
+  person,
+  onClose,
+  onDone,
+}: {
+  person: Person;
+  onClose: () => void;
+  onDone: (message: string) => void;
+}) {
+  const cache = useQueryClient();
+  const name = person.name ?? person.tumId;
+  const unlink = useUnlinkUserGitHub({
+    onSuccess: async () => {
+      await cache.invalidateQueries({ queryKey: usersQueryKey });
+      onDone(
+        `@${person.githubLogin ?? ''} is unlinked from ${name}. They link a GitHub account at their next sign-in.`,
+      );
+      onClose();
+    },
+  });
+  return (
+    <ModalDialog header={`Unlink @${person.githubLogin ?? ''} from ${name}?`} onClose={onClose}>
+      <div className="stack">
+        <ErrorMessage error={unlink.error} />
+        <p>
+          Use this when the wrong GitHub account was linked. {name} links a GitHub account and
+          confirms its picture again at the next sign-in. Nothing changes on GitHub.
+        </p>
+        <p>
+          Lanyard only unlinks a person without open memberships, requests or grants. Offboard them
+          first if they have any.
+        </p>
+        <div className="actions">
+          <Button
+            severity="danger"
+            disabled={unlink.isPending}
+            onClick={() => {
+              unlink.mutate({ id: person.userId });
+            }}
+          >
+            Unlink GitHub
+          </Button>
+          <Button variant="outlined" onClick={onClose}>
+            Cancel
+          </Button>
+        </div>
+      </div>
+    </ModalDialog>
+  );
+}
+
 function People({ me }: { me: string }) {
   const searchId = useId();
   const [query, setQuery] = useState('');
   const [chosen, setChosen] = useState<{ person: Person; preview: Offboarding }>();
+  const [unlinking, setUnlinking] = useState<Person>();
   const [notice, setNotice] = useState('');
   const preview = useOffboardUser();
   const people = useSearchUsers(query.length >= 2 ? { q: query } : skipToken);
   return (
     <Page
       title="People"
-      description="Find a person and offboard them when they leave. Offboarding ends all their access at once."
+      description="Find a person and offboard them when they leave, or unlink a wrongly linked GitHub account. Offboarding ends all their access at once."
     >
       <div className="stack">
         <form
@@ -172,6 +226,17 @@ function People({ me }: { me: string }) {
                       )}
                     </td>
                     <td>
+                      {person.userId !== me && person.githubLogin && (
+                        <Button
+                          variant="text"
+                          severity="danger"
+                          onClick={() => {
+                            setUnlinking(person);
+                          }}
+                        >
+                          Unlink GitHub
+                        </Button>
+                      )}
                       {person.userId !== me && !person.offboarded && (
                         <Button
                           variant="text"
@@ -197,6 +262,16 @@ function People({ me }: { me: string }) {
               </tbody>
             </table>
           </TableScroll>
+        )}
+        {unlinking && (
+          <UnlinkDialog
+            key={unlinking.userId}
+            person={unlinking}
+            onDone={setNotice}
+            onClose={() => {
+              setUnlinking(undefined);
+            }}
+          />
         )}
         {chosen && (
           <OffboardDialog

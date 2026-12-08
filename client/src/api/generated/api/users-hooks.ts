@@ -17,12 +17,14 @@ import {
 import type { SkipToken } from '@tanstack/react-query';
 import type { Offboarding } from '../models/offboarding';
 import type { Person } from '../models/person';
-import { offboardUser, searchUsers } from './users-api';
+import { offboardUser, searchUsers, unlinkUserGitHub } from './users-api';
 import type {
   OffboardUserParams,
   OffboardUserError,
   SearchUsersParams,
   SearchUsersError,
+  UnlinkUserGitHubParams,
+  UnlinkUserGitHubError,
 } from './users-api';
 import type {
   MutationHookOptions,
@@ -87,6 +89,18 @@ export function useSuspenseSearchUsers<TSelected = readonly Person[]>(
   return useSuspenseQuery<readonly Person[], SearchUsersError, TSelected>({
     queryKey: searchUsersQueryKey(params),
     queryFn: ({ signal }) => searchUsers(params, { signal }),
+    ...options,
+  });
+}
+
+/**
+ * Runs {@link unlinkUserGitHub} as a mutation: call `mutate(params)` to send the request.
+ */
+export function useUnlinkUserGitHub(
+  options?: MutationHookOptions<undefined, UnlinkUserGitHubParams, UnlinkUserGitHubError>,
+) {
+  return useMutation<undefined, UnlinkUserGitHubError, UnlinkUserGitHubParams>({
+    mutationFn: (params) => unlinkUserGitHub(params),
     ...options,
   });
 }

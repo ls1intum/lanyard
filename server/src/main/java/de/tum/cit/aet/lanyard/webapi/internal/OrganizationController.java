@@ -1,6 +1,7 @@
 package de.tum.cit.aet.lanyard.webapi.internal;
 
 import static de.tum.cit.aet.lanyard.organization.OrganizationCatalog.OrgRepository;
+import static de.tum.cit.aet.lanyard.organization.OrganizationCatalog.OrganizationDeletion;
 import static de.tum.cit.aet.lanyard.organization.OrganizationCatalog.OrganizationDetails;
 import static de.tum.cit.aet.lanyard.organization.OrganizationCatalog.OrganizationSummary;
 
@@ -15,13 +16,16 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import de.tum.cit.aet.lanyard.access.AccessWorkflow;
 import de.tum.cit.aet.lanyard.access.PermissionCheck;
 import de.tum.cit.aet.lanyard.identity.Authentication.Caller;
 import de.tum.cit.aet.lanyard.organization.OrganizationCatalog;
@@ -37,10 +41,14 @@ class OrganizationController {
 
     private final ProjectController projects;
 
-    OrganizationController(OrganizationCatalog catalog, PermissionCheck permissions, ProjectController projects) {
+    private final AccessWorkflow access;
+
+    OrganizationController(OrganizationCatalog catalog, PermissionCheck permissions, ProjectController projects,
+            AccessWorkflow access) {
         this.catalog = catalog;
         this.permissions = permissions;
         this.projects = projects;
+        this.access = access;
     }
 
     @GetMapping("/api/organizations")
@@ -65,6 +73,18 @@ class OrganizationController {
     OrganizationDetails verifyInstallation(@PathVariable UUID id, @AuthenticationPrincipal Caller caller) {
         permissions.requirePlatformAdmin(caller);
         return catalog.verify(id, caller.userId());
+    }
+
+    /**
+     * Removes the org and its projects from Lanyard (spec 017). Nothing changes on GitHub; {@code preview} only reports
+     * the counts.
+     */
+    @DeleteMapping("/api/organizations/{id}")
+    OrganizationDeletion deleteOrganization(@PathVariable UUID id,
+            @RequestParam(defaultValue = "false") boolean preview, @AuthenticationPrincipal Caller caller) {
+        permissions.requirePlatformAdmin(caller);
+        catalog.organization(id, false);
+        return catalog.deleteOrganization(id, preview, access.organizationMemberCount(id), caller.userId());
     }
 
     @GetMapping("/api/organizations/{id}/repositories")

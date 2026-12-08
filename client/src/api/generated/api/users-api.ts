@@ -74,3 +74,30 @@ export function searchUsers(
     options,
   );
 }
+
+/** The arguments of {@link unlinkUserGitHub}. */
+export interface UnlinkUserGitHubParams {
+  readonly id: string;
+}
+
+/** What {@link unlinkUserGitHub} throws for a response with an error status. */
+export type UnlinkUserGitHubError = ApiError<ApiProblem>;
+
+/** Tells whether something that {@link unlinkUserGitHub} threw is a {@link UnlinkUserGitHubError}; it looks at the class only, and trusts the API description for the body. */
+export function isUnlinkUserGitHubError(error: unknown): error is UnlinkUserGitHubError {
+  return error instanceof ApiError;
+}
+
+export function unlinkUserGitHub(
+  params: UnlinkUserGitHubParams,
+  options?: RequestOptions,
+): Promise<undefined> {
+  return request<undefined>(
+    {
+      method: 'DELETE',
+      path: `/api/users/${encodeURIComponent(params.id)}/github`,
+      responseType: 'void',
+    },
+    options,
+  );
+}

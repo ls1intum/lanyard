@@ -8,6 +8,7 @@ import jakarta.persistence.LockModeType;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,4 +43,9 @@ interface CatalogProjectRepository extends JpaRepository<CatalogProject, UUID> {
             WHERE p.organizationId = :organization AND r.githubRepoId = :repository ORDER BY p.name
             """)
     List<String> findNamesMapping(UUID organization, long repository);
+
+    /** Deletes in bulk (PRJ-9, spec 017); the transaction writes pending changes first. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("DELETE FROM CatalogProject c WHERE c.id = :id")
+    int deleteProject(UUID id);
 }

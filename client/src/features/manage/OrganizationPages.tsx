@@ -15,6 +15,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import {
   listOrganizationProjectsQueryKey,
   listOrganizationsQueryKey,
+  useDeleteOrganization,
   useGetOrganization,
   useLinkOrganization,
   useListOrganizationProjects,
@@ -27,7 +28,9 @@ import { useCreateProject, listProjectsQueryKey } from '../../api/generated/api/
 import { useSendTestMail } from '../../api/generated/api/platform-hooks';
 import type { CreateProject } from '../../api/generated/models/create-project';
 import { OrganizationOwners } from '../organizations/OrgAdminPages';
+import { ModalDialog } from '../../layout/Overlays';
 import type { OrgRepository } from '../../api/generated/models/org-repository';
+import type { OrganizationDeletion } from '../../api/generated/models/organization-deletion';
 import type { OrganizationDetails } from '../../api/generated/models/organization-details';
 import type { ProjectSetupPreview } from '../../api/generated/models/project-setup-preview';
 import {
@@ -243,6 +246,86 @@ function InstallationCard({ org }: { org: OrganizationDetails }) {
   );
 }
 
+/** Platform admins remove an org from Lanyard; nothing changes on GitHub (spec 017). */
+function DeleteOrganization({ org }: { org: OrganizationDetails }) {
+  const [preview, setPreview] = useState<OrganizationDeletion>();
+  const navigate = useNavigate();
+  const cache = useQueryClient();
+  const remove = useDeleteOrganization({
+    onSuccess: async (result) => {
+      if (!result.applied) {
+        setPreview(result);
+        return;
+      }
+      await navigate('/manage/platform/orgs');
+      cache.removeQueries({ queryKey: getOrganizationQueryKey({ id: org.id }) });
+      cache.removeQueries({ queryKey: listOrganizationProjectsQueryKey({ id: org.id }) });
+      await Promise.all([
+        cache.invalidateQueries({ queryKey: listOrganizationsQueryKey() }),
+        cache.invalidateQueries({ queryKey: listProjectsQueryKey() }),
+      ]);
+    },
+  });
+  const close = () => {
+    setPreview(undefined);
+    remove.reset();
+  };
+  return (
+    <Card>
+      <div className="stack">
+        <h2>Remove organization</h2>
+        <p className="muted">
+          Removing deletes the organization and its projects from Lanyard. Nothing changes on
+          GitHub: people keep their access, and teams and repository roles stay.
+        </p>
+        <div className="actions">
+          <Button
+            severity="danger"
+            variant="outlined"
+            disabled={remove.isPending}
+            onClick={() => {
+              remove.mutate({ id: org.id, preview: true });
+            }}
+          >
+            Remove organization
+          </Button>
+        </div>
+        {!preview && <ErrorMessage error={remove.error} />}
+        {preview && (
+          <ModalDialog header={`Remove ${org.login} from Lanyard?`} onClose={close}>
+            <div className="stack">
+              <p>
+                {preview.projects === 1 ? '1 project' : `${String(preview.projects)} projects`} and
+                the records of{' '}
+                {preview.peopleWithAccess === 1
+                  ? '1 person'
+                  : `${String(preview.peopleWithAccess)} people`}{' '}
+                with access are deleted from Lanyard. Their access on GitHub stays, and Lanyard no
+                longer ends it. Pending GitHub changes for the organization are cancelled.
+              </p>
+              <ErrorMessage error={remove.error} />
+              <div className="actions">
+                <Button
+                  severity="danger"
+                  disabled={remove.isPending}
+                  onClick={() => {
+                    remove.mutate({ id: org.id });
+                  }}
+                >
+                  Remove organization
+                </Button>
+                <Button variant="outlined" onClick={close}>
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          </ModalDialog>
+        )}
+      </div>
+    </Card>
+  );
+}
+
 function Organization({ id }: { id: string }) {
   const org = useGetOrganization({ id });
   const projects = useListOrganizationProjects({ id });
@@ -277,6 +360,7 @@ function Organization({ id }: { id: string }) {
             </li>
           ))}
         </ul>
+        {org.data && <DeleteOrganization org={org.data} />}
       </div>
     </Page>
   );

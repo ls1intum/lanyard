@@ -72,6 +72,8 @@ class CatalogService implements OrganizationCatalog {
 
     private final EnforcementSettings enforcement;
 
+    private final LegacyExemptionRepository exemptions;
+
     private final URI githubWeb;
 
     private final URI installUrl;
@@ -79,7 +81,7 @@ class CatalogService implements OrganizationCatalog {
     CatalogService(CatalogQueries catalog, GitHubOrganizationRepository orgs, CatalogProjectRepository projects,
             GitHubResourceRepository resources, GitHubTeamRepository teams, GitHubRepositoryRepository repositories,
             ProvisioningCommands github, AuditLog audit, Clock clock, ApplicationEventPublisher events,
-            OwnerReads ownerReads, EnforcementSettings enforcement,
+            OwnerReads ownerReads, EnforcementSettings enforcement, LegacyExemptionRepository exemptions,
             @Value("${lanyard.github.web-url:https://github.com}") URI githubWeb,
             @Value("${lanyard.github.app-slug}") String appSlug) {
         this.catalog = catalog;
@@ -94,6 +96,7 @@ class CatalogService implements OrganizationCatalog {
         this.events = events;
         this.ownerReads = ownerReads;
         this.enforcement = enforcement;
+        this.exemptions = exemptions;
         this.githubWeb = githubWeb;
         if (!appSlug.matches("[a-zA-Z0-9-]{1,100}")) {
             throw new IllegalArgumentException("lanyard.github.app-slug is invalid");
@@ -414,6 +417,79 @@ class CatalogService implements OrganizationCatalog {
                     project.name(), Boolean.toString(project.acceptsRequests()), Boolean.toString(accepts), null));
         }
         return project(id);
+    }
+
+    @Override
+    public Optional<Project> findProject(UUID id) {
+        return catalog.findProject(id);
+    }
+
+    @Override
+    @Transactional
+    public ProjectDeletion deleteProject(UUID id, boolean preview, boolean deleteTeams, int people, int requests,
+            UUID actor) {
+        var initial = project(id);
+        catalog.lockOrg(initial.organizationId());
+        catalog.lockProject(id);
+        var project = project(id);
+        var projectTeams = catalog.teams(id);
+        var doomed = deleteTeams ? projectTeams.stream().filter(team -> team.githubTeamId() != null).toList()
+                : List.<CatalogQueries.TeamRow>of();
+        var result = new ProjectDeletion(!preview, people, requests,
+                doomed.stream().map(CatalogQueries.TeamRow::slug).toList());
+        if (preview) {
+            return result;
+        }
+        var org = githubOrg(project.organizationId());
+        // Team setup that has not run yet is dropped; removals of people still need the teams (DD-35).
+        for (var team : projectTeams) {
+            var target = new Team(team.githubTeamId(), team.slug(), team.role().name());
+            github.cancelPending(TaskRequests.createTeam(id, org, target, team.name()).dedupeKey());
+            for (var repo : catalog.repos(id)) {
+                var item = new Repo(repo.id(), repo.fullName());
+                github.cancelPending(
+                        TaskRequests.repoRole(Type.SET_TEAM_REPO_ROLE, id, org, target, item, null).dedupeKey());
+                github.cancelPending(
+                        TaskRequests.repoRole(Type.REMOVE_TEAM_REPO, id, org, target, item, null).dedupeKey());
+            }
+        }
+        // Access Management ends the memberships and queues the removals while the teams are still known.
+        events.publishEvent(new OrganizationEvents.ProjectDeleted(id, project.organizationId(), actor));
+        doomed.forEach(team -> github.queue(
+                TaskRequests.deleteTeam(id, org, new Team(team.githubTeamId(), team.slug(), team.role().name()))));
+        removeProjectRows(id);
+        audit.append(new AuditLog.Event(actor, null, "PROJECT_DELETED", project.organizationId(), id, project.name(),
+                null, null, "people=" + people + " requests=" + requests + " teamsDeleted="
+                        + String.join(",", result.teamsToDelete())));
+        return result;
+    }
+
+    @Override
+    @Transactional
+    public OrganizationDeletion deleteOrganization(UUID id, boolean preview, int people, UUID actor) {
+        catalog.lockOrg(id);
+        var org = catalog.org(id);
+        var orgProjects = catalog.projects(id).stream().map(Project::id).sorted().toList();
+        if (preview) {
+            return new OrganizationDeletion(false, orgProjects.size(), people, 0);
+        }
+        orgProjects.forEach(catalog::lockProject);
+        // Subscribers delete their records without queueing GitHub changes; access on GitHub stays as it is.
+        events.publishEvent(new OrganizationEvents.OrganizationDeleted(id, org.githubId(), orgProjects, actor));
+        int cancelled = github.cancelOpenTasks(org.githubId());
+        orgProjects.forEach(this::removeProjectRows);
+        exemptions.deleteByOrganization(id);
+        orgs.deleteOrganization(id);
+        audit.append(new AuditLog.Event(actor, null, "ORG_DELETED", id, null, org.login(), null, null,
+                "projects=" + orgProjects.size() + " people=" + people + " cancelledTasks=" + cancelled));
+        return new OrganizationDeletion(true, orgProjects.size(), people, cancelled);
+    }
+
+    private void removeProjectRows(UUID id) {
+        repositories.deleteByProject(id);
+        teams.deleteByProject(id);
+        resources.deleteByProject(id);
+        projects.deleteProject(id);
     }
 
     @Override

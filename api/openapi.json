@@ -896,6 +896,49 @@
       }
     },
     "/api/organizations/{id}" : {
+      "delete" : {
+        "operationId" : "deleteOrganization",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "preview",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrganizationDeletion"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Organizations" ]
+      },
       "get" : {
         "operationId" : "getOrganization",
         "parameters" : [ {
@@ -1735,6 +1778,57 @@
       }
     },
     "/api/projects/{id}" : {
+      "delete" : {
+        "operationId" : "deleteProject",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "preview",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
+          "in" : "query",
+          "name" : "deleteTeams",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProjectDeletion"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Projects" ]
+      },
       "get" : {
         "operationId" : "getProject",
         "parameters" : [ {
@@ -2849,6 +2943,36 @@
               }
             },
             "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Users" ]
+      }
+    },
+    "/api/users/{id}/github" : {
+      "delete" : {
+        "operationId" : "unlinkUserGitHub",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           },
           "default" : {
             "content" : {
@@ -4099,6 +4223,27 @@
         },
         "required" : [ "fullName", "githubRepoId", "mappedIn" ]
       },
+      "OrganizationDeletion" : {
+        "type" : "object",
+        "properties" : {
+          "applied" : {
+            "type" : "boolean"
+          },
+          "cancelledTasks" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "peopleWithAccess" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "projects" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "applied", "cancelledTasks", "peopleWithAccess", "projects" ]
+      },
       "OrganizationDetails" : {
         "type" : "object",
         "properties" : {
@@ -4366,6 +4511,29 @@
           }
         },
         "required" : [ "offboarded", "openMemberships", "tumId", "userId" ]
+      },
+      "ProjectDeletion" : {
+        "type" : "object",
+        "properties" : {
+          "applied" : {
+            "type" : "boolean"
+          },
+          "openRequests" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "peopleLosingAccess" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "teamsToDelete" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "applied", "openRequests", "peopleLosingAccess", "teamsToDelete" ]
       },
       "ProjectDetails" : {
         "type" : "object",

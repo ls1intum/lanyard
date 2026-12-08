@@ -80,6 +80,17 @@ class Tasks {
         return keys.size();
     }
 
+    /** Cancels every open task of the GitHub org and stops watching its invitations (spec 017). */
+    @Transactional
+    int cancelOrg(long org) {
+        Instant now = clock.instant();
+        var open = tasks.findAllById(tasks.findOpenIds(org));
+        open.forEach(task -> task.cancel(now));
+        open.forEach(task -> changed(task.id()));
+        tasks.cancelWatchedInvitations(org, now);
+        return open.size();
+    }
+
     List<Payload> openPayloads(long org) {
         return tasks.findOpenPayloads(org).stream().map(payload -> json.readValue(payload, Payload.class)).toList();
     }

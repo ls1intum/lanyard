@@ -200,7 +200,7 @@ After the sign-in, the person sees what is still missing before they can request
 
 ## Constraints
 
-- **Permanent link** (ACC-3): no endpoint changes or removes a GitHub link; only deleting the user removes it (phase 2).
+- **Permanent link** (ACC-3): the person cannot change or remove their GitHub link. Since spec 018 a platform admin can remove a wrongly linked account once the person has no open access.
 - **No GitHub token is kept** (DD-4): the user token exists only for the duration of the callback.
 - **Privacy**: TUM IDs and GitHub accounts are personal data. Logs hold user IDs (UUIDs), never TUM IDs, names, emails or GitHub logins.
 - **Least privilege**: the GitHub App asks for no account permissions (GITHUB_APP.md GA-4).

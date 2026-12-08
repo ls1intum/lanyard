@@ -196,6 +196,19 @@ class Accounts implements UserDirectory {
     }
 
     @Override
+    @Transactional
+    public LinkedGitHubAccount unlinkGitHub(UUID id) {
+        var user = users.findLockedById(id).orElseThrow(DomainProblem::notFound);
+        var github = get(id).github();
+        if (github == null) {
+            throw DomainProblem.conflict("not_linked");
+        }
+        linkedAccounts.deleteByUser(id);
+        user.resetPicture();
+        return github;
+    }
+
+    @Override
     public List<Contact> recipients(Collection<UUID> ids, NotificationKind kind) {
         if (ids.isEmpty()) {
             return List.of();

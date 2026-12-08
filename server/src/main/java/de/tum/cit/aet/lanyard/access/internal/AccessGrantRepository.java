@@ -11,6 +11,8 @@ import jakarta.persistence.LockModeType;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 
 import de.tum.cit.aet.lanyard.access.internal.AccessGrant.Origin;
 import de.tum.cit.aet.lanyard.access.internal.GrantStore.Grant;
@@ -54,4 +56,28 @@ interface AccessGrantRepository extends JpaRepository<AccessGrant, UUID> {
 
     List<Grant> findByProjectAndOriginAndStatusOrderByRequestedAtAscIdAsc(UUID project, Origin origin,
             RequestStatus status);
+
+    /** Pending requests and direct grants waiting for acceptance. */
+    @Query("""
+            SELECT count(g) FROM AccessGrant g WHERE g.project = :project
+                AND (g.status = :pending OR g.status = :approved AND g.awaitsAcceptance = true)
+            """)
+    long countOpen(UUID project, RequestStatus pending, RequestStatus approved);
+
+    // Grants and memberships refer to each other, so the links go first (PRJ-9, spec 017).
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(nativeQuery = true, value = "UPDATE access_grant SET membership_id = NULL WHERE project_id IN (:projects)")
+    int unlinkMemberships(Collection<UUID> projects);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(nativeQuery = true, value = """
+            DELETE FROM conduct_acceptance
+            WHERE grant_id IN (SELECT id FROM access_grant WHERE project_id IN (:projects))
+            """)
+    int deleteAcceptances(Collection<UUID> projects);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(nativeQuery = true, value = "DELETE FROM access_grant WHERE project_id IN (:projects)")
+    int deleteByProjects(Collection<UUID> projects);
 }

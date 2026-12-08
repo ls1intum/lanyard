@@ -116,6 +116,25 @@ class AccessActionsService implements AccessActions {
         return new Offboarding(true, memberships, openGrants.size());
     }
 
+    // Unlinking a GitHub account (spec 018, ACC-3)
+
+    @Override
+    @Transactional
+    public void unlinkGitHub(UUID user, Caller caller) {
+        permissions.requirePlatformAdmin(caller);
+        if (caller.userId().equals(user)) {
+            throw DomainProblem.conflict("own_unlink");
+        }
+        users.get(user);
+        users.lock(user);
+        if (!members.openForUser(user).isEmpty() || !grants.open(user).isEmpty()) {
+            throw DomainProblem.conflict("open_access");
+        }
+        var github = users.unlinkGitHub(user);
+        audit.append(new AuditLog.Event(caller.userId(), user, "GITHUB_UNLINKED", null, null, github.login(),
+                github.id() + ":" + github.login(), null, null));
+    }
+
     // Revocation and withdrawal (spec 013)
 
     @Override

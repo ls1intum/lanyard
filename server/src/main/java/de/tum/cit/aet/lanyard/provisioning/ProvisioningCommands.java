@@ -104,6 +104,13 @@ public interface ProvisioningCommands {
 
     boolean cancelPending(String key);
 
+    /**
+     * Cancels every pending or failed task of the GitHub org and stops watching its invitations, when the org is
+     * removed
+     * from Lanyard (spec 017); returns how many tasks were cancelled.
+     */
+    int cancelOpenTasks(long githubOrgId);
+
     List<Task> tasksOf(UUID membershipId);
 
     /** The newest {@code ADD_MEMBER} task of each membership, in one read (spec 009). */

@@ -113,7 +113,9 @@ class FailureReports {
     private void describe(StringBuilder mailBody, Task task) {
         var request = task.request();
         var payload = request.payload();
-        String project = request.projectId() == null ? "" : projects.project(request.projectId()).name() + " ";
+        // The project may have been deleted since the task was queued (PRJ-9).
+        String project = request.projectId() == null ? ""
+                : projects.findProject(request.projectId()).map(found -> found.name() + " ").orElse("");
         mailBody.append("- ").append(project).append("(").append(payload.org().login()).append(") ")
                 .append(request.type().name().toLowerCase(Locale.ROOT).replace('_', ' '));
         if (payload.user() != null) {

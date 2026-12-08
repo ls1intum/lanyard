@@ -11,11 +11,44 @@ import type { ApiProblem } from '../models/api-problem';
 import type { LinkOrganization } from '../models/link-organization';
 import type { OrgAdmins } from '../models/org-admins';
 import type { OrgRepository } from '../models/org-repository';
+import type { OrganizationDeletion } from '../models/organization-deletion';
 import type { OrganizationDetails } from '../models/organization-details';
 import type { OrganizationSummary } from '../models/organization-summary';
 import type { ProjectSummary } from '../models/project-summary';
 import { ApiError, request } from './client';
 import type { RequestOptions } from './client';
+import { appendQueryParam } from './query-params';
+
+/** The arguments of {@link deleteOrganization}. */
+export interface DeleteOrganizationParams {
+  readonly id: string;
+  readonly preview?: boolean | undefined;
+}
+
+/** What {@link deleteOrganization} throws for a response with an error status. */
+export type DeleteOrganizationError = ApiError<ApiProblem>;
+
+/** Tells whether something that {@link deleteOrganization} threw is a {@link DeleteOrganizationError}; it looks at the class only, and trusts the API description for the body. */
+export function isDeleteOrganizationError(error: unknown): error is DeleteOrganizationError {
+  return error instanceof ApiError;
+}
+
+export function deleteOrganization(
+  params: DeleteOrganizationParams,
+  options?: RequestOptions,
+): Promise<OrganizationDeletion> {
+  const query = new URLSearchParams();
+  appendQueryParam(query, 'preview', params.preview);
+  return request<OrganizationDeletion>(
+    {
+      method: 'DELETE',
+      path: `/api/organizations/${encodeURIComponent(params.id)}`,
+      query,
+      responseType: 'json',
+    },
+    options,
+  );
+}
 
 /** The arguments of {@link getOrganization}. */
 export interface GetOrganizationParams {

@@ -8,6 +8,7 @@ import jakarta.persistence.LockModeType;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,4 +38,9 @@ interface GitHubOrganizationRepository extends JpaRepository<GitHubOrganization,
     Optional<GitHubOrganization> findLockedById(UUID id);
 
     Optional<GitHubOrganization> findByGithubId(long githubId);
+
+    /** Deletes in bulk (PRJ-9, spec 017); the transaction writes pending changes first. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("DELETE FROM GitHubOrganization g WHERE g.id = :id")
+    int deleteOrganization(UUID id);
 }

@@ -17,11 +17,13 @@ import {
 import type { SkipToken } from '@tanstack/react-query';
 import type { CreateProjectResult } from '../models/create-project-result';
 import type { GitHubResourceView } from '../models/git-hub-resource-view';
+import type { ProjectDeletion } from '../models/project-deletion';
 import type { ProjectDetails } from '../models/project-details';
 import type { ProjectSummary } from '../models/project-summary';
 import type { RepositoryChangePreview } from '../models/repository-change-preview';
 import {
   createProject,
+  deleteProject,
   getProject,
   getProjectResources,
   listProjects,
@@ -31,6 +33,8 @@ import {
 import type {
   CreateProjectParams,
   CreateProjectError,
+  DeleteProjectParams,
+  DeleteProjectError,
   GetProjectParams,
   GetProjectError,
   GetProjectResourcesParams,
@@ -58,6 +62,18 @@ export function useCreateProject(
 ) {
   return useMutation<CreateProjectResult, CreateProjectError, CreateProjectParams>({
     mutationFn: (params) => createProject(params),
+    ...options,
+  });
+}
+
+/**
+ * Runs {@link deleteProject} as a mutation: call `mutate(params)` to send the request.
+ */
+export function useDeleteProject(
+  options?: MutationHookOptions<ProjectDeletion, DeleteProjectParams, DeleteProjectError>,
+) {
+  return useMutation<ProjectDeletion, DeleteProjectError, DeleteProjectParams>({
+    mutationFn: (params) => deleteProject(params),
     ...options,
   });
 }

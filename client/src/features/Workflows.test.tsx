@@ -1473,3 +1473,108 @@ describe('management screens', () => {
     expect(await screen.findByText('You are not an owner of a linked organization')).toBeTruthy();
   });
 });
+
+describe('deleting projects and organizations (PRJ-9, spec 017)', () => {
+  it('previews a project deletion and deletes it with its teams', async () => {
+    const calls: string[] = [];
+    const { router } = mount('/manage/projects/project/settings', 'admin', {
+      'DELETE /api/projects/project?preview=true&deleteTeams=true': () => {
+        calls.push('preview');
+        return {
+          body: {
+            applied: false,
+            peopleLosingAccess: 3,
+            openRequests: 1,
+            teamsToDelete: ['hyperion-developers', 'hyperion-maintainers'],
+          },
+        };
+      },
+      'DELETE /api/projects/project?deleteTeams=true': () => {
+        calls.push('delete with teams');
+        return {
+          body: { applied: true, peopleLosingAccess: 3, openRequests: 1, teamsToDelete: [] },
+        };
+      },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete project' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      within(dialog).getByText(/3 people lose access\. 1 open request is cancelled\./),
+    ).toBeTruthy();
+    fireEvent.click(
+      within(dialog).getByRole('checkbox', {
+        name: /Also delete the GitHub teams hyperion-developers and hyperion-maintainers/,
+      }),
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete project' }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/manage/platform/orgs/org');
+    });
+    expect(calls).toEqual(['preview', 'delete with teams']);
+  });
+
+  it('shows project deletion to platform admins only', async () => {
+    mount('/manage/projects/project/settings', 'maintainer');
+    await screen.findByRole('heading', { name: 'Access requests' });
+    expect(screen.queryByRole('button', { name: 'Delete project' })).toBeNull();
+  });
+
+  it('removes an organization from Lanyard after a preview', async () => {
+    const calls: string[] = [];
+    const { router } = mount('/manage/platform/orgs/org', 'admin', {
+      'GET /api/organizations/org/admins': () => ({ body: { owners: [], current: true } }),
+      'DELETE /api/organizations/org?preview=true': () => {
+        calls.push('preview');
+        return { body: { applied: false, projects: 1, peopleWithAccess: 4, cancelledTasks: 0 } };
+      },
+      'DELETE /api/organizations/org': () => {
+        calls.push('remove');
+        return { body: { applied: true, projects: 1, peopleWithAccess: 4, cancelledTasks: 2 } };
+      },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove organization' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/1 project and the records of 4 people/)).toBeTruthy();
+    expect(within(dialog).getByText(/Their access on GitHub stays/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove organization' }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/manage/platform/orgs');
+    });
+    expect(calls).toEqual(['preview', 'remove']);
+  });
+});
+
+describe('unlinking a GitHub account (spec 018)', () => {
+  it('tells the admin to offboard first, then unlinks', async () => {
+    let open = true;
+    mount('/manage/people', 'admin', {
+      'GET /api/users?q=stud': () => ({
+        body: [
+          {
+            userId: 'student',
+            tumId: 'student',
+            name: 'Student Tester',
+            githubLogin: 'wrong-account',
+            openMemberships: open ? 1 : 0,
+            offboarded: !open,
+            lastSignInAt: at,
+          },
+        ],
+      }),
+      'DELETE /api/users/student/github': () =>
+        open ? { status: 409, body: { code: 'open_access' } } : { status: 204, body: undefined },
+    });
+    fireEvent.change(await screen.findByRole('searchbox'), { target: { value: 'stud' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Unlink GitHub' }));
+    let dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Unlink GitHub' }));
+    expect(await within(dialog).findByText(/Offboard them first, then unlink/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    open = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Unlink GitHub' }));
+    dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Unlink GitHub' }));
+    expect(await screen.findByText(/@wrong-account is unlinked from Student Tester/)).toBeTruthy();
+  });
+});

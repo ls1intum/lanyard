@@ -26,3 +26,14 @@ Open **Project settings → Repository mapping**, update the selection, and sele
 4. Check the appointment status. It becomes **Active** when the person joins the GitHub team.
 
 Use **Renew** to change the end date and **Remove** to end the appointment and queue team removal. Org admins of the project's organization can appoint, renew and remove maintainers too. Nobody renews or removes their own appointment. Appointment end dates run through the end of the displayed day in Europe/Berlin.
+
+## Delete a project
+
+Only platform admins delete projects. Deleting cannot be undone.
+
+1. Open **Project settings** and select **Delete project**.
+2. Review the number of people who lose access and the number of open requests that are cancelled.
+3. Choose whether to delete the project's two GitHub teams as well. Without this option the teams stay on GitHub, empty but with their repository roles.
+4. Select **Delete project**.
+
+Lanyard ends every developer and maintainer membership, cancels open requests and direct grants, and queues the removal of each person from the project's teams. People without another membership in the organization are also removed from the organization, according to its cleanup mode. If you chose it, Lanyard also deletes both teams; removing a person from a deleted team counts as done. The project, its requests and its memberships are then removed from Lanyard; the audit log keeps what happened.

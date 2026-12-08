@@ -3,6 +3,7 @@ package de.tum.cit.aet.lanyard.access.internal;
 import static de.tum.cit.aet.lanyard.access.AccessWorkflow.MembershipStatus;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -10,6 +11,7 @@ import java.util.UUID;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import de.tum.cit.aet.lanyard.access.internal.MembershipStore.Member;
@@ -67,4 +69,14 @@ interface MembershipRepository extends JpaRepository<Membership, UUID>, JpaSpeci
 
     @Query("SELECT count(DISTINCT m.user) FROM Membership m WHERE m.project = :project AND m.status <> :status")
     long countUsersByProjectAndStatusNot(UUID project, MembershipStatus status);
+
+    @Query("SELECT count(DISTINCT m.user) FROM Membership m WHERE m.org = :org AND m.status <> :status")
+    long countUsersByOrgAndStatusNot(UUID org, MembershipStatus status);
+
+    List<Member> findByProjectAndStatusNotOrderByUserAscIdAsc(UUID project, MembershipStatus status);
+
+    /** Deletes the memberships of deleted projects with their reminders (PRJ-9, spec 017). */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(nativeQuery = true, value = "DELETE FROM membership WHERE project_id IN (:projects)")
+    int deleteByProjects(Collection<UUID> projects);
 }
