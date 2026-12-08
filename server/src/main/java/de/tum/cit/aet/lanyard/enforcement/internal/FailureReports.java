@@ -19,6 +19,7 @@ import de.tum.cit.aet.lanyard.platform.Notifier;
 import de.tum.cit.aet.lanyard.platform.PublicAddress;
 import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands;
 import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Task;
+import de.tum.cit.aet.lanyard.provisioning.TaskRequests;
 
 @Component
 class FailureReports {
@@ -64,6 +65,12 @@ class FailureReports {
             UUID project = task.request().projectId();
             if (project != null) {
                 recipients.addAll(users.contacts(access.activeMaintainers(project)));
+            }
+            else if (task.request().dedupeKey()
+                    .startsWith(TaskRequests.enforcementPrefix(task.request().payload().org()))) {
+                // A failed access-check change goes to the org admins too (spec 010 edge cases).
+                recipients
+                        .addAll(users.contacts(projects.orgAdminUsersOfGitHubOrg(task.request().payload().org().id())));
             }
             if (recipients.isEmpty()) {
                 incomplete.add(task.id());

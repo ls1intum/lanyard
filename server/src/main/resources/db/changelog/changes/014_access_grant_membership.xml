@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <!-- A grant references its membership: extensions from the start, new grants once approved (spec 008 FR-009). -->
+    <changeSet id="014_access_grant_membership" author="lanyard">
+        <addColumn tableName="access_grant">
+            <column name="membership_id" type="uuid">
+                <constraints foreignKeyName="access_grant_membership_id_fkey" references="membership(id)"/>
+            </column>
+        </addColumn>
+        <sql>UPDATE access_grant g SET membership_id = m.id FROM membership m WHERE m.grant_id = g.id</sql>
+        <createIndex tableName="access_grant" indexName="access_grant_membership">
+            <column name="membership_id"/>
+        </createIndex>
+        <!-- Requested extensions carry their fixed end; requested new grants exactly one of duration and end. -->
+        <sql>ALTER TABLE access_grant
+            ADD CONSTRAINT access_grant_renewal_check
+                CHECK (origin &lt;&gt; 'REQUESTED' OR kind &lt;&gt; 'RENEW' OR (ends_at IS NOT NULL AND membership_id IS NOT NULL)),
+            ADD CONSTRAINT access_grant_period_check
+                CHECK (origin &lt;&gt; 'REQUESTED' OR kind &lt;&gt; 'NEW' OR ((duration IS NULL) &lt;&gt; (ends_at IS NULL)))</sql>
+    </changeSet>
+</databaseChangeLog>

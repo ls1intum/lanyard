@@ -7,17 +7,44 @@
  * NOTE: This file is auto-generated. Do not edit manually.
  */
 
-import { queryOptions, skipToken, useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import {
+  queryOptions,
+  skipToken,
+  useMutation,
+  useQuery,
+  useSuspenseQuery,
+} from '@tanstack/react-query';
 import type { SkipToken } from '@tanstack/react-query';
 import type { ActiveProjectMember } from '../models/active-project-member';
+import type { MemberPage } from '../models/member-page';
 import type { OwnMembership } from '../models/own-membership';
-import { listActiveProjectMembers, listOwnMemberships } from './memberships-api';
+import type { OwnRequest } from '../models/own-request';
+import {
+  listActiveProjectMembers,
+  listAllMemberships,
+  listOrganizationMemberships,
+  listOwnMemberships,
+  listProjectMemberships,
+  requestExtension,
+} from './memberships-api';
 import type {
   ListActiveProjectMembersParams,
   ListActiveProjectMembersError,
+  ListAllMembershipsParams,
+  ListAllMembershipsError,
+  ListOrganizationMembershipsParams,
+  ListOrganizationMembershipsError,
   ListOwnMembershipsError,
+  ListProjectMembershipsParams,
+  ListProjectMembershipsError,
+  RequestExtensionParams,
+  RequestExtensionError,
 } from './memberships-api';
-import type { QueryHookOptions, SuspenseQueryHookOptions } from './hook-options';
+import type {
+  MutationHookOptions,
+  QueryHookOptions,
+  SuspenseQueryHookOptions,
+} from './hook-options';
 
 /** The start of the key of every query in MembershipsApi; invalidate it to refetch them all. */
 export const membershipsQueryKey = ['memberships'] as const;
@@ -84,6 +111,106 @@ export function useSuspenseListActiveProjectMembers<TSelected = readonly ActiveP
 }
 
 /**
+ * The query key of {@link listAllMemberships} for these arguments.
+ */
+export function listAllMembershipsQueryKey(params: ListAllMembershipsParams = {}) {
+  return [...membershipsQueryKey, 'listAllMemberships', params] as const;
+}
+
+/**
+ * The query options of {@link listAllMemberships}, for `queryClient.query` and the other functions of the query client.
+ */
+export function listAllMembershipsQueryOptions(params: ListAllMembershipsParams = {}) {
+  return queryOptions<MemberPage, ListAllMembershipsError>({
+    queryKey: listAllMembershipsQueryKey(params),
+    queryFn: ({ signal }) => listAllMemberships(params, { signal }),
+  });
+}
+
+/**
+ * Runs {@link listAllMemberships} as a query. Pass `skipToken` as the arguments to wait for them without fetching. `select` may return a part of the data, so that the component renders again only when that part changes.
+ */
+export function useListAllMemberships<TSelected = MemberPage>(
+  params: ListAllMembershipsParams | SkipToken = {},
+  options?: QueryHookOptions<MemberPage, ListAllMembershipsError, TSelected>,
+) {
+  return useQuery<MemberPage, ListAllMembershipsError, TSelected>({
+    queryKey:
+      params === skipToken
+        ? [...membershipsQueryKey, 'listAllMemberships']
+        : listAllMembershipsQueryKey(params),
+    queryFn:
+      params === skipToken ? skipToken : ({ signal }) => listAllMemberships(params, { signal }),
+    ...options,
+  });
+}
+
+/**
+ * Runs {@link listAllMemberships} as a query that suspends the component until the data is there, for `<Suspense>` and error boundaries.
+ */
+export function useSuspenseListAllMemberships<TSelected = MemberPage>(
+  params: ListAllMembershipsParams = {},
+  options?: SuspenseQueryHookOptions<MemberPage, ListAllMembershipsError, TSelected>,
+) {
+  return useSuspenseQuery<MemberPage, ListAllMembershipsError, TSelected>({
+    queryKey: listAllMembershipsQueryKey(params),
+    queryFn: ({ signal }) => listAllMemberships(params, { signal }),
+    ...options,
+  });
+}
+
+/**
+ * The query key of {@link listOrganizationMemberships} for these arguments.
+ */
+export function listOrganizationMembershipsQueryKey(params: ListOrganizationMembershipsParams) {
+  return [...membershipsQueryKey, 'listOrganizationMemberships', params] as const;
+}
+
+/**
+ * The query options of {@link listOrganizationMemberships}, for `queryClient.query` and the other functions of the query client.
+ */
+export function listOrganizationMembershipsQueryOptions(params: ListOrganizationMembershipsParams) {
+  return queryOptions<MemberPage, ListOrganizationMembershipsError>({
+    queryKey: listOrganizationMembershipsQueryKey(params),
+    queryFn: ({ signal }) => listOrganizationMemberships(params, { signal }),
+  });
+}
+
+/**
+ * Runs {@link listOrganizationMemberships} as a query. Pass `skipToken` as the arguments to wait for them without fetching. `select` may return a part of the data, so that the component renders again only when that part changes.
+ */
+export function useListOrganizationMemberships<TSelected = MemberPage>(
+  params: ListOrganizationMembershipsParams | SkipToken,
+  options?: QueryHookOptions<MemberPage, ListOrganizationMembershipsError, TSelected>,
+) {
+  return useQuery<MemberPage, ListOrganizationMembershipsError, TSelected>({
+    queryKey:
+      params === skipToken
+        ? [...membershipsQueryKey, 'listOrganizationMemberships']
+        : listOrganizationMembershipsQueryKey(params),
+    queryFn:
+      params === skipToken
+        ? skipToken
+        : ({ signal }) => listOrganizationMemberships(params, { signal }),
+    ...options,
+  });
+}
+
+/**
+ * Runs {@link listOrganizationMemberships} as a query that suspends the component until the data is there, for `<Suspense>` and error boundaries.
+ */
+export function useSuspenseListOrganizationMemberships<TSelected = MemberPage>(
+  params: ListOrganizationMembershipsParams,
+  options?: SuspenseQueryHookOptions<MemberPage, ListOrganizationMembershipsError, TSelected>,
+) {
+  return useSuspenseQuery<MemberPage, ListOrganizationMembershipsError, TSelected>({
+    queryKey: listOrganizationMembershipsQueryKey(params),
+    queryFn: ({ signal }) => listOrganizationMemberships(params, { signal }),
+    ...options,
+  });
+}
+
+/**
  * The query key of {@link listOwnMemberships} for these arguments.
  */
 export function listOwnMembershipsQueryKey() {
@@ -122,6 +249,67 @@ export function useSuspenseListOwnMemberships<TSelected = readonly OwnMembership
   return useSuspenseQuery<readonly OwnMembership[], ListOwnMembershipsError, TSelected>({
     queryKey: listOwnMembershipsQueryKey(),
     queryFn: ({ signal }) => listOwnMemberships({ signal }),
+    ...options,
+  });
+}
+
+/**
+ * The query key of {@link listProjectMemberships} for these arguments.
+ */
+export function listProjectMembershipsQueryKey(params: ListProjectMembershipsParams) {
+  return [...membershipsQueryKey, 'listProjectMemberships', params] as const;
+}
+
+/**
+ * The query options of {@link listProjectMemberships}, for `queryClient.query` and the other functions of the query client.
+ */
+export function listProjectMembershipsQueryOptions(params: ListProjectMembershipsParams) {
+  return queryOptions<MemberPage, ListProjectMembershipsError>({
+    queryKey: listProjectMembershipsQueryKey(params),
+    queryFn: ({ signal }) => listProjectMemberships(params, { signal }),
+  });
+}
+
+/**
+ * Runs {@link listProjectMemberships} as a query. Pass `skipToken` as the arguments to wait for them without fetching. `select` may return a part of the data, so that the component renders again only when that part changes.
+ */
+export function useListProjectMemberships<TSelected = MemberPage>(
+  params: ListProjectMembershipsParams | SkipToken,
+  options?: QueryHookOptions<MemberPage, ListProjectMembershipsError, TSelected>,
+) {
+  return useQuery<MemberPage, ListProjectMembershipsError, TSelected>({
+    queryKey:
+      params === skipToken
+        ? [...membershipsQueryKey, 'listProjectMemberships']
+        : listProjectMembershipsQueryKey(params),
+    queryFn:
+      params === skipToken ? skipToken : ({ signal }) => listProjectMemberships(params, { signal }),
+    ...options,
+  });
+}
+
+/**
+ * Runs {@link listProjectMemberships} as a query that suspends the component until the data is there, for `<Suspense>` and error boundaries.
+ */
+export function useSuspenseListProjectMemberships<TSelected = MemberPage>(
+  params: ListProjectMembershipsParams,
+  options?: SuspenseQueryHookOptions<MemberPage, ListProjectMembershipsError, TSelected>,
+) {
+  return useSuspenseQuery<MemberPage, ListProjectMembershipsError, TSelected>({
+    queryKey: listProjectMembershipsQueryKey(params),
+    queryFn: ({ signal }) => listProjectMemberships(params, { signal }),
+    ...options,
+  });
+}
+
+/**
+ * Runs {@link requestExtension} as a mutation: call `mutate(params)` to send the request.
+ */
+export function useRequestExtension(
+  options?: MutationHookOptions<OwnRequest, RequestExtensionParams, RequestExtensionError>,
+) {
+  return useMutation<OwnRequest, RequestExtensionError, RequestExtensionParams>({
+    mutationFn: (params) => requestExtension(params),
     ...options,
   });
 }

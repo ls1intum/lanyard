@@ -11,6 +11,7 @@ export interface Periods {
   readonly countsFrom: PeriodsCountsFromEnum;
   readonly maxDuration: string;
   readonly presets: readonly string[];
+  readonly reminderOffsets: readonly string[];
 }
 
 export const PeriodsCountsFromEnum = {

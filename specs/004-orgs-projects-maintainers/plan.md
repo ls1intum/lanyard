@@ -114,7 +114,7 @@ client/src/features/
 
 ### Phase C — Projects and teams
 
-7. `ProjectSetupService.preview` (team slugs free, parent team exists, repositories mapped elsewhere) and `create` (rows and `CREATE_TEAM` tasks).
+7. `ProjectSetupService.preview` (team slugs free, repositories mapped elsewhere) and `create` (rows and `CREATE_TEAM` tasks).
 8. On `TEAM_CREATED`: store ID and slug, queue the repository roles, publish `TeamReady`; on `ROLE_SET`: update the setup state.
 9. Repository changes with preview (`PUT /api/projects/{id}/repositories`).
 10. `ProjectController`: public `GET /api/projects`, `GET /api/organizations/{id}/projects`, `GET /api/projects/{id}`; `POST /api/organizations/{id}/projects`; `GET /api/projects/{id}/resources`; `PUT /api/projects/{id}/accepts-requests`.

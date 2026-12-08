@@ -28,12 +28,25 @@ interface UserAccountRepository extends JpaRepository<UserAccount, UUID> {
 
     String PROFILE = """
             SELECT u.id, u.tumId, u.name,
-                u.email, u.lastSignInAt, u.pictureConfirmedAt, g.githubId, g.login, g.linkedAt
+                u.email, u.lastSignInAt, u.pictureConfirmedAt, u.offboardedAt, g.githubId, g.login, g.linkedAt
             FROM UserAccount u LEFT JOIN LinkedAccount g ON g.userId = u.id
             """;
 
     @Query(PROFILE + "WHERE u.id = :id")
     Optional<Profile> findProfileById(UUID id);
+
+    @Query(PROFILE + "WHERE g.githubId IN :githubIds")
+    List<Profile> findProfilesByGithubIdIn(Collection<Long> githubIds);
+
+    @Query(PROFILE + "WHERE u.id IN :ids")
+    List<Profile> findProfilesByIdIn(Collection<UUID> ids);
+
+    @Query("""
+            SELECT u.id FROM UserAccount u LEFT JOIN LinkedAccount g ON g.userId = u.id
+            WHERE lower(u.tumId) LIKE :pattern ESCAPE '\\' OR lower(u.name) LIKE :pattern ESCAPE '\\'
+                OR lower(g.login) LIKE :pattern ESCAPE '\\'
+            """)
+    List<UUID> search(String pattern);
 
     @Query(PROFILE + "WHERE u.tumId = :tumId")
     Optional<Profile> findProfileByTumId(String tumId);
@@ -77,13 +90,13 @@ interface UserAccountRepository extends JpaRepository<UserAccount, UUID> {
     int insertSignedIn(UUID id, String tumId, String issuer, String subject);
 
     record Profile(UUID id, String tumId, String name, String email, Instant lastSignInAt, Instant pictureConfirmedAt,
-            Long githubId, String login, Instant linkedAt) {
+            Instant offboardedAt, Long githubId, String login, Instant linkedAt) {
 
         Account account() {
             var github = githubId == null ? null
                     : new LinkedGitHubAccount(Long.toString(githubId), login,
                             URI.create("https://avatars.githubusercontent.com/u/" + githubId), linkedAt);
-            return new Account(id, tumId, name, email, lastSignInAt, pictureConfirmedAt, github);
+            return new Account(id, tumId, name, email, lastSignInAt, pictureConfirmedAt, offboardedAt, github);
         }
     }
 }

@@ -36,6 +36,136 @@
         "tags" : [ "Conduct" ]
       }
     },
+    "/api/audit-events" : {
+      "get" : {
+        "operationId" : "listAuditEvents",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "actor",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "affectedUser",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "organization",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "project",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "action",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "newest", "oldest" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        }, {
+          "in" : "query",
+          "name" : "format",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "csv", "json" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuditPage"
+                }
+              },
+              "text/csv" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "A page of events. With format=json, a download of the matching events as a JSON array of AuditEntryView; with format=csv, a CSV download. Exports are fetched by link, not by the generated client."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Audit" ]
+      }
+    },
     "/api/conduct" : {
       "get" : {
         "operationId" : "getConduct",
@@ -64,6 +194,158 @@
         "tags" : [ "Conduct" ]
       }
     },
+    "/api/grants/{id}/acceptance" : {
+      "post" : {
+        "operationId" : "acceptGrant",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GrantAcceptance"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OwnMembership"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Grants" ]
+      }
+    },
+    "/api/grants/{id}/cancel" : {
+      "post" : {
+        "operationId" : "cancelGrant",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Grants" ]
+      }
+    },
+    "/api/legacy-exemptions/{id}" : {
+      "delete" : {
+        "operationId" : "endLegacyExemption",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Enforcement" ]
+      },
+      "put" : {
+        "operationId" : "changeLegacyExemption",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ExemptionChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Exemption"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Enforcement" ]
+      }
+    },
     "/api/me" : {
       "get" : {
         "operationId" : "getMe",
@@ -73,6 +355,79 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/Me"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Me" ]
+      }
+    },
+    "/api/me/email-settings" : {
+      "get" : {
+        "operationId" : "getEmailSettings",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : {
+                    "type" : "boolean"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Me" ]
+      },
+      "put" : {
+        "operationId" : "setEmailSettings",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "object",
+                "additionalProperties" : {
+                  "type" : "boolean"
+                }
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : {
+                    "type" : "boolean"
+                  }
                 }
               }
             },
@@ -118,6 +473,37 @@
           }
         },
         "tags" : [ "Me" ]
+      }
+    },
+    "/api/me/grants" : {
+      "get" : {
+        "operationId" : "listWaitingGrants",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/DirectGrant"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Grants" ]
       }
     },
     "/api/me/memberships" : {
@@ -208,6 +594,238 @@
           }
         },
         "tags" : [ "Requests" ]
+      }
+    },
+    "/api/memberships" : {
+      "get" : {
+        "operationId" : "listAllMemberships",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "role",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "DEVELOPER", "MAINTAINER" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "PROVISIONING", "ACTIVE", "ENDED" ]
+            }
+          }
+        }, {
+          "in" : "query",
+          "name" : "organization",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "project",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "endsBefore",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "endsAt",
+            "enum" : [ "endsAt", "name", "project" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MemberPage"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Memberships" ]
+      }
+    },
+    "/api/memberships/{id}/extend" : {
+      "post" : {
+        "operationId" : "extendMembership",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DirectExtension"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Grants" ]
+      }
+    },
+    "/api/memberships/{id}/extension-requests" : {
+      "post" : {
+        "operationId" : "requestExtension",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ExtensionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OwnRequest"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Memberships" ]
+      }
+    },
+    "/api/memberships/{id}/revoke" : {
+      "post" : {
+        "operationId" : "revokeMembership",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Revocation"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Grants" ]
       }
     },
     "/api/organizations" : {
@@ -314,6 +932,484 @@
         "tags" : [ "Organizations" ]
       }
     },
+    "/api/organizations/{id}/admins" : {
+      "get" : {
+        "operationId" : "listOrganizationAdmins",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrgAdmins"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Organizations" ]
+      }
+    },
+    "/api/organizations/{id}/admins/refresh" : {
+      "post" : {
+        "operationId" : "refreshOrganizationAdmins",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrgAdmins"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Organizations" ]
+      }
+    },
+    "/api/organizations/{id}/cleanup-list" : {
+      "get" : {
+        "operationId" : "getCleanupList",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CleanupList"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Enforcement" ]
+      }
+    },
+    "/api/organizations/{id}/cleanup-list/removals" : {
+      "post" : {
+        "operationId" : "removeFromOrganization",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CleanupRemovals"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CleanupRemovals"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Enforcement" ]
+      }
+    },
+    "/api/organizations/{id}/cleanup-mode" : {
+      "put" : {
+        "operationId" : "changeCleanupMode",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CleanupModeSwitch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CleanupModeChange"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Enforcement" ]
+      }
+    },
+    "/api/organizations/{id}/enforcement" : {
+      "get" : {
+        "operationId" : "getEnforcement",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EnforcementState"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Enforcement" ]
+      },
+      "put" : {
+        "operationId" : "changeEnforcement",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ModeSwitch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ModeChange"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Enforcement" ]
+      }
+    },
+    "/api/organizations/{id}/legacy-exemptions" : {
+      "get" : {
+        "operationId" : "listLegacyExemptions",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Exemption"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Enforcement" ]
+      },
+      "post" : {
+        "operationId" : "addLegacyExemption",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewExemption"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Exemption"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Enforcement" ]
+      }
+    },
+    "/api/organizations/{id}/memberships" : {
+      "get" : {
+        "operationId" : "listOrganizationMemberships",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "role",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "DEVELOPER", "MAINTAINER" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "PROVISIONING", "ACTIVE", "ENDED" ]
+            }
+          }
+        }, {
+          "in" : "query",
+          "name" : "project",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "endsBefore",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "endsAt",
+            "enum" : [ "endsAt", "name", "project" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MemberPage"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Memberships" ]
+      }
+    },
     "/api/organizations/{id}/projects" : {
       "get" : {
         "operationId" : "listOrganizationProjects",
@@ -417,6 +1513,91 @@
         "tags" : [ "Projects" ]
       }
     },
+    "/api/organizations/{id}/reconciliation-runs" : {
+      "get" : {
+        "operationId" : "listReconciliationRuns",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Run"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Enforcement" ]
+      },
+      "post" : {
+        "operationId" : "startReconciliationRun",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RunRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Run"
+                }
+              }
+            },
+            "description" : "Accepted"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Enforcement" ]
+      }
+    },
     "/api/organizations/{id}/repositories" : {
       "get" : {
         "operationId" : "listOrganizationRepositories",
@@ -492,6 +1673,34 @@
           }
         },
         "tags" : [ "Organizations" ]
+      }
+    },
+    "/api/platform/test-mail" : {
+      "post" : {
+        "operationId" : "sendTestMail",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TestMail"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Platform" ]
       }
     },
     "/api/projects" : {
@@ -609,6 +1818,139 @@
         "tags" : [ "Projects" ]
       }
     },
+    "/api/projects/{id}/direct-grants" : {
+      "get" : {
+        "operationId" : "listDirectGrants",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/DirectGrant"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Grants" ]
+      },
+      "post" : {
+        "operationId" : "grantDirectly",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewDirectGrant"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DirectGrant"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Grants" ]
+      }
+    },
+    "/api/projects/{id}/grant-candidates" : {
+      "get" : {
+        "operationId" : "listGrantCandidates",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : ""
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Candidate"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Grants" ]
+      }
+    },
     "/api/projects/{id}/maintainers" : {
       "get" : {
         "operationId" : "listMaintainers",
@@ -626,10 +1968,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/Maintainer"
-                  }
+                  "$ref" : "#/components/schemas/MaintainerList"
                 }
               }
             },
@@ -829,6 +2168,104 @@
         "tags" : [ "Memberships" ]
       }
     },
+    "/api/projects/{id}/memberships" : {
+      "get" : {
+        "operationId" : "listProjectMemberships",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "role",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "DEVELOPER", "MAINTAINER" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "PROVISIONING", "ACTIVE", "ENDED" ]
+            }
+          }
+        }, {
+          "in" : "query",
+          "name" : "endsBefore",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "endsAt",
+            "enum" : [ "endsAt", "name", "project" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MemberPage"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Memberships" ]
+      }
+    },
     "/api/projects/{id}/repositories" : {
       "put" : {
         "operationId" : "replaceProjectRepositories",
@@ -902,7 +2339,7 @@
           "schema" : {
             "type" : "string",
             "default" : "PENDING",
-            "enum" : [ "PENDING", "APPROVED", "REJECTED" ]
+            "enum" : [ "PENDING", "APPROVED", "REJECTED", "WITHDRAWN", "CANCELLED" ]
           }
         }, {
           "in" : "query",
@@ -1028,6 +2465,99 @@
           }
         },
         "tags" : [ "Projects" ]
+      }
+    },
+    "/api/reconciliation-runs/{id}" : {
+      "get" : {
+        "operationId" : "getReconciliationRun",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Run"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Enforcement" ]
+      }
+    },
+    "/api/reconciliation-runs/{id}/findings" : {
+      "get" : {
+        "operationId" : "listFindings",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "kind",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "UNKNOWN_TEAM", "UNMANAGED_TEAM_ACCESS", "TEAM_DRIFT", "UNMANAGED_COLLABORATOR", "OUTSIDE_COLLABORATOR", "UNMANAGED_INVITATION", "BASE_PERMISSION", "ORG_OWNER", "ORG_MEMBER_WITHOUT_PROJECT" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "action",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "REMOVED", "ADDED", "REPORTED", "EXEMPTED", "FAILED" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Finding"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Enforcement" ]
       }
     },
     "/api/requests/{id}" : {
@@ -1161,6 +2691,90 @@
         "tags" : [ "Requests" ]
       }
     },
+    "/api/requests/{id}/withdraw" : {
+      "post" : {
+        "operationId" : "withdrawRequest",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OwnRequest"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Requests" ]
+      }
+    },
+    "/api/resources/{id}/reconcile" : {
+      "put" : {
+        "operationId" : "setResourceReconcile",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReconcileState"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReconcileState"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Enforcement" ]
+      }
+    },
     "/api/session" : {
       "delete" : {
         "operationId" : "signOut",
@@ -1208,6 +2822,91 @@
           }
         },
         "tags" : [ "Session" ]
+      }
+    },
+    "/api/users" : {
+      "get" : {
+        "operationId" : "searchUsers",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : ""
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Person"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Users" ]
+      }
+    },
+    "/api/users/{id}/offboard" : {
+      "post" : {
+        "operationId" : "offboardUser",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "preview",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Offboarding"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Users" ]
       }
     }
   },
@@ -1272,11 +2971,215 @@
       "Approval" : {
         "type" : "object",
         "properties" : {
+          "endDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
           "pictureConfirmed" : {
             "type" : "boolean"
           }
         },
         "required" : [ "pictureConfirmed" ]
+      },
+      "AuditEntryView" : {
+        "type" : "object",
+        "properties" : {
+          "action" : {
+            "type" : "string"
+          },
+          "actorId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "actorName" : {
+            "type" : "string"
+          },
+          "actorTumId" : {
+            "type" : "string"
+          },
+          "actorType" : {
+            "type" : "string"
+          },
+          "affectedUserId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "affectedUserName" : {
+            "type" : "string"
+          },
+          "affectedUserTumId" : {
+            "type" : "string"
+          },
+          "details" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "newValue" : {
+            "type" : "string"
+          },
+          "occurredAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "oldValue" : {
+            "type" : "string"
+          },
+          "organizationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "organizationLogin" : {
+            "type" : "string"
+          },
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "projectName" : {
+            "type" : "string"
+          },
+          "subject" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "action", "actorType", "id", "occurredAt" ]
+      },
+      "AuditPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AuditEntryView"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "items", "page", "size", "total" ]
+      },
+      "Candidate" : {
+        "type" : "object",
+        "properties" : {
+          "avatarUrl" : {
+            "type" : "string",
+            "format" : "uri"
+          },
+          "githubLogin" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "tumId" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "githubLogin", "tumId", "userId" ]
+      },
+      "CleanupEntry" : {
+        "type" : "object",
+        "properties" : {
+          "action" : {
+            "type" : "string",
+            "enum" : [ "REMOVED", "ADDED", "REPORTED", "EXEMPTED", "FAILED" ]
+          },
+          "githubId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "login" : {
+            "type" : "string"
+          },
+          "managedBefore" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "action", "githubId", "login", "managedBefore" ]
+      },
+      "CleanupList" : {
+        "type" : "object",
+        "properties" : {
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "AUTOMATIC", "MANUAL" ]
+          },
+          "people" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CleanupEntry"
+            }
+          },
+          "runAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "runId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "mode", "people" ]
+      },
+      "CleanupModeChange" : {
+        "type" : "object",
+        "properties" : {
+          "applied" : {
+            "type" : "boolean"
+          },
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "AUTOMATIC", "MANUAL" ]
+          },
+          "peopleToRemove" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "applied", "mode", "peopleToRemove" ]
+      },
+      "CleanupModeSwitch" : {
+        "type" : "object",
+        "properties" : {
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "AUTOMATIC", "MANUAL" ]
+          },
+          "preview" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "mode", "preview" ]
+      },
+      "CleanupRemovals" : {
+        "type" : "object",
+        "properties" : {
+          "githubIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          }
+        },
+        "required" : [ "githubIds" ]
       },
       "Conduct" : {
         "type" : "object",
@@ -1338,11 +3241,6 @@
             "maxLength" : 100,
             "minLength" : 0
           },
-          "parentTeamSlug" : {
-            "type" : "string",
-            "maxLength" : 100,
-            "minLength" : 0
-          },
           "repositoryIds" : {
             "type" : "array",
             "items" : {
@@ -1361,6 +3259,246 @@
         }, {
           "$ref" : "#/components/schemas/ProjectDetails"
         } ]
+      },
+      "DirectExtension" : {
+        "type" : "object",
+        "properties" : {
+          "endDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "endDate", "reason" ]
+      },
+      "DirectGrant" : {
+        "type" : "object",
+        "properties" : {
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "githubLogin" : {
+            "type" : "string"
+          },
+          "grantedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "period" : {
+            "type" : "string"
+          },
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "projectName" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "tumId" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "expiresAt", "grantedAt", "id", "period", "projectId", "projectName", "tumId", "userId" ]
+      },
+      "EnforcementState" : {
+        "type" : "object",
+        "properties" : {
+          "cleanupMode" : {
+            "type" : "string",
+            "enum" : [ "AUTOMATIC", "MANUAL" ]
+          },
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "DRY_RUN", "ENFORCING" ]
+          },
+          "orgAdmin" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "cleanupMode", "mode", "orgAdmin" ]
+      },
+      "Exemption" : {
+        "type" : "object",
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "createdBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "endedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "endingSoon" : {
+            "type" : "boolean"
+          },
+          "endsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "endsOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "githubId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "organizationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "subjectType" : {
+            "type" : "string",
+            "enum" : [ "TEAM", "USER" ]
+          }
+        },
+        "required" : [ "active", "createdAt", "createdBy", "endingSoon", "endsAt", "endsOn", "githubId", "id", "name", "organizationId", "reason", "subjectType" ]
+      },
+      "ExemptionChange" : {
+        "type" : "object",
+        "properties" : {
+          "endsOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "endsOn" ]
+      },
+      "ExtensionRequest" : {
+        "oneOf" : [ {
+          "$ref" : "#/components/schemas/ExtensionRequestWithDuration"
+        }, {
+          "$ref" : "#/components/schemas/ExtensionRequestWithEndDate"
+        } ]
+      },
+      "ExtensionRequestWithDuration" : {
+        "type" : "object",
+        "properties" : {
+          "conductSha256" : {
+            "type" : "string",
+            "pattern" : "[0-9a-f]{64}"
+          },
+          "duration" : {
+            "type" : "string",
+            "example" : "P1M"
+          },
+          "justification" : {
+            "type" : "string",
+            "maxLength" : 1000
+          }
+        },
+        "required" : [ "conductSha256", "duration" ]
+      },
+      "ExtensionRequestWithEndDate" : {
+        "type" : "object",
+        "properties" : {
+          "conductSha256" : {
+            "type" : "string",
+            "pattern" : "[0-9a-f]{64}"
+          },
+          "endDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "justification" : {
+            "type" : "string",
+            "maxLength" : 1000
+          }
+        },
+        "required" : [ "conductSha256", "endDate" ]
+      },
+      "Finding" : {
+        "type" : "object",
+        "properties" : {
+          "action" : {
+            "type" : "string",
+            "enum" : [ "REMOVED", "ADDED", "REPORTED", "EXEMPTED", "FAILED" ]
+          },
+          "exemptionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "found" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "UNKNOWN_TEAM", "UNMANAGED_TEAM_ACCESS", "TEAM_DRIFT", "UNMANAGED_COLLABORATOR", "OUTSIDE_COLLABORATOR", "UNMANAGED_INVITATION", "BASE_PERMISSION", "ORG_OWNER", "ORG_MEMBER_WITHOUT_PROJECT" ]
+          },
+          "plannedAction" : {
+            "type" : "string"
+          },
+          "repository" : {
+            "type" : "string"
+          },
+          "resourceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "runId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "subjectGithubId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "subjectName" : {
+            "type" : "string"
+          },
+          "subjectType" : {
+            "type" : "string",
+            "enum" : [ "TEAM", "USER", "ORG" ]
+          },
+          "taskId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "action", "id", "kind", "plannedAction", "runId", "subjectType" ]
       },
       "GitHubLinkStart" : {
         "type" : "object",
@@ -1395,9 +3533,8 @@
       "GitHubResourceView" : {
         "type" : "object",
         "properties" : {
-          "parentTeamId" : {
-            "type" : "integer",
-            "format" : "int64"
+          "reconcile" : {
+            "type" : "boolean"
           },
           "repositories" : {
             "type" : "array",
@@ -1416,7 +3553,17 @@
             }
           }
         },
-        "required" : [ "repositories", "setupState", "teams" ]
+        "required" : [ "reconcile", "repositories", "setupState", "teams" ]
+      },
+      "GrantAcceptance" : {
+        "type" : "object",
+        "properties" : {
+          "conductSha256" : {
+            "type" : "string",
+            "pattern" : "[0-9a-f]{64}"
+          }
+        },
+        "required" : [ "conductSha256" ]
       },
       "InstallationView" : {
         "type" : "object",
@@ -1507,6 +3654,24 @@
         },
         "required" : [ "endsAt", "status", "tumId", "userId" ]
       },
+      "MaintainerList" : {
+        "type" : "object",
+        "properties" : {
+          "maintainers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Maintainer"
+            }
+          },
+          "orgAdmins" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OrgAdmin"
+            }
+          }
+        },
+        "required" : [ "maintainers", "orgAdmins" ]
+      },
       "MaintainerRole" : {
         "type" : "object",
         "properties" : {
@@ -1548,7 +3713,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "LINK_GITHUB", "CONFIRM_PICTURE" ]
+              "enum" : [ "LINK_GITHUB", "CONFIRM_PICTURE", "ACCEPT_GRANT" ]
             }
           },
           "pictureConfirmedAt" : {
@@ -1564,15 +3729,294 @@
         },
         "required" : [ "id", "openSteps", "roles", "tumId" ]
       },
+      "MemberPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MemberRow"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "items", "page", "size", "total" ]
+      },
+      "MemberRow" : {
+        "type" : "object",
+        "properties" : {
+          "avatarUrl" : {
+            "type" : "string",
+            "format" : "uri"
+          },
+          "endReason" : {
+            "type" : "string",
+            "enum" : [ "REVOKED", "EXPIRED", "INVITATION_EXPIRED", "PROVISIONING_FAILED", "OFFBOARDED" ]
+          },
+          "endedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "endsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "extensionPending" : {
+            "type" : "boolean"
+          },
+          "githubId" : {
+            "type" : "string"
+          },
+          "githubLogin" : {
+            "type" : "string"
+          },
+          "membershipId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "organizationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "organizationLogin" : {
+            "type" : "string"
+          },
+          "problem" : {
+            "type" : "string"
+          },
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "projectName" : {
+            "type" : "string"
+          },
+          "resourceState" : {
+            "type" : "string",
+            "enum" : [ "QUEUED", "INVITATION_SENT", "IN_TEAM", "PROBLEM", "REMOVED" ]
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "DEVELOPER", "MAINTAINER" ]
+          },
+          "startsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PROVISIONING", "ACTIVE", "ENDED" ]
+          },
+          "tumId" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "extensionPending", "membershipId", "organizationId", "organizationLogin", "projectId", "projectName", "resourceState", "role", "status", "userId" ]
+      },
+      "ModeChange" : {
+        "type" : "object",
+        "properties" : {
+          "accessToRemove" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "applied" : {
+            "type" : "boolean"
+          },
+          "baseSettingUrl" : {
+            "type" : "string",
+            "format" : "uri"
+          },
+          "dryRunAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "dryRunId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "invitationsToCancel" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "DRY_RUN", "ENFORCING" ]
+          },
+          "peopleToRemove" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "teamsToDelete" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "accessToRemove", "applied", "invitationsToCancel", "mode", "peopleToRemove", "teamsToDelete" ]
+      },
+      "ModeSwitch" : {
+        "type" : "object",
+        "properties" : {
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "DRY_RUN", "ENFORCING" ]
+          },
+          "preview" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "mode" ]
+      },
+      "NewDirectGrant" : {
+        "type" : "object",
+        "properties" : {
+          "duration" : {
+            "type" : "string",
+            "example" : "P4M"
+          },
+          "endDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "reason", "userId" ]
+      },
+      "NewExemption" : {
+        "type" : "object",
+        "properties" : {
+          "endsOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "githubId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "exclusiveMinimum" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "subjectType" : {
+            "type" : "string",
+            "enum" : [ "TEAM", "USER" ]
+          }
+        },
+        "required" : [ "endsOn", "githubId", "name", "reason", "subjectType" ]
+      },
       "NewRequest" : {
+        "oneOf" : [ {
+          "$ref" : "#/components/schemas/NewRequestWithDuration"
+        }, {
+          "$ref" : "#/components/schemas/NewRequestWithEndDate"
+        } ]
+      },
+      "NewRequestWithDuration" : {
         "type" : "object",
         "properties" : {
           "conductSha256" : {
             "type" : "string",
             "pattern" : "[0-9a-f]{64}"
+          },
+          "duration" : {
+            "type" : "string",
+            "example" : "P4M"
+          },
+          "justification" : {
+            "type" : "string",
+            "maxLength" : 1000
           }
         },
-        "required" : [ "conductSha256" ]
+        "required" : [ "conductSha256", "duration" ]
+      },
+      "NewRequestWithEndDate" : {
+        "type" : "object",
+        "properties" : {
+          "conductSha256" : {
+            "type" : "string",
+            "pattern" : "[0-9a-f]{64}"
+          },
+          "endDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "justification" : {
+            "type" : "string",
+            "maxLength" : 1000
+          }
+        },
+        "required" : [ "conductSha256", "endDate" ]
+      },
+      "OffboardedMembership" : {
+        "type" : "object",
+        "properties" : {
+          "membershipId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "projectName" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "DEVELOPER", "MAINTAINER" ]
+          }
+        },
+        "required" : [ "membershipId", "projectId", "projectName", "role" ]
+      },
+      "Offboarding" : {
+        "type" : "object",
+        "properties" : {
+          "applied" : {
+            "type" : "boolean"
+          },
+          "grantsCancelled" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "memberships" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OffboardedMembership"
+            }
+          }
+        },
+        "required" : [ "applied", "grantsCancelled", "memberships" ]
       },
       "OpenState" : {
         "type" : "object",
@@ -1589,6 +4033,52 @@
           }
         },
         "required" : [ "open" ]
+      },
+      "OrgAdmin" : {
+        "type" : "object",
+        "properties" : {
+          "avatarUrl" : {
+            "type" : "string",
+            "format" : "uri"
+          },
+          "githubId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "login" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "tumId" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "avatarUrl", "githubId", "login" ]
+      },
+      "OrgAdmins" : {
+        "type" : "object",
+        "properties" : {
+          "current" : {
+            "type" : "boolean"
+          },
+          "owners" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OrgAdmin"
+            }
+          },
+          "readAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "current", "owners" ]
       },
       "OrgRepository" : {
         "type" : "object",
@@ -1637,6 +4127,19 @@
         },
         "required" : [ "id", "login", "projectCount", "state" ]
       },
+      "OrganizationRef" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "login" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "login" ]
+      },
       "OrganizationSummary" : {
         "type" : "object",
         "properties" : {
@@ -1658,12 +4161,55 @@
         },
         "required" : [ "id", "login", "projectCount", "state" ]
       },
+      "OtherMembership" : {
+        "type" : "object",
+        "properties" : {
+          "endReason" : {
+            "type" : "string",
+            "enum" : [ "REVOKED", "EXPIRED", "INVITATION_EXPIRED", "PROVISIONING_FAILED", "OFFBOARDED" ]
+          },
+          "endedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "endsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "organizationLogin" : {
+            "type" : "string"
+          },
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "projectName" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "DEVELOPER", "MAINTAINER" ]
+          },
+          "sameProject" : {
+            "type" : "boolean"
+          },
+          "startsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PROVISIONING", "ACTIVE", "ENDED" ]
+          }
+        },
+        "required" : [ "organizationLogin", "projectId", "projectName", "role", "sameProject", "status" ]
+      },
       "OwnMembership" : {
         "type" : "object",
         "properties" : {
           "endReason" : {
             "type" : "string",
-            "enum" : [ "REVOKED", "EXPIRED", "INVITATION_EXPIRED", "PROVISIONING_FAILED" ]
+            "enum" : [ "REVOKED", "EXPIRED", "INVITATION_EXPIRED", "PROVISIONING_FAILED", "OFFBOARDED" ]
           },
           "endedAt" : {
             "type" : "string",
@@ -1705,11 +4251,26 @@
       "OwnRequest" : {
         "type" : "object",
         "properties" : {
+          "currentEndsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
           "decidedAt" : {
             "type" : "string",
             "format" : "date-time"
           },
           "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "justification" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "NEW", "RENEW" ]
+          },
+          "membershipId" : {
             "type" : "string",
             "format" : "uuid"
           },
@@ -1730,12 +4291,19 @@
             "type" : "string",
             "format" : "date-time"
           },
+          "requestedDuration" : {
+            "type" : "string"
+          },
+          "requestedEndDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
           "status" : {
             "type" : "string",
-            "enum" : [ "PENDING", "APPROVED", "REJECTED" ]
+            "enum" : [ "PENDING", "APPROVED", "REJECTED", "WITHDRAWN", "CANCELLED" ]
           }
         },
-        "required" : [ "id", "period", "projectId", "projectName", "requestedAt", "status" ]
+        "required" : [ "id", "kind", "period", "projectId", "projectName", "requestedAt", "status" ]
       },
       "Periods" : {
         "type" : "object",
@@ -1752,9 +4320,52 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "reminderOffsets" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         },
-        "required" : [ "countsFrom", "maxDuration", "presets" ]
+        "required" : [ "countsFrom", "maxDuration", "presets", "reminderOffsets" ]
+      },
+      "Person" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "githubLogin" : {
+            "type" : "string"
+          },
+          "lastSignInAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "offboarded" : {
+            "type" : "boolean"
+          },
+          "offboardedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "openMemberships" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tumId" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "offboarded", "openMemberships", "tumId", "userId" ]
       },
       "ProjectDetails" : {
         "type" : "object",
@@ -1851,6 +4462,15 @@
         },
         "required" : [ "description", "id", "maintainerNames", "name", "openForRequests", "organizationId", "organizationLogin" ]
       },
+      "ReconcileState" : {
+        "type" : "object",
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "enabled" ]
+      },
       "Rejection" : {
         "type" : "object",
         "properties" : {
@@ -1942,6 +4562,10 @@
           "name" : {
             "type" : "string"
           },
+          "offboardedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
           "profileUrl" : {
             "type" : "string",
             "format" : "uri"
@@ -1972,9 +4596,30 @@
             "type" : "string",
             "format" : "date-time"
           },
+          "currentEndsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
           "id" : {
             "type" : "string",
             "format" : "uuid"
+          },
+          "justification" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "NEW", "RENEW" ]
+          },
+          "latestEndDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "otherMemberships" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OtherMembership"
+            }
           },
           "period" : {
             "type" : "string"
@@ -1986,15 +4631,22 @@
             "type" : "string",
             "format" : "date-time"
           },
+          "requestedDuration" : {
+            "type" : "string"
+          },
+          "requestedEndDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
           "requester" : {
             "$ref" : "#/components/schemas/Requester"
           },
           "status" : {
             "type" : "string",
-            "enum" : [ "PENDING", "APPROVED", "REJECTED" ]
+            "enum" : [ "PENDING", "APPROVED", "REJECTED", "WITHDRAWN", "CANCELLED" ]
           }
         },
-        "required" : [ "conductAcceptedAt", "id", "period", "requestedAt", "requester", "status" ]
+        "required" : [ "conductAcceptedAt", "id", "kind", "latestEndDate", "otherMemberships", "period", "requestedAt", "requester", "status" ]
       },
       "ReviewPage" : {
         "type" : "object",
@@ -2012,6 +4664,14 @@
         },
         "required" : [ "items", "total" ]
       },
+      "Revocation" : {
+        "type" : "object",
+        "properties" : {
+          "comment" : {
+            "type" : "string"
+          }
+        }
+      },
       "Roles" : {
         "type" : "object",
         "properties" : {
@@ -2024,8 +4684,7 @@
           "orgAdminOf" : {
             "type" : "array",
             "items" : {
-              "type" : "string",
-              "format" : "uuid"
+              "$ref" : "#/components/schemas/OrganizationRef"
             }
           },
           "platformAdmin" : {
@@ -2033,6 +4692,62 @@
           }
         },
         "required" : [ "maintainerOf", "orgAdminOf", "platformAdmin" ]
+      },
+      "Run" : {
+        "type" : "object",
+        "properties" : {
+          "counts" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "dryRun" : {
+            "type" : "boolean"
+          },
+          "error" : {
+            "type" : "string"
+          },
+          "finishedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "organizationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "startedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "RUNNING", "COMPLETED", "FAILED" ]
+          },
+          "trigger" : {
+            "type" : "string",
+            "enum" : [ "SCHEDULE", "GITHUB_EVENT", "MANUAL" ]
+          }
+        },
+        "required" : [ "counts", "dryRun", "id", "organizationId", "startedAt", "status", "trigger" ]
+      },
+      "RunRequest" : {
+        "type" : "object",
+        "properties" : {
+          "dryRun" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "dryRun" ]
       },
       "SignOut" : {
         "type" : "object",
@@ -2086,6 +4801,19 @@
           }
         },
         "required" : [ "name", "role", "slug", "url" ]
+      },
+      "TestMail" : {
+        "type" : "object",
+        "properties" : {
+          "sentAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "sentTo" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "sentAt", "sentTo" ]
       }
     },
     "securitySchemes" : {

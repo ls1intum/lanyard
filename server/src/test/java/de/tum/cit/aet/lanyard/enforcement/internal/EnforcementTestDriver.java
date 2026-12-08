@@ -22,4 +22,8 @@ public final class EnforcementTestDriver {
         alerts.conduct();
         alerts.deliver();
     }
+
+    public static int purgeRuns(ApplicationContext context) {
+        return context.getBean(Reconciliation.class).purge();
+    }
 }

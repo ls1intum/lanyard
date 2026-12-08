@@ -12,4 +12,12 @@ public final class CatalogTestDriver {
     public static void apply(ApplicationContext context, ProvisioningCommands.Task task) {
         context.getBean(OrganizationOutcomes.class).apply(task);
     }
+
+    public static void readStaleOwners(ApplicationContext context) {
+        context.getBean(OwnerReads.class).readStale();
+    }
+
+    public static void readAllOwners(ApplicationContext context) {
+        context.getBean(OwnerReads.class).readAll();
+    }
 }

@@ -4,10 +4,13 @@ import static de.tum.cit.aet.lanyard.provisioning.internal.github.GitHubGateway.
 import static de.tum.cit.aet.lanyard.provisioning.internal.github.GitHubGateway.Scope.REPOS_READ;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.http.HttpMethod;
@@ -18,6 +21,7 @@ import de.tum.cit.aet.lanyard.platform.DomainProblem;
 import de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands;
 import de.tum.cit.aet.lanyard.provisioning.internal.github.GitHubFailure;
 import de.tum.cit.aet.lanyard.provisioning.internal.github.GitHubGateway;
+import de.tum.cit.aet.lanyard.provisioning.internal.github.GitHubSnapshot;
 
 @Service
 class ProvisioningService implements ProvisioningCommands {
@@ -28,10 +32,45 @@ class ProvisioningService implements ProvisioningCommands {
 
     private final GitHubGateway github;
 
-    ProvisioningService(Tasks tasks, InstallationDirectory installations, GitHubGateway github) {
+    private final GitHubSnapshot snapshots;
+
+    ProvisioningService(Tasks tasks, InstallationDirectory installations, GitHubGateway github,
+            GitHubSnapshot snapshots) {
         this.tasks = tasks;
         this.installations = installations;
         this.github = github;
+        this.snapshots = snapshots;
+    }
+
+    @Override
+    @Transactional
+    public int cancelPendingWithPrefix(String prefix) {
+        return tasks.cancelWithPrefix(prefix);
+    }
+
+    @Override
+    public OrgSnapshot snapshot(Org org) {
+        try {
+            return snapshots.read(org);
+        }
+        catch (GitHubFailure error) {
+            throw unavailable(error);
+        }
+    }
+
+    @Override
+    public PendingWork pendingWork(long orgId) {
+        var users = new HashSet<Long>();
+        var teams = new HashSet<String>();
+        for (Payload payload : tasks.openPayloads(orgId)) {
+            if (payload.user() != null) {
+                users.add(payload.user().id());
+            }
+            if (payload.team() != null) {
+                teams.add(payload.team().slug());
+            }
+        }
+        return new PendingWork(Set.copyOf(users), Set.copyOf(teams));
     }
 
     @Override
@@ -49,6 +88,11 @@ class ProvisioningService implements ProvisioningCommands {
     @Override
     public List<Task> tasksOf(UUID membershipId) {
         return tasks.forMembership(membershipId);
+    }
+
+    @Override
+    public Map<UUID, Task> latestAdditions(Collection<UUID> membershipIds) {
+        return tasks.latest(membershipIds, Type.ADD_MEMBER);
     }
 
     @Override
@@ -129,6 +173,18 @@ class ProvisioningService implements ProvisioningCommands {
             if (error.status() == 404) {
                 return Optional.empty();
             }
+            throw unavailable(error);
+        }
+    }
+
+    @Override
+    public List<User> listOwners(long installationId, String org) {
+        try {
+            return github.list(installationId, MEMBERS_READ, null, Map.of("role", "admin"), "/orgs/{org}/members", org)
+                    .stream().map(user -> new User(user.required("id").asLong(), user.required("login").asString()))
+                    .toList();
+        }
+        catch (GitHubFailure error) {
             throw unavailable(error);
         }
     }

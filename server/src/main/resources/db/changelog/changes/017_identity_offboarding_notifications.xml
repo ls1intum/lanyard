@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <!-- Offboarding (spec 012, ACC-7) and the mail choices of each person (spec 016, REQ-10). -->
+    <changeSet id="017_identity_offboarding_notifications" author="lanyard">
+        <addColumn tableName="user_account">
+            <column name="offboarded_at" type="timestamptz"/>
+        </addColumn>
+        <createTable tableName="notification_preference">
+            <column name="user_id" type="uuid">
+                <constraints nullable="false" foreignKeyName="notification_preference_user_id_fkey"
+                        references="user_account(id)" deleteCascade="true"/>
+            </column>
+            <column name="kind" type="text"><constraints nullable="false"/></column>
+            <column name="enabled" type="boolean"><constraints nullable="false"/></column>
+        </createTable>
+        <addPrimaryKey tableName="notification_preference" columnNames="user_id, kind"
+                constraintName="notification_preference_pkey"/>
+        <sql>ALTER TABLE notification_preference ADD CONSTRAINT notification_preference_kind_check
+            CHECK (kind IN ('NEW_REQUEST','REQUEST_DECIDED','ACCESS_ENDING','EXPIRING_MEMBERS_DIGEST',
+                'APPOINTMENT_ENDING','INVITATION_PENDING','NO_MAINTAINER'))</sql>
+    </changeSet>
+</databaseChangeLog>

@@ -146,11 +146,11 @@
           },
           {
             "id": "04d-enumerations-GrantStatus-a3",
-            "name": "WITHDRAWN (phase 2)"
+            "name": "WITHDRAWN"
           },
           {
             "id": "04d-enumerations-GrantStatus-a4",
-            "name": "CANCELLED (phase 2)"
+            "name": "CANCELLED"
           }
         ],
         "methods": [],
@@ -319,8 +319,8 @@
     },
     {
       "id": "04d-enumerations-n10",
-      "width": 260,
-      "height": 350,
+      "width": 300,
+      "height": 380,
       "type": "class",
       "position": {
         "x": 600,
@@ -359,33 +359,37 @@
           },
           {
             "id": "04d-enumerations-TaskType-a7",
-            "name": "CANCEL_INVITATION"
+            "name": "REMOVE_COLLABORATOR"
           },
           {
             "id": "04d-enumerations-TaskType-a8",
-            "name": "REMOVE_COLLABORATOR"
+            "name": "REMOVE_OUTSIDE_COLLABORATOR"
           },
           {
             "id": "04d-enumerations-TaskType-a9",
             "name": "CANCEL_REPO_INVITATION"
+          },
+          {
+            "id": "04d-enumerations-TaskType-a10",
+            "name": "CANCEL_ORG_INVITATION"
           }
         ],
         "methods": [],
         "stereotype": "enumeration"
       },
       "measured": {
-        "width": 260,
-        "height": 350
+        "width": 300,
+        "height": 380
       }
     },
     {
       "id": "04d-enumerations-n11",
-      "width": 260,
+      "width": 300,
       "height": 140,
       "type": "class",
       "position": {
         "x": 600,
-        "y": 390
+        "y": 420
       },
       "data": {
         "name": "TaskStatus",
@@ -407,18 +411,18 @@
         "stereotype": "enumeration"
       },
       "measured": {
-        "width": 260,
+        "width": 300,
         "height": 140
       }
     },
     {
       "id": "04d-enumerations-n12",
-      "width": 260,
+      "width": 300,
       "height": 140,
       "type": "class",
       "position": {
         "x": 600,
-        "y": 570
+        "y": 600
       },
       "data": {
         "name": "ActorType",
@@ -440,7 +444,7 @@
         "stereotype": "enumeration"
       },
       "measured": {
-        "width": 260,
+        "width": 300,
         "height": 140
       }
     },
@@ -450,7 +454,7 @@
       "height": 110,
       "type": "class",
       "position": {
-        "x": 910,
+        "x": 950,
         "y": 0
       },
       "data": {
@@ -479,7 +483,7 @@
       "height": 110,
       "type": "class",
       "position": {
-        "x": 910,
+        "x": 950,
         "y": 150
       },
       "data": {
@@ -505,10 +509,10 @@
     {
       "id": "04d-enumerations-n15",
       "width": 330,
-      "height": 110,
+      "height": 140,
       "type": "class",
       "position": {
-        "x": 910,
+        "x": 950,
         "y": 300
       },
       "data": {
@@ -521,6 +525,10 @@
           {
             "id": "04d-enumerations-SubjectType-a1",
             "name": "USER"
+          },
+          {
+            "id": "04d-enumerations-SubjectType-a2",
+            "name": "ORG"
           }
         ],
         "methods": [],
@@ -528,7 +536,7 @@
       },
       "measured": {
         "width": 330,
-        "height": 110
+        "height": 140
       }
     },
     {
@@ -537,8 +545,8 @@
       "height": 140,
       "type": "class",
       "position": {
-        "x": 910,
-        "y": 450
+        "x": 950,
+        "y": 480
       },
       "data": {
         "name": "RunStatus",
@@ -567,45 +575,49 @@
     {
       "id": "04d-enumerations-n17",
       "width": 330,
-      "height": 290,
+      "height": 320,
       "type": "class",
       "position": {
-        "x": 910,
-        "y": 630
+        "x": 950,
+        "y": 660
       },
       "data": {
         "name": "FindingKind",
         "attributes": [
           {
             "id": "04d-enumerations-FindingKind-a0",
-            "name": "UNMANAGED_COLLABORATOR"
+            "name": "UNKNOWN_TEAM"
           },
           {
             "id": "04d-enumerations-FindingKind-a1",
-            "name": "UNMANAGED_TEAM"
+            "name": "UNMANAGED_TEAM_ACCESS"
           },
           {
             "id": "04d-enumerations-FindingKind-a2",
-            "name": "OUTSIDE_COLLABORATOR"
+            "name": "UNMANAGED_COLLABORATOR"
           },
           {
             "id": "04d-enumerations-FindingKind-a3",
-            "name": "UNMANAGED_INVITATION"
+            "name": "OUTSIDE_COLLABORATOR"
           },
           {
             "id": "04d-enumerations-FindingKind-a4",
-            "name": "BASE_PERMISSION"
+            "name": "UNMANAGED_INVITATION"
           },
           {
             "id": "04d-enumerations-FindingKind-a5",
-            "name": "TEAM_DRIFT"
+            "name": "BASE_PERMISSION"
           },
           {
             "id": "04d-enumerations-FindingKind-a6",
-            "name": "ORG_OWNER"
+            "name": "TEAM_DRIFT"
           },
           {
             "id": "04d-enumerations-FindingKind-a7",
+            "name": "ORG_OWNER"
+          },
+          {
+            "id": "04d-enumerations-FindingKind-a8",
             "name": "ORG_MEMBER_WITHOUT_PROJECT"
           }
         ],
@@ -614,17 +626,17 @@
       },
       "measured": {
         "width": 330,
-        "height": 290
+        "height": 320
       }
     },
     {
       "id": "04d-enumerations-n18",
       "width": 330,
-      "height": 170,
+      "height": 200,
       "type": "class",
       "position": {
-        "x": 910,
-        "y": 960
+        "x": 950,
+        "y": 1020
       },
       "data": {
         "name": "FindingAction",
@@ -644,6 +656,10 @@
           {
             "id": "04d-enumerations-FindingAction-a3",
             "name": "EXEMPTED"
+          },
+          {
+            "id": "04d-enumerations-FindingAction-a4",
+            "name": "FAILED"
           }
         ],
         "methods": [],
@@ -651,7 +667,40 @@
       },
       "measured": {
         "width": 330,
-        "height": 170
+        "height": 200
+      }
+    },
+    {
+      "id": "04d-enumerations-n19",
+      "width": 220,
+      "height": 140,
+      "type": "class",
+      "position": {
+        "x": 0,
+        "y": 840
+      },
+      "data": {
+        "name": "RunTrigger",
+        "attributes": [
+          {
+            "id": "04d-enumerations-RunTrigger-a0",
+            "name": "SCHEDULE"
+          },
+          {
+            "id": "04d-enumerations-RunTrigger-a1",
+            "name": "GITHUB_EVENT"
+          },
+          {
+            "id": "04d-enumerations-RunTrigger-a2",
+            "name": "MANUAL"
+          }
+        ],
+        "methods": [],
+        "stereotype": "enumeration"
+      },
+      "measured": {
+        "width": 220,
+        "height": 140
       }
     }
   ],

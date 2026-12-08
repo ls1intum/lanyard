@@ -13,6 +13,5 @@ export interface CreateProject {
   readonly developersTeamName?: string;
   readonly maintainersTeamName?: string;
   readonly name: string;
-  readonly parentTeamSlug?: string;
   readonly repositoryIds: readonly number[];
 }

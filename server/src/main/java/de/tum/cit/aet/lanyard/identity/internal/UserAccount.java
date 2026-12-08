@@ -32,6 +32,8 @@ class UserAccount {
 
     private Instant pictureConfirmedAt;
 
+    private Instant offboardedAt;
+
     private String oidcIssuer;
 
     private String oidcSubject;
@@ -59,6 +61,10 @@ class UserAccount {
         this.email = email;
         this.lastSignInAt = at;
         this.lastPlatformAdmin = platformAdmin;
+    }
+
+    void offboard(Instant at) {
+        this.offboardedAt = at;
     }
 
     void confirmPicture(Instant at) {

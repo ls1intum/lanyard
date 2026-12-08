@@ -15,6 +15,7 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query';
 import type { SkipToken } from '@tanstack/react-query';
+import type { OrgAdmins } from '../models/org-admins';
 import type { OrgRepository } from '../models/org-repository';
 import type { OrganizationDetails } from '../models/organization-details';
 import type { OrganizationSummary } from '../models/organization-summary';
@@ -22,9 +23,11 @@ import type { ProjectSummary } from '../models/project-summary';
 import {
   getOrganization,
   linkOrganization,
+  listOrganizationAdmins,
   listOrganizationProjects,
   listOrganizationRepositories,
   listOrganizations,
+  refreshOrganizationAdmins,
   verifyInstallation,
 } from './organizations-api';
 import type {
@@ -32,11 +35,15 @@ import type {
   GetOrganizationError,
   LinkOrganizationParams,
   LinkOrganizationError,
+  ListOrganizationAdminsParams,
+  ListOrganizationAdminsError,
   ListOrganizationProjectsParams,
   ListOrganizationProjectsError,
   ListOrganizationRepositoriesParams,
   ListOrganizationRepositoriesError,
   ListOrganizationsError,
+  RefreshOrganizationAdminsParams,
+  RefreshOrganizationAdminsError,
   VerifyInstallationParams,
   VerifyInstallationError,
 } from './organizations-api';
@@ -105,6 +112,55 @@ export function useLinkOrganization(
 ) {
   return useMutation<OrganizationDetails, LinkOrganizationError, LinkOrganizationParams>({
     mutationFn: (params) => linkOrganization(params),
+    ...options,
+  });
+}
+
+/**
+ * The query key of {@link listOrganizationAdmins} for these arguments.
+ */
+export function listOrganizationAdminsQueryKey(params: ListOrganizationAdminsParams) {
+  return [...organizationsQueryKey, 'listOrganizationAdmins', params] as const;
+}
+
+/**
+ * The query options of {@link listOrganizationAdmins}, for `queryClient.query` and the other functions of the query client.
+ */
+export function listOrganizationAdminsQueryOptions(params: ListOrganizationAdminsParams) {
+  return queryOptions<OrgAdmins, ListOrganizationAdminsError>({
+    queryKey: listOrganizationAdminsQueryKey(params),
+    queryFn: ({ signal }) => listOrganizationAdmins(params, { signal }),
+  });
+}
+
+/**
+ * Runs {@link listOrganizationAdmins} as a query. Pass `skipToken` as the arguments to wait for them without fetching. `select` may return a part of the data, so that the component renders again only when that part changes.
+ */
+export function useListOrganizationAdmins<TSelected = OrgAdmins>(
+  params: ListOrganizationAdminsParams | SkipToken,
+  options?: QueryHookOptions<OrgAdmins, ListOrganizationAdminsError, TSelected>,
+) {
+  return useQuery<OrgAdmins, ListOrganizationAdminsError, TSelected>({
+    queryKey:
+      params === skipToken
+        ? [...organizationsQueryKey, 'listOrganizationAdmins']
+        : listOrganizationAdminsQueryKey(params),
+    queryFn:
+      params === skipToken ? skipToken : ({ signal }) => listOrganizationAdmins(params, { signal }),
+    ...options,
+  });
+}
+
+/**
+ * Runs {@link listOrganizationAdmins} as a query that suspends the component until the data is there, for `<Suspense>` and error boundaries.
+ */
+export function useSuspenseListOrganizationAdmins<TSelected = OrgAdmins>(
+  params: ListOrganizationAdminsParams,
+  options?: SuspenseQueryHookOptions<OrgAdmins, ListOrganizationAdminsError, TSelected>,
+) {
+  return useSuspenseQuery<OrgAdmins, ListOrganizationAdminsError, TSelected>({
+    queryKey: listOrganizationAdminsQueryKey(params),
+    queryFn: ({ signal }) => listOrganizationAdmins(params, { signal }),
     ...options,
   });
 }
@@ -268,6 +324,22 @@ export function useSuspenseListOrganizations<TSelected = readonly OrganizationSu
   return useSuspenseQuery<readonly OrganizationSummary[], ListOrganizationsError, TSelected>({
     queryKey: listOrganizationsQueryKey(),
     queryFn: ({ signal }) => listOrganizations({ signal }),
+    ...options,
+  });
+}
+
+/**
+ * Runs {@link refreshOrganizationAdmins} as a mutation: call `mutate(params)` to send the request.
+ */
+export function useRefreshOrganizationAdmins(
+  options?: MutationHookOptions<
+    OrgAdmins,
+    RefreshOrganizationAdminsParams,
+    RefreshOrganizationAdminsError
+  >,
+) {
+  return useMutation<OrgAdmins, RefreshOrganizationAdminsError, RefreshOrganizationAdminsParams>({
+    mutationFn: (params) => refreshOrganizationAdmins(params),
     ...options,
   });
 }

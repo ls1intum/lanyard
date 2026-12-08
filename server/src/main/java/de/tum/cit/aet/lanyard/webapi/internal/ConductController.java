@@ -28,13 +28,15 @@ class ConductController {
     @GetMapping("/api/access-periods")
     Periods getAccessPeriods(@AuthenticationPrincipal Caller caller) {
         var periods = access.accessPeriods();
-        return new Periods(periods.presets(), periods.maximum(), CountsFrom.JOINING_THE_TEAM);
+        return new Periods(periods.presets(), periods.maximum(), CountsFrom.JOINING_THE_TEAM,
+                periods.reminderOffsets());
     }
 
     enum CountsFrom {
         JOINING_THE_TEAM
     }
 
-    record Periods(List<String> presets, String maxDuration, CountsFrom countsFrom) {
+    /** {@code reminderOffsets}: how long before a membership ends its holder is reminded (spec 016). */
+    record Periods(List<String> presets, String maxDuration, CountsFrom countsFrom, List<String> reminderOffsets) {
     }
 }

@@ -32,6 +32,27 @@ export function confirmPicture(options?: RequestOptions): Promise<Me> {
   );
 }
 
+/** What {@link getEmailSettings} throws for a response with an error status. */
+export type GetEmailSettingsError = ApiError<ApiProblem>;
+
+/** Tells whether something that {@link getEmailSettings} threw is a {@link GetEmailSettingsError}; it looks at the class only, and trusts the API description for the body. */
+export function isGetEmailSettingsError(error: unknown): error is GetEmailSettingsError {
+  return error instanceof ApiError;
+}
+
+export function getEmailSettings(
+  options?: RequestOptions,
+): Promise<Readonly<Record<string, boolean>>> {
+  return request<Readonly<Record<string, boolean>>>(
+    {
+      method: 'GET',
+      path: '/api/me/email-settings',
+      responseType: 'json',
+    },
+    options,
+  );
+}
+
 /** What {@link getMe} throws for a response with an error status. */
 export type GetMeError = ApiError<ApiProblem>;
 
@@ -45,6 +66,34 @@ export function getMe(options?: RequestOptions): Promise<Me> {
     {
       method: 'GET',
       path: '/api/me',
+      responseType: 'json',
+    },
+    options,
+  );
+}
+
+/** The arguments of {@link setEmailSettings}. */
+export interface SetEmailSettingsParams {
+  readonly body: Readonly<Record<string, boolean>>;
+}
+
+/** What {@link setEmailSettings} throws for a response with an error status. */
+export type SetEmailSettingsError = ApiError<ApiProblem>;
+
+/** Tells whether something that {@link setEmailSettings} threw is a {@link SetEmailSettingsError}; it looks at the class only, and trusts the API description for the body. */
+export function isSetEmailSettingsError(error: unknown): error is SetEmailSettingsError {
+  return error instanceof ApiError;
+}
+
+export function setEmailSettings(
+  params: SetEmailSettingsParams,
+  options?: RequestOptions,
+): Promise<Readonly<Record<string, boolean>>> {
+  return request<Readonly<Record<string, boolean>>>(
+    {
+      method: 'PUT',
+      path: '/api/me/email-settings',
+      body: params.body,
       responseType: 'json',
     },
     options,

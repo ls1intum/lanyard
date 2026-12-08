@@ -80,6 +80,22 @@ class OrganizationController {
         return catalog.projects(id).stream().map(project -> projects.summary(project, caller)).toList();
     }
 
+    @GetMapping("/api/organizations/{id}/admins")
+    OrganizationCatalog.OrgAdmins listOrganizationAdmins(@PathVariable UUID id,
+            @AuthenticationPrincipal Caller caller) {
+        catalog.organization(id, false);
+        permissions.requireOrgView(caller, id);
+        return catalog.owners(id);
+    }
+
+    @PostMapping("/api/organizations/{id}/admins/refresh")
+    OrganizationCatalog.OrgAdmins refreshOrganizationAdmins(@PathVariable UUID id,
+            @AuthenticationPrincipal Caller caller) {
+        catalog.organization(id, false);
+        permissions.requireOrgView(caller, id);
+        return catalog.readOwners(id);
+    }
+
     @GetMapping("/github/installed")
     ResponseEntity<Void> installed() {
         return ResponseEntity.status(HttpStatus.FOUND).location(URI.create("/installed"))

@@ -92,8 +92,8 @@ class RequestsIntegrationTest extends ServerIntegration {
         mvc.perform(signed(get("/api/me/memberships"), student)).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].github.state").value("INVITATION_SENT"))
                 .andExpect(jsonPath("$[0].endsAt").doesNotExist());
-        // SC-004: joining on 2027-01-15 10:00 (Europe/Berlin) ends access on 2028-01-15 10:00, not at the end of that
-        // day.
+        // SC-004 as changed by spec 008 FR-004: joining on 2027-01-15 10:00 (Europe/Berlin) ends access at the end of
+        // 2028-01-15.
         Instant join = Instant.parse("2027-01-15T09:00:00Z");
         time(join);
         UPSTREAM.activeUsers.add("github-8");
@@ -103,7 +103,7 @@ class RequestsIntegrationTest extends ServerIntegration {
         var member = access.ownMemberships(student.caller()).getFirst();
         assertThat(member.status()).isEqualTo(MembershipStatus.ACTIVE);
         assertThat(member.startsAt()).isEqualTo(join);
-        assertThat(member.endsAt()).isEqualTo(Instant.parse("2028-01-15T09:00:00Z"));
+        assertThat(member.endsAt()).isEqualTo(Instant.parse("2028-01-15T23:00:00Z"));
         assertThat(refusal(student, HASH)).isEqualTo("already_member");
     }
 
@@ -132,15 +132,15 @@ class RequestsIntegrationTest extends ServerIntegration {
     }
 
     private String refusal(Person requester, String hash) throws Exception {
-        return response(
-                signed(body(post("/api/projects/{id}/requests", project), Map.of("conductSha256", hash)), requester),
-                409).path("code").asString();
+        return response(signed(
+                body(post("/api/projects/{id}/requests", project), Map.of("conductSha256", hash, "duration", "P12M")),
+                requester), 409).path("code").asString();
     }
 
     private UUID create() throws Exception {
-        return uuid(response(
-                signed(body(post("/api/projects/{id}/requests", project), Map.of("conductSha256", HASH)), student),
-                201), "id");
+        return uuid(response(signed(
+                body(post("/api/projects/{id}/requests", project), Map.of("conductSha256", HASH, "duration", "P12M")),
+                student), 201), "id");
     }
 
     private int approveStatus(UUID id) throws Exception {

@@ -87,7 +87,7 @@ paths:
         "200": { content: { application/json: { schema: { $ref: "#/components/schemas/ProjectSetupPreview" } } }, description: "With preview: what would happen" }
         "201": { content: { application/json: { schema: { $ref: "#/components/schemas/ProjectDetails" } } }, description: "Created; the GitHub resource is being set up" }
         "409": { $ref: "#/components/responses/Problem", description: "codes `project_name_taken`, `team_exists`, `installation_not_verified`" }
-        "422": { $ref: "#/components/responses/Problem", description: "codes `parent_team_not_found`, `repository_not_in_org`, `no_repositories`" }
+        "422": { $ref: "#/components/responses/Problem", description: "codes `repository_not_in_org`, `no_repositories`" }
 
   /api/projects:
     get:
@@ -294,7 +294,6 @@ components:
         repositoryIds: { type: array, minItems: 1, items: { type: integer, format: int64 } }
         developersTeamName: { type: string, description: "default <slug>-developers" }
         maintainersTeamName: { type: string, description: "default <slug>-maintainers" }
-        parentTeamSlug: { type: [string, "null"] }
         acceptsRequests: { type: boolean, default: true }
 
     ProjectSetupPreview:
@@ -342,7 +341,6 @@ components:
       required: [setupState, teams, repositories]
       properties:
         setupState: { type: string, enum: [BEING_SET_UP, READY] }
-        parentTeamId: { type: [integer, "null"], format: int64 }
         teams:
           type: array
           items: { type: object, properties: { role: { type: string }, name: { type: string }, slug: { type: string }, githubTeamId: { type: [integer, "null"] }, url: { type: string, format: uri } } }

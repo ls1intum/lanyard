@@ -101,6 +101,14 @@ Write these back into DESIGN.md, GITHUB_APP.md and the diagrams when the specs a
 
 ---
 
+## After the MVP: enforcement (PRJ-6)
+
+The MVP only changes what Lanyard created: the two top-level teams of each project and their roles on the project's repositories. It deletes no team and removes no other access. Unknown teams, direct collaborators, extra permissions of single users and the org base permission stay as they are until an org admin switches enforcement on for an org.
+
+Enforcement is the reconciliation slice (slice 6). Its rules are only in [spec 010](010-enforcement/spec.md): every org starts in dry run; once enforcing, unknown teams are deleted and every repository keeps only the two project teams of the projects that map it, so unmapped repositories keep no access; owners are never changed. It is stricter than DESIGN.md section 9.4 and GITHUB_APP.md section 8; spec 010 lists the changes to write back.
+
+---
+
 ## Open decisions and their defaults
 
 Each spec works with the default until the owner decides otherwise.
@@ -140,6 +148,38 @@ From MVP.md ("Offen, bevor die Iteration beginnen kann") and TIMELINE.md:
 | URL of the AET code of conduct page | AET (owner) | 005 | T001 there |
 | VM with Docker and a DNS name reachable from GitHub | ITG/AET | go-live | |
 | TUM mail relay, sender address, credentials | ITG | 006 | T001 there |
+
+---
+
+## After the MVP
+
+Draft of 2026-12-07. Items 1 to 4 of MVP.md, "Was in dieser Iteration bewusst fehlt", without team takeover (PRJ-3) and without Lanyard's invitation timeout (DD-15).
+
+```text
+007 Org admins ──▶ 008 Durations and extensions ──▶ 009 Member overview ──▶ 010 Enforcement (PRJ-6)
+```
+
+| # | Spec | What it builds | Requirements | Needs |
+|---|---|---|---|---|
+| 007 | [Org admins](007-org-admins/spec.md) | Owners read from GitHub as org admins; they act as maintainers in every project of their org and appoint maintainers | ORG-4, PRJ-5, REQ-1, REQ-3 | 001 to 006 |
+| 008 | [Durations and extensions](008-durations-and-extensions/spec.md) | Presets and custom end dates on requests, approval with another end date, extension requests, late extensions | REQ-2, REQ-3, MEM-1, MEM-3 | 001 to 006 |
+| 009 | [Member overview](009-member-overview/spec.md) | Member lists per project, per org and for all orgs, with search and filters | OVW-1, OVW-2 | 007 for the org view |
+| 010 | [Enforcement](010-enforcement/spec.md) | Dry run, enforcing mode, legacy exemptions, per-resource check switch | PRJ-6, PRJ-8, LEG-1 | 007 |
+
+Built on 2026-12-07 (migrations 013 to 015). Their open decisions were decided with the defaults. The load criteria (spec 009 SC-002, spec 010 SC-004) run in `LoadIntegrationTest` on the test stack, and every new screen passes the axe check in light, dark and phone layouts. Still open: the staging checks and quickstarts.
+
+### Phase 2
+
+Built on 2026-12-07 (migrations 016 to 019). Builds on specs 001 to 010. Their open decisions were decided with the defaults. Still open: the quickstarts on the staging App and the TUM mail relay.
+
+| # | Spec | What it builds | Requirements |
+|---|---|---|---|
+| 011 | [Org cleanup modes](011-org-cleanup/spec.md) | Automatic or manual removal from the org after the last membership; the cleanup list | ORG-8 |
+| 012 | [Offboarding](012-offboarding/spec.md) | Platform admins end all access of a person at once | ACC-7 |
+| 013 | [Revoke, withdraw and justify](013-revoke-withdraw-justify/spec.md) | Early revocation, withdrawing requests, justification text | OVW-3, REQ-7, REQ-8 |
+| 014 | [Direct grants](014-direct-grants/spec.md) | Grants without a request, acceptance at next sign-in, direct extensions | REQ-9 |
+| 015 | [Audit log and request history](015-audit-and-history/spec.md) | Scoped audit log with export; other memberships on requests | OVW-4, OVW-5 |
+| 016 | [Notifications](016-notifications/spec.md) | Request, decision, reminder and digest mails; email settings | REQ-6, MEM-4, REQ-10 |
 
 ---
 

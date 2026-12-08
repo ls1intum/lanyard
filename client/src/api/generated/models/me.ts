@@ -24,6 +24,7 @@ export interface Me {
 export const MeOpenStepsEnum = {
   LinkGithub: 'LINK_GITHUB',
   ConfirmPicture: 'CONFIRM_PICTURE',
+  AcceptGrant: 'ACCEPT_GRANT',
 } as const;
 
 export type MeOpenStepsEnum = (typeof MeOpenStepsEnum)[keyof typeof MeOpenStepsEnum];

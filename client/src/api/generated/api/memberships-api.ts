@@ -9,9 +9,13 @@
 
 import type { ActiveProjectMember } from '../models/active-project-member';
 import type { ApiProblem } from '../models/api-problem';
+import type { ExtensionRequest } from '../models/extension-request';
+import type { MemberPage } from '../models/member-page';
 import type { OwnMembership } from '../models/own-membership';
+import type { OwnRequest } from '../models/own-request';
 import { ApiError, request } from './client';
 import type { RequestOptions } from './client';
+import { appendQueryParam } from './query-params';
 
 /** The arguments of {@link listActiveProjectMembers}. */
 export interface ListActiveProjectMembersParams {
@@ -43,6 +47,99 @@ export function listActiveProjectMembers(
   );
 }
 
+/** The arguments of {@link listAllMemberships}. */
+export interface ListAllMembershipsParams {
+  readonly q?: string | undefined;
+  readonly role?: 'DEVELOPER' | 'MAINTAINER' | undefined;
+  readonly status?: readonly ('PROVISIONING' | 'ACTIVE' | 'ENDED')[] | undefined;
+  readonly organization?: string | undefined;
+  readonly project?: string | undefined;
+  readonly endsBefore?: string | undefined;
+  readonly sort?: 'endsAt' | 'name' | 'project' | undefined;
+  readonly page?: number | undefined;
+  readonly size?: number | undefined;
+}
+
+/** What {@link listAllMemberships} throws for a response with an error status. */
+export type ListAllMembershipsError = ApiError<ApiProblem>;
+
+/** Tells whether something that {@link listAllMemberships} threw is a {@link ListAllMembershipsError}; it looks at the class only, and trusts the API description for the body. */
+export function isListAllMembershipsError(error: unknown): error is ListAllMembershipsError {
+  return error instanceof ApiError;
+}
+
+export function listAllMemberships(
+  params: ListAllMembershipsParams = {},
+  options?: RequestOptions,
+): Promise<MemberPage> {
+  const query = new URLSearchParams();
+  appendQueryParam(query, 'q', params.q);
+  appendQueryParam(query, 'role', params.role);
+  appendQueryParam(query, 'status', params.status);
+  appendQueryParam(query, 'organization', params.organization);
+  appendQueryParam(query, 'project', params.project);
+  appendQueryParam(query, 'endsBefore', params.endsBefore);
+  appendQueryParam(query, 'sort', params.sort);
+  appendQueryParam(query, 'page', params.page);
+  appendQueryParam(query, 'size', params.size);
+  return request<MemberPage>(
+    {
+      method: 'GET',
+      path: '/api/memberships',
+      query,
+      responseType: 'json',
+    },
+    options,
+  );
+}
+
+/** The arguments of {@link listOrganizationMemberships}. */
+export interface ListOrganizationMembershipsParams {
+  readonly id: string;
+  readonly q?: string | undefined;
+  readonly role?: 'DEVELOPER' | 'MAINTAINER' | undefined;
+  readonly status?: readonly ('PROVISIONING' | 'ACTIVE' | 'ENDED')[] | undefined;
+  readonly project?: string | undefined;
+  readonly endsBefore?: string | undefined;
+  readonly sort?: 'endsAt' | 'name' | 'project' | undefined;
+  readonly page?: number | undefined;
+  readonly size?: number | undefined;
+}
+
+/** What {@link listOrganizationMemberships} throws for a response with an error status. */
+export type ListOrganizationMembershipsError = ApiError<ApiProblem>;
+
+/** Tells whether something that {@link listOrganizationMemberships} threw is a {@link ListOrganizationMembershipsError}; it looks at the class only, and trusts the API description for the body. */
+export function isListOrganizationMembershipsError(
+  error: unknown,
+): error is ListOrganizationMembershipsError {
+  return error instanceof ApiError;
+}
+
+export function listOrganizationMemberships(
+  params: ListOrganizationMembershipsParams,
+  options?: RequestOptions,
+): Promise<MemberPage> {
+  const query = new URLSearchParams();
+  appendQueryParam(query, 'q', params.q);
+  appendQueryParam(query, 'role', params.role);
+  appendQueryParam(query, 'status', params.status);
+  appendQueryParam(query, 'project', params.project);
+  appendQueryParam(query, 'endsBefore', params.endsBefore);
+  appendQueryParam(query, 'sort', params.sort);
+  appendQueryParam(query, 'page', params.page);
+  appendQueryParam(query, 'size', params.size);
+  return request<MemberPage>(
+    {
+      method: 'GET',
+      path: `/api/organizations/${encodeURIComponent(params.id)}/memberships`,
+      query,
+      responseType: 'json',
+    },
+    options,
+  );
+}
+
 /** What {@link listOwnMemberships} throws for a response with an error status. */
 export type ListOwnMembershipsError = ApiError<ApiProblem>;
 
@@ -56,6 +153,80 @@ export function listOwnMemberships(options?: RequestOptions): Promise<readonly O
     {
       method: 'GET',
       path: '/api/me/memberships',
+      responseType: 'json',
+    },
+    options,
+  );
+}
+
+/** The arguments of {@link listProjectMemberships}. */
+export interface ListProjectMembershipsParams {
+  readonly id: string;
+  readonly q?: string | undefined;
+  readonly role?: 'DEVELOPER' | 'MAINTAINER' | undefined;
+  readonly status?: readonly ('PROVISIONING' | 'ACTIVE' | 'ENDED')[] | undefined;
+  readonly endsBefore?: string | undefined;
+  readonly sort?: 'endsAt' | 'name' | 'project' | undefined;
+  readonly page?: number | undefined;
+  readonly size?: number | undefined;
+}
+
+/** What {@link listProjectMemberships} throws for a response with an error status. */
+export type ListProjectMembershipsError = ApiError<ApiProblem>;
+
+/** Tells whether something that {@link listProjectMemberships} threw is a {@link ListProjectMembershipsError}; it looks at the class only, and trusts the API description for the body. */
+export function isListProjectMembershipsError(
+  error: unknown,
+): error is ListProjectMembershipsError {
+  return error instanceof ApiError;
+}
+
+export function listProjectMemberships(
+  params: ListProjectMembershipsParams,
+  options?: RequestOptions,
+): Promise<MemberPage> {
+  const query = new URLSearchParams();
+  appendQueryParam(query, 'q', params.q);
+  appendQueryParam(query, 'role', params.role);
+  appendQueryParam(query, 'status', params.status);
+  appendQueryParam(query, 'endsBefore', params.endsBefore);
+  appendQueryParam(query, 'sort', params.sort);
+  appendQueryParam(query, 'page', params.page);
+  appendQueryParam(query, 'size', params.size);
+  return request<MemberPage>(
+    {
+      method: 'GET',
+      path: `/api/projects/${encodeURIComponent(params.id)}/memberships`,
+      query,
+      responseType: 'json',
+    },
+    options,
+  );
+}
+
+/** The arguments of {@link requestExtension}. */
+export interface RequestExtensionParams {
+  readonly id: string;
+  readonly body: ExtensionRequest;
+}
+
+/** What {@link requestExtension} throws for a response with an error status. */
+export type RequestExtensionError = ApiError<ApiProblem>;
+
+/** Tells whether something that {@link requestExtension} threw is a {@link RequestExtensionError}; it looks at the class only, and trusts the API description for the body. */
+export function isRequestExtensionError(error: unknown): error is RequestExtensionError {
+  return error instanceof ApiError;
+}
+
+export function requestExtension(
+  params: RequestExtensionParams,
+  options?: RequestOptions,
+): Promise<OwnRequest> {
+  return request<OwnRequest>(
+    {
+      method: 'POST',
+      path: `/api/memberships/${encodeURIComponent(params.id)}/extension-requests`,
+      body: params.body,
       responseType: 'json',
     },
     options,

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Button, Card, Checkbox, FormField, Textarea, Tag } from '@tumaet/ui-react';
+import { Button, Card, Checkbox, FormField, Input, Message, Textarea, Tag } from '@tumaet/ui-react';
 import { ModalDialog } from '../../layout/Overlays';
 import { useParams } from 'react-router';
 import { useGetProject } from '../../api/generated/api/projects-hooks';
@@ -12,9 +12,40 @@ import {
 } from '../../api/generated/api/requests-hooks';
 import type { ReviewItem } from '../../api/generated/models/review-item';
 import { Blank, ErrorMessage, Loading, Page, RequireAccount, date, label } from '../common';
-import { ProjectNav, projectRole, withProject } from './ProjectPages';
+import { addDays, today } from '../requests/PeriodPicker';
+import { ProjectNav, withProject } from './ProjectPages';
 
 type Status = ReviewItem['status'];
+
+/** The requester's other memberships, current and ended, for the decision (spec 015 US4, OVW-4). */
+function OtherMemberships({ memberships }: { memberships: ReviewItem['otherMemberships'] }) {
+  if (memberships.length === 0) return <p className="muted">No other memberships in Lanyard.</p>;
+  return (
+    <details>
+      <summary>
+        {memberships.length} other {memberships.length === 1 ? 'membership' : 'memberships'}
+      </summary>
+      <ul className="resource-list">
+        {memberships.map((member, index) => (
+          <li key={`${member.projectId}-${String(index)}`}>
+            {member.projectName}
+            {member.sameProject ? ' (this project)' : ''} · {label(member.role)}
+            <span className="muted">
+              {member.organizationLogin} ·{' '}
+              {member.status === 'ENDED'
+                ? `ended ${member.endedAt ? date(member.endedAt) : ''}${
+                    member.endReason ? ` · ${label(member.endReason)}` : ''
+                  }`
+                : member.endsAt
+                  ? `${label(member.status)} until ${date(member.endsAt, true)}`
+                  : label(member.status)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
 
 function ReviewCard({
   request,
@@ -28,6 +59,7 @@ function ReviewCard({
   const [confirmed, setConfirmed] = useState(false);
   const [rejecting, setRejecting] = useState(false);
   const [comment, setComment] = useState('');
+  const [endDate, setEndDate] = useState('');
   const approve = useApproveRequest({
     onSuccess: () => {
       onDecision('Request approved. Lanyard queued GitHub access.');
@@ -57,9 +89,12 @@ function ReviewCard({
               <p>TUM ID {person.tumId}</p>
             </div>
           </div>
-          <Tag severity={request.status === 'PENDING' ? 'warn' : 'secondary'}>
-            {label(request.status)}
-          </Tag>
+          <div className="actions">
+            {request.kind === 'RENEW' && <Tag severity="info">Extension</Tag>}
+            <Tag severity={request.status === 'PENDING' ? 'warn' : 'secondary'}>
+              {label(request.status)}
+            </Tag>
+          </div>
         </div>
         <p>
           <a href={person.profileUrl}>@{person.githubLogin}</a> · GitHub ID {person.githubId}
@@ -67,7 +102,23 @@ function ReviewCard({
         <p>
           Requested {date(request.requestedAt)} for {request.period}.
         </p>
+        {request.currentEndsAt && (
+          <p>Current access ends on {date(request.currentEndsAt, true)}.</p>
+        )}
         <p>Accepted the code of conduct on {date(request.conductAcceptedAt)}.</p>
+        {person.offboardedAt && (
+          <Message severity="warn">
+            A platform admin offboarded this person on {date(person.offboardedAt)}. Check that they
+            are back before you approve.
+          </Message>
+        )}
+        {request.justification && (
+          <div>
+            <strong>Justification</strong>
+            <p className="preserve-lines">{request.justification}</p>
+          </div>
+        )}
+        <OtherMemberships memberships={request.otherMemberships} />
         {request.rejectionComment && <p className="preserve-lines">{request.rejectionComment}</p>}
         {canDecide && request.status === 'PENDING' && (
           <>
@@ -80,12 +131,34 @@ function ReviewCard({
               />{' '}
               I confirm this GitHub picture shows the requester’s face.
             </label>
+            <FormField
+              label="Approve with another end date"
+              hint={`Optional. At most until ${date(`${request.latestEndDate}T12:00:00Z`)}.`}
+            >
+              {(field) => (
+                <Input
+                  {...field}
+                  type="date"
+                  min={addDays(today(), 1)}
+                  max={request.latestEndDate}
+                  value={endDate}
+                  onChange={(event) => {
+                    setEndDate(event.currentTarget.value);
+                  }}
+                />
+              )}
+            </FormField>
             <ErrorMessage error={approve.error} />
             <div className="actions">
               <Button
                 disabled={!confirmed || approve.isPending}
                 onClick={() => {
-                  approve.mutate({ id: request.id, body: { pictureConfirmed: true } });
+                  approve.mutate({
+                    id: request.id,
+                    body: endDate
+                      ? { pictureConfirmed: true, endDate }
+                      : { pictureConfirmed: true },
+                  });
                 }}
               >
                 Approve
@@ -183,9 +256,11 @@ function Review({ id, user, active }: { id: string; user: string; active: boolea
     <Page title={project.data ? `Review requests for ${project.data.name}` : 'Review requests'}>
       <div className="stack">
         <ProjectNav id={id} />
-        {!active && <p>Active project maintainers can approve or reject requests.</p>}
+        {!active && (
+          <p>Active project maintainers and org admins can approve or reject requests.</p>
+        )}
         <div className="actions" role="group" aria-label="Filter requests">
-          {(['PENDING', 'APPROVED', 'REJECTED'] as const).map((value) => (
+          {(['PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN'] as const).map((value) => (
             <Button
               key={value}
               aria-pressed={status === value}
@@ -248,8 +323,8 @@ export function ReviewPage() {
   return (
     <RequireAccount>
       {(me) =>
-        withProject(me, id, (project) => (
-          <Review id={project} user={me.id} active={projectRole(me, project)} />
+        withProject(me, id, (project, roles) => (
+          <Review id={project} user={me.id} active={roles.decides} />
         ))
       }
     </RequireAccount>

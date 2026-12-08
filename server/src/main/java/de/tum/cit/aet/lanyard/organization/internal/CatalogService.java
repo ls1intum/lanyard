@@ -68,6 +68,10 @@ class CatalogService implements OrganizationCatalog {
 
     private final ApplicationEventPublisher events;
 
+    private final OwnerReads ownerReads;
+
+    private final EnforcementSettings enforcement;
+
     private final URI githubWeb;
 
     private final URI installUrl;
@@ -75,6 +79,7 @@ class CatalogService implements OrganizationCatalog {
     CatalogService(CatalogQueries catalog, GitHubOrganizationRepository orgs, CatalogProjectRepository projects,
             GitHubResourceRepository resources, GitHubTeamRepository teams, GitHubRepositoryRepository repositories,
             ProvisioningCommands github, AuditLog audit, Clock clock, ApplicationEventPublisher events,
+            OwnerReads ownerReads, EnforcementSettings enforcement,
             @Value("${lanyard.github.web-url:https://github.com}") URI githubWeb,
             @Value("${lanyard.github.app-slug}") String appSlug) {
         this.catalog = catalog;
@@ -87,6 +92,8 @@ class CatalogService implements OrganizationCatalog {
         this.audit = audit;
         this.clock = clock;
         this.events = events;
+        this.ownerReads = ownerReads;
+        this.enforcement = enforcement;
         this.githubWeb = githubWeb;
         if (!appSlug.matches("[a-zA-Z0-9-]{1,100}")) {
             throw new IllegalArgumentException("lanyard.github.app-slug is invalid");
@@ -147,6 +154,7 @@ class CatalogService implements OrganizationCatalog {
         if (problem == null) {
             github.registerInstallation(installation.id(), org.githubId(), org.login());
             installState(org, installation.id(), null, actor);
+            ownerReads.readQuietly(org.id());
         }
         else {
             if (org.installationId() != null) {
@@ -228,7 +236,7 @@ class CatalogService implements OrganizationCatalog {
         catalog.lockProject(id);
     }
 
-    private record Plan(ProjectSetupPreview preview, List<Repo> repositories, Long parent, String errorCode) {
+    private record Plan(ProjectSetupPreview preview, List<Repo> repositories, String errorCode) {
     }
 
     @Override
@@ -251,11 +259,11 @@ class CatalogService implements OrganizationCatalog {
         UUID project = UUID.randomUUID();
         projects.save(new CatalogProject(project, id, body.name().strip(), body.description().strip(),
                 !Boolean.FALSE.equals(body.acceptsRequests())));
-        resources.save(new GitHubResource(project, plan.parent()));
+        resources.save(new GitHubResource(project));
         for (TeamPlan team : plan.preview().teams()) {
             teams.save(new GitHubTeam(project, id, team.role(), team.name(), team.slug()));
             github.queue(TaskRequests.createTeam(project, githubOrg(id),
-                    new Team(null, team.slug(), team.role().name()), team.name(), plan.parent()));
+                    new Team(null, team.slug(), team.role().name()), team.name()));
         }
         plan.repositories().forEach(repo -> insertRepo(project, repo));
         audit.append(new AuditLog.Event(actor, null, "PROJECT_CREATED", id, project, body.name(), null, null, null));
@@ -270,7 +278,7 @@ class CatalogService implements OrganizationCatalog {
         Map<String, String> refusals = new LinkedHashMap<>();
         if (org.state() != OrganizationState.READY) {
             refusals.put("installation_not_verified", "Check the GitHub App installation first");
-            return makePlan(teams, warnings, refusals, List.of(), null);
+            return makePlan(teams, warnings, refusals, List.of());
         }
         if (catalog.projects(org.id()).stream()
                 .anyMatch(project -> project.name().equalsIgnoreCase(body.name().strip()))) {
@@ -288,13 +296,6 @@ class CatalogService implements OrganizationCatalog {
                 refusals.put("team_exists", "The GitHub team " + team.slug() + " already exists");
             }
         }
-        Long parent = null;
-        if (body.parentTeamSlug() != null && !body.parentTeamSlug().isBlank()) {
-            parent = github.findTeam(installation, org.login(), body.parentTeamSlug()).map(Team::id).orElse(null);
-            if (parent == null) {
-                refusals.put("parent_team_not_found", "The parent team was not found");
-            }
-        }
         Map<Long, Repo> available = available(installation, org.login());
         List<Repo> selected = new ArrayList<>();
         for (Long repo : new LinkedHashSet<>(body.repositoryIds())) {
@@ -308,13 +309,13 @@ class CatalogService implements OrganizationCatalog {
                         .forEach(name -> warnings.add(item.fullName() + " is mapped in " + name));
             }
         }
-        return makePlan(teams, warnings, refusals, selected, parent);
+        return makePlan(teams, warnings, refusals, selected);
     }
 
     private static Plan makePlan(List<TeamPlan> teams, List<String> warnings, Map<String, String> refusals,
-            List<Repo> repos, Long parent) {
+            List<Repo> repos) {
         return new Plan(new ProjectSetupPreview(teams, List.copyOf(warnings), List.copyOf(refusals.values())), repos,
-                parent, refusals.keySet().stream().findFirst().orElse(null));
+                refusals.keySet().stream().findFirst().orElse(null));
     }
 
     private Map<Long, Repo> available(long installation, String login) {
@@ -336,14 +337,14 @@ class CatalogService implements OrganizationCatalog {
     @Override
     public GitHubResourceView resource(UUID id) {
         var project = project(id);
-        Long parent = resources.findById(id).map(GitHubResource::parentTeamId).orElse(null);
         var teamViews = catalog.teams(id).stream()
                 .map(team -> new TeamView(team.role(), team.name(), team.slug(), team.githubTeamId(),
                         githubWeb.resolve("/orgs/" + project.organizationLogin() + "/teams/" + team.slug())))
                 .toList();
         var repos = catalog.repos(id).stream().map(repo -> new RepositoryView(repo.id(), repo.fullName(),
                 repo.developersRoleSet() && repo.maintainersRoleSet())).toList();
-        return new GitHubResourceView(project.setupState(), parent, teamViews, repos);
+        return new GitHubResourceView(project.setupState(), teamViews, repos,
+                resources.findById(id).map(GitHubResource::reconcile).orElse(true));
     }
 
     @Override
@@ -428,6 +429,93 @@ class CatalogService implements OrganizationCatalog {
     public Org githubOrg(UUID id) {
         var org = catalog.org(id);
         return new Org(org.githubId(), org.login(), org.installationId() == null ? 0L : org.installationId());
+    }
+
+    @Override
+    public boolean isOwner(UUID org, long githubUserId) {
+        return ownerReads.isOwner(org, githubUserId);
+    }
+
+    @Override
+    public List<OrganizationRef> ownedOrgs(long githubUserId) {
+        return ownerReads.ownedOrgs(githubUserId);
+    }
+
+    @Override
+    public List<UUID> orgAdminUsers(UUID org) {
+        return ownerReads.adminUsers(org);
+    }
+
+    @Override
+    public List<UUID> orgAdminUsersOfGitHubOrg(long githubOrgId) {
+        return orgs.findByGithubId(githubOrgId).map(org -> ownerReads.adminUsers(org.getId())).orElse(List.of());
+    }
+
+    @Override
+    public OrgAdmins owners(UUID org) {
+        return ownerReads.owners(org);
+    }
+
+    @Override
+    public OrgAdmins readOwners(UUID org) {
+        verified(catalog.org(org));
+        ownerReads.read(org);
+        return ownerReads.owners(org);
+    }
+
+    @Override
+    public Expectation expectation(UUID org) {
+        return enforcement.expectation(org, githubOrg(org));
+    }
+
+    @Override
+    public EnforcementMode enforcementMode(UUID org) {
+        return enforcement.mode(org);
+    }
+
+    @Override
+    public void setEnforcementMode(UUID org, EnforcementMode mode, UUID actor) {
+        enforcement.setMode(org, mode, actor);
+    }
+
+    @Override
+    public boolean setReconcile(UUID project, boolean enabled, UUID actor) {
+        return enforcement.setReconcile(project, enabled, actor);
+    }
+
+    @Override
+    public List<Exemption> exemptions(UUID org) {
+        return enforcement.exemptions(org);
+    }
+
+    @Override
+    public Exemption exemption(UUID id) {
+        return enforcement.exemption(id);
+    }
+
+    @Override
+    public Exemption addExemption(UUID org, NewExemption body, UUID actor) {
+        return enforcement.add(org, body, actor);
+    }
+
+    @Override
+    public Exemption changeExemption(UUID id, ExemptionChange body, UUID actor) {
+        return enforcement.change(id, body, actor);
+    }
+
+    @Override
+    public void endExemption(UUID id, UUID actor) {
+        enforcement.end(id, actor);
+    }
+
+    @Override
+    public CleanupMode cleanupMode(UUID org) {
+        return enforcement.cleanupMode(org);
+    }
+
+    @Override
+    public void setCleanupMode(UUID org, CleanupMode mode, UUID actor) {
+        enforcement.setCleanupMode(org, mode, actor);
     }
 
     private static long verified(CatalogQueries.Organization org) {

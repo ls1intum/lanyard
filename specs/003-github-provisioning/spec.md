@@ -22,7 +22,7 @@ This spec builds the only path by which Lanyard changes GitHub: one GitHub App, 
 
 There are no screens. Specs 004 to 006 queue the tasks and react to their outcomes.
 
-Out of scope: reconciliation and bypass detection (slice 6), team takeover (after the MVP), Slack and Keycloak connectors (phases 3 and 4), redelivery of webhooks after an outage (polling covers the MVP), the daily re-queue of failed tasks and the error mails (spec 006).
+Out of scope: reconciliation and bypass detection (slice 6, [spec 010](../010-enforcement/spec.md)), team takeover (after the MVP), Slack and Keycloak connectors (phases 3 and 4), redelivery of webhooks after an outage (polling covers the MVP), the daily re-queue of failed tasks and the error mails (spec 006).
 
 ---
 
@@ -152,7 +152,7 @@ The gateway runs at most four calls at once per installation, serializes writes 
 - **FR-011**: Adding a member MUST add a person whose org membership is active to the team with the team role `member`, and MUST invite anyone else with `POST /orgs/{org}/invitations` using the numeric user ID, `role: direct_member` and the team ID, storing the invitation ID (DD-21, GA-6). It MUST never use the team role `maintainer`. A `422` on the invitation MUST be classified by GitHub's error message: the daily invitation quota ("Over invitation rate limit") waits until the next day in Europe/Berlin without counting an attempt; a person who is already in the org or already invited counts an attempt and is retried; an invitee GitHub refuses fails at once with `USER_GONE`; any other `422` fails at once as `PERMANENT`.
 - **FR-012**: Removing a member MUST remove the person from the team; deleting the team membership also removes a pending one, so the team drops out of a pending invitation. It MUST cancel the pending invitation only when the task carries the invitation ID, which Access Management sets only when no other `PROVISIONING` or `ACTIVE` membership of the person in the same org remains (an invitation sent for one project can be what another project's membership waits for). Leaving the org MUST be a separate `REMOVE_FROM_ORG` task.
 - **FR-013**: `REMOVE_FROM_ORG` MUST first read the person's org membership and do nothing for an owner (org role `admin`, `SKIPPED_OWNER`, GA-12). Otherwise it MUST call `DELETE /orgs/{org}/memberships/{user}`, which removes an active member and cancels a pending invitation alike.
-- **FR-014**: `CREATE_TEAM` MUST create a visible (`closed`) team with the given name and optional parent team and record its ID and slug in the outcome. `SET_TEAM_REPO_ROLE` MUST give a team `push` or `maintain` on a repository; `REMOVE_TEAM_REPO` MUST take it away.
+- **FR-014**: `CREATE_TEAM` MUST create a visible (`closed`) team with the given name at the top level of the org (no parent team) and record its ID and slug in the outcome. `SET_TEAM_REPO_ROLE` MUST give a team `push` or `maintain` on a repository; `REMOVE_TEAM_REPO` MUST take it away.
 - **FR-015**: List calls MUST follow pagination to the end. "Already done" and "already gone" MUST count as success.
 
 **Watching invitations**

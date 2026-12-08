@@ -2,28 +2,27 @@ package de.tum.cit.aet.lanyard.organization.internal;
 
 import java.util.UUID;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-import org.hibernate.annotations.Immutable;
-
 @Entity
-@Immutable
 @Table(name = "github_resource")
 class GitHubResource extends AssignedIdEntity<UUID> {
 
     @Id
     private UUID projectId;
 
-    private Long parentTeamId;
+    /** Whether enforcement corrects the project's two teams (PRJ-8, GA-16). */
+    @Column(nullable = false)
+    private boolean reconcile = true;
 
     protected GitHubResource() {
     }
 
-    GitHubResource(UUID projectId, Long parentTeamId) {
+    GitHubResource(UUID projectId) {
         this.projectId = projectId;
-        this.parentTeamId = parentTeamId;
     }
 
     @Override
@@ -31,7 +30,11 @@ class GitHubResource extends AssignedIdEntity<UUID> {
         return projectId;
     }
 
-    Long parentTeamId() {
-        return parentTeamId;
+    boolean reconcile() {
+        return reconcile;
+    }
+
+    void reconcile(boolean enabled) {
+        this.reconcile = enabled;
     }
 }

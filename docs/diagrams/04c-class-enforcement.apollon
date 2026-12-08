@@ -6,7 +6,7 @@
   "nodes": [
     {
       "id": "04c-class-enforcement-n01",
-      "width": 420,
+      "width": 460,
       "height": 100,
       "type": "class",
       "position": {
@@ -22,20 +22,20 @@
           },
           {
             "id": "04c-class-enforcement-GitHubOrg-a1",
-            "name": "cleanupMode : CleanupMode = AUTOMATIC"
+            "name": "cleanupMode : CleanupMode = AUTOMATIC (ORG-8, spec 011)"
           }
         ],
         "methods": []
       },
       "measured": {
-        "width": 420,
+        "width": 460,
         "height": 100
       }
     },
     {
       "id": "04c-class-enforcement-n02",
-      "width": 420,
-      "height": 160,
+      "width": 460,
+      "height": 280,
       "type": "class",
       "position": {
         "x": 0,
@@ -46,36 +46,52 @@
         "attributes": [
           {
             "id": "04c-class-enforcement-ReconciliationRun-a0",
-            "name": "startedAt : Timestamp"
+            "name": "trigger : RunTrigger"
           },
           {
             "id": "04c-class-enforcement-ReconciliationRun-a1",
-            "name": "finishedAt : Timestamp [0..1]"
-          },
-          {
-            "id": "04c-class-enforcement-ReconciliationRun-a2",
             "name": "dryRun : Boolean"
           },
           {
-            "id": "04c-class-enforcement-ReconciliationRun-a3",
+            "id": "04c-class-enforcement-ReconciliationRun-a2",
             "name": "status : RunStatus"
+          },
+          {
+            "id": "04c-class-enforcement-ReconciliationRun-a3",
+            "name": "startedAt : Timestamp"
+          },
+          {
+            "id": "04c-class-enforcement-ReconciliationRun-a4",
+            "name": "finishedAt : Timestamp [0..1]"
+          },
+          {
+            "id": "04c-class-enforcement-ReconciliationRun-a5",
+            "name": "startedBy : Uuid [0..1]"
+          },
+          {
+            "id": "04c-class-enforcement-ReconciliationRun-a6",
+            "name": "error : String [0..1]"
+          },
+          {
+            "id": "04c-class-enforcement-ReconciliationRun-a7",
+            "name": "counts : Json [0..1]"
           }
         ],
         "methods": []
       },
       "measured": {
-        "width": 420,
-        "height": 160
+        "width": 460,
+        "height": 280
       }
     },
     {
       "id": "04c-class-enforcement-n03",
-      "width": 420,
-      "height": 160,
+      "width": 460,
+      "height": 340,
       "type": "class",
       "position": {
         "x": 0,
-        "y": 530
+        "y": 650
       },
       "data": {
         "name": "ReconciliationFinding",
@@ -86,32 +102,56 @@
           },
           {
             "id": "04c-class-enforcement-ReconciliationFinding-a1",
-            "name": "repository : String [0..1]"
+            "name": "subjectType : SubjectType"
           },
           {
             "id": "04c-class-enforcement-ReconciliationFinding-a2",
-            "name": "subject : String"
+            "name": "subjectGithubId : Integer [0..1]"
           },
           {
             "id": "04c-class-enforcement-ReconciliationFinding-a3",
+            "name": "subjectName : String [0..1]"
+          },
+          {
+            "id": "04c-class-enforcement-ReconciliationFinding-a4",
+            "name": "repository : String [0..1]"
+          },
+          {
+            "id": "04c-class-enforcement-ReconciliationFinding-a5",
+            "name": "found : String [0..1]"
+          },
+          {
+            "id": "04c-class-enforcement-ReconciliationFinding-a6",
+            "name": "plannedAction : TaskType [0..1]"
+          },
+          {
+            "id": "04c-class-enforcement-ReconciliationFinding-a7",
             "name": "action : FindingAction"
+          },
+          {
+            "id": "04c-class-enforcement-ReconciliationFinding-a8",
+            "name": "exemptionId : Uuid [0..1]"
+          },
+          {
+            "id": "04c-class-enforcement-ReconciliationFinding-a9",
+            "name": "taskId : Uuid [0..1]"
           }
         ],
         "methods": []
       },
       "measured": {
-        "width": 420,
-        "height": 160
+        "width": 460,
+        "height": 340
       }
     },
     {
       "id": "04c-class-enforcement-n04",
-      "width": 420,
+      "width": 460,
       "height": 70,
       "type": "class",
       "position": {
         "x": 0,
-        "y": 810
+        "y": 1110
       },
       "data": {
         "name": "GitHubResource",
@@ -124,17 +164,17 @@
         "methods": []
       },
       "measured": {
-        "width": 420,
+        "width": 460,
         "height": 70
       }
     },
     {
       "id": "04c-class-enforcement-n05",
-      "width": 270,
-      "height": 190,
+      "width": 380,
+      "height": 250,
       "type": "class",
       "position": {
-        "x": 600,
+        "x": 640,
         "y": 0
       },
       "data": {
@@ -142,30 +182,38 @@
         "attributes": [
           {
             "id": "04c-class-enforcement-LegacyExemption-a0",
-            "name": "subjectType : SubjectType"
+            "name": "subjectType : SubjectType (TEAM, USER)"
           },
           {
             "id": "04c-class-enforcement-LegacyExemption-a1",
-            "name": "githubTeamSlug : String [0..1]"
+            "name": "githubId : Integer"
           },
           {
             "id": "04c-class-enforcement-LegacyExemption-a2",
-            "name": "githubLogin : String [0..1]"
+            "name": "name : String"
           },
           {
             "id": "04c-class-enforcement-LegacyExemption-a3",
-            "name": "endsOn : Date"
+            "name": "endsOn : Date (at most maxDuration ahead)"
           },
           {
             "id": "04c-class-enforcement-LegacyExemption-a4",
             "name": "reason : String"
+          },
+          {
+            "id": "04c-class-enforcement-LegacyExemption-a5",
+            "name": "createdBy : Uuid"
+          },
+          {
+            "id": "04c-class-enforcement-LegacyExemption-a6",
+            "name": "endedAt : Timestamp [0..1]"
           }
         ],
         "methods": []
       },
       "measured": {
-        "width": 270,
-        "height": 190
+        "width": 380,
+        "height": 250
       }
     }
   ],
@@ -250,7 +298,7 @@
         "points": [],
         "sourceAnchor": {
           "side": "left",
-          "ratio": 0.289474
+          "ratio": 0.22
         },
         "targetAnchor": {
           "side": "right",

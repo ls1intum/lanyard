@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.Period;
 import java.util.List;
 import java.util.UUID;
 
@@ -44,8 +45,8 @@ class ExpiryIntegrationTest extends ServerIntegration {
         access.appoint(second, future.tumId(), LocalDate.parse("2026-11-30"), admin.caller());
         processWork();
         conduct();
-        UUID request = access.request(first, HASH, member.caller()).id();
-        access.approve(request, true, maintainer.caller());
+        UUID request = access.request(first, HASH, Period.ofMonths(12), null, null, member.caller()).id();
+        access.approve(request, true, null, maintainer.caller());
         processWork();
         var memberships = access.ownMemberships(member.caller());
         var developer = memberships.stream().filter(item -> item.projectId().equals(first)).findFirst().orElseThrow();

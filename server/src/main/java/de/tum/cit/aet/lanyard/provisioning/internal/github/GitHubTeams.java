@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
@@ -66,7 +67,69 @@ public class GitHubTeams implements ResourceConnector {
             case REMOVE_FROM_ORG -> removeFromOrg(payload);
             case CREATE_TEAM -> createTeam(request, payload);
             case SET_TEAM_REPO_ROLE, REMOVE_TEAM_REPO -> repoRole(payload, request.type() == Type.SET_TEAM_REPO_ROLE);
+            case DELETE_TEAM -> deleteTeam(payload);
+            case REMOVE_COLLABORATOR -> unlessOwner(payload, () -> {
+                String[] repo = payload.repo().fullName().split("/", 2);
+                return repoDelete(payload, "/repos/{owner}/{repo}/collaborators/{user}", repo[0], repo[1],
+                        currentLogin(payload.org(), payload.user()));
+            });
+            case REMOVE_OUTSIDE_COLLABORATOR ->
+                unlessOwner(payload, () -> delete(payload.org(), "/orgs/{org}/outside_collaborators/{user}",
+                        payload.org().login(), currentLogin(payload.org(), payload.user())));
+            case CANCEL_REPO_INVITATION -> {
+                String[] repo = payload.repo().fullName().split("/", 2);
+                yield repoDelete(payload, "/repos/{owner}/{repo}/invitations/{id}", repo[0], repo[1],
+                        payload.invitationId());
+            }
+            case CANCEL_ORG_INVITATION ->
+                delete(payload.org(), INVITATIONS + "/{id}", payload.org().login(), payload.invitationId());
         };
+    }
+
+    /**
+     * Deletes an unknown team (spec 010 US3); GitHub deletes its child teams with it. A team that is gone, or whose
+     * slug now names another team, counts as done.
+     */
+    private Result deleteTeam(Payload payload) {
+        Org org = payload.org();
+        JsonNode team = optional(org, TEAM, org.login(), payload.team().slug());
+        if (team.path("id").asLong() != payload.team().id()) {
+            return Result.of(Outcome.ALREADY_DONE);
+        }
+        return delete(org, TEAM, org.login(), payload.team().slug());
+    }
+
+    /** Owners are never changed (GA-12): every removal of a person reads their org role first. */
+    private Result unlessOwner(Payload payload, Supplier<Result> removal) {
+        Org org = payload.org();
+        String user;
+        try {
+            user = currentLogin(org, payload.user());
+        }
+        catch (GitHubFailure error) {
+            if (error.kind() == Failure.USER_GONE) {
+                return Result.of(Outcome.ALREADY_DONE);
+            }
+            throw error;
+        }
+        if ("admin".equals(optional(org, ORG_MEMBERSHIP, org.login(), user).path("role").asString())) {
+            return Result.of(Outcome.SKIPPED_OWNER);
+        }
+        return removal.get();
+    }
+
+    private Result repoDelete(Payload payload, String path, Object... parameters) {
+        try {
+            github.call(payload.org().installationId(), REPO_WRITE, payload.repo().id(), DELETE, null, path,
+                    parameters);
+            return Result.of(Outcome.REMOVED);
+        }
+        catch (GitHubFailure error) {
+            if (error.status() == 404) {
+                return Result.of(Outcome.ALREADY_DONE);
+            }
+            throw error;
+        }
     }
 
     @Override
@@ -222,9 +285,6 @@ public class GitHubTeams implements ResourceConnector {
         fields.put("name", payload.name());
         fields.put("description", marker);
         fields.put("privacy", "closed");
-        if (payload.parentTeamId() != null) {
-            fields.put("parent_team_id", payload.parentTeamId());
-        }
         return created(
                 github.call(org.installationId(), TEAM_SETUP, null, POST, fields, "/orgs/{org}/teams", org.login()));
     }

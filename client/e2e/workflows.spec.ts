@@ -47,8 +47,10 @@ const own = {
   id: requestId,
   projectId,
   projectName: 'Hyperion',
+  kind: 'NEW',
   requestedAt: timestamp,
-  period: '12 months from the day you join the team on GitHub',
+  period: '4 months from the day you join the team on GitHub',
+  latestEndDate: '2027-11-28',
 };
 const reviewer = {
   userId: 'student',
@@ -58,6 +60,24 @@ const reviewer = {
   tumId: 'student',
   avatarUrl: github.avatarUrl,
   profileUrl: 'https://github.com/student',
+};
+
+const memberRow = {
+  membershipId: 'member',
+  userId: 'student',
+  tumId: 'student',
+  name: 'Student Tester',
+  githubLogin: 'student',
+  projectId,
+  projectName: 'Hyperion',
+  organizationId: orgId,
+  organizationLogin: 'sandbox',
+  role: 'DEVELOPER',
+  status: 'ACTIVE',
+  resourceState: 'IN_TEAM',
+  startsAt: timestamp,
+  endsAt: '2027-03-29T22:00:00Z',
+  extensionPending: false,
 };
 
 type Role = 'guest' | 'student' | 'maintainer' | 'admin' | 'setup';
@@ -93,15 +113,18 @@ function fixtures(role: Role) {
     if (path === `/api/organizations/${orgId}/repositories`)
       return send([{ githubRepoId: 41, fullName: 'sandbox/demo', mappedIn: [] }]);
     if (path === `/api/projects/${projectId}/maintainers`)
-      return send([
-        {
-          userId: 'maintainer',
-          tumId: 'maintainer',
-          name: 'Maintainer Tester',
-          status: 'ACTIVE',
-          endsAt: '2027-05-01',
-        },
-      ]);
+      return send({
+        maintainers: [
+          {
+            userId: 'maintainer',
+            tumId: 'maintainer',
+            name: 'Maintainer Tester',
+            status: 'ACTIVE',
+            endsAt: '2027-05-01',
+          },
+        ],
+        orgAdmins: [],
+      });
     if (path === `/api/projects/${projectId}/resources`)
       return send({
         setupState: 'READY',
@@ -119,7 +142,11 @@ function fixtures(role: Role) {
         guidelines: null,
       });
     if (path === '/api/access-periods')
-      return send({ presets: [], maxDuration: 'P12M', countsFrom: 'JOINING_THE_TEAM' });
+      return send({
+        presets: ['P4M', 'P12M'],
+        maxDuration: 'P12M',
+        countsFrom: 'JOINING_THE_TEAM',
+      });
     if (path === '/api/me/memberships')
       return send(
         role === 'student'
@@ -143,7 +170,11 @@ function fixtures(role: Role) {
     if (path === '/api/me/requests') return send(requested ? [{ ...own, status: current }] : []);
     if (path === `/api/requests/${requestId}`) return send({ ...own, status: current });
     if (path === `/api/projects/${projectId}/requests` && method === 'POST') {
-      expect(route.request().postDataJSON()).toEqual({ conductSha256: sha256 });
+      expect(route.request().postDataJSON()).toEqual({
+        conductSha256: sha256,
+        duration: 'P4M',
+        justification: 'Exercise development',
+      });
       requested = true;
       return send({ ...own, status: current }, 201);
     }
@@ -156,6 +187,8 @@ function fixtures(role: Role) {
                 status: current,
                 requester: reviewer,
                 conductAcceptedAt: timestamp,
+                justification: 'Exercise development for the winter term',
+                otherMemberships: [],
               },
             ]
           : [];
@@ -164,15 +197,106 @@ function fixtures(role: Role) {
     if (path === `/api/requests/${requestId}/approve`) {
       expect(route.request().postDataJSON()).toEqual({ pictureConfirmed: true });
       current = 'APPROVED';
-      return send({ ...own, status: current, requester: reviewer, conductAcceptedAt: timestamp });
+      return send({
+        ...own,
+        status: current,
+        requester: reviewer,
+        conductAcceptedAt: timestamp,
+        otherMemberships: [],
+      });
     }
     if (path === `/api/requests/${requestId}/reject`) {
       expect(route.request().postDataJSON()).toEqual({
         comment: 'Please use a clear profile picture.',
       });
       current = 'REJECTED';
-      return send({ ...own, status: current, requester: reviewer, conductAcceptedAt: timestamp });
+      return send({
+        ...own,
+        status: current,
+        requester: reviewer,
+        conductAcceptedAt: timestamp,
+        otherMemberships: [],
+      });
     }
+    if (path === '/api/me/grants') return send([]);
+    if (path === '/api/me/email-settings')
+      return send({
+        NEW_REQUEST: true,
+        REQUEST_DECIDED: true,
+        ACCESS_ENDING: true,
+        EXPIRING_MEMBERS_DIGEST: true,
+        APPOINTMENT_ENDING: true,
+        INVITATION_PENDING: true,
+        NO_MAINTAINER: true,
+        ERROR: true,
+      });
+    if (path === `/api/projects/${projectId}/memberships` || path === '/api/memberships')
+      return send({ items: [memberRow], total: 1, page: 0, size: 50 });
+    if (path === `/api/organizations/${orgId}/memberships`)
+      return send({ items: [memberRow], total: 1, page: 0, size: 50 });
+    if (path === `/api/organizations/${orgId}/admins`)
+      return send({
+        owners: [{ githubId: 5, login: 'owner', name: 'Owner Tester', tumId: 'owner' }],
+        current: true,
+      });
+    if (path === `/api/projects/${projectId}/direct-grants`) return send([]);
+    if (path === `/api/projects/${projectId}/grant-candidates`)
+      return send([
+        { userId: 'back', tumId: 'back', name: 'Returning Tester', githubLogin: 'back' },
+      ]);
+    if (path === `/api/organizations/${orgId}/enforcement`)
+      return send({ mode: 'DRY_RUN', cleanupMode: 'MANUAL', orgAdmin: false });
+    if (path === `/api/organizations/${orgId}/reconciliation-runs`) return send([]);
+    if (path === `/api/organizations/${orgId}/legacy-exemptions`) return send([]);
+    if (path === `/api/organizations/${orgId}/cleanup-list`)
+      return send({
+        mode: 'MANUAL',
+        runAt: timestamp,
+        runId: 'run',
+        people: [{ githubId: 8, login: 'former', managedBefore: true, action: 'REPORTED' }],
+      });
+    if (path === '/api/users')
+      return send([
+        {
+          userId: 'student',
+          tumId: 'student',
+          name: 'Student Tester',
+          email: 'student@example.test',
+          githubLogin: 'student',
+          lastSignInAt: timestamp,
+          openMemberships: 1,
+          offboarded: false,
+        },
+      ]);
+    if (path === '/api/users/student/offboard')
+      return send({
+        applied: url.searchParams.get('preview') !== 'true',
+        grantsCancelled: 0,
+        memberships: [
+          { membershipId: 'member', projectId, projectName: 'Hyperion', role: 'DEVELOPER' },
+        ],
+      });
+    if (path === '/api/audit-events')
+      return send({
+        items: [
+          {
+            id: 1,
+            occurredAt: timestamp,
+            actorType: 'USER',
+            actorName: 'Maintainer Tester',
+            actorTumId: 'maintainer',
+            action: 'MEMBERSHIP_REVOKED',
+            affectedUserName: 'Student Tester',
+            affectedUserTumId: 'student',
+            projectName: 'Hyperion',
+            organizationLogin: 'sandbox',
+            details: 'Course ended',
+          },
+        ],
+        total: 1,
+        page: 0,
+        size: 50,
+      });
     return send({ code: 'not_found' }, 404);
   };
 }
@@ -232,6 +356,8 @@ for (const profile of profiles) {
       await accessible(page);
       const send = page.getByRole('button', { name: 'Send request' });
       await expect(send).toBeDisabled();
+      await page.getByRole('radio', { name: /4 months/ }).check();
+      await page.getByRole('textbox', { name: /Justification/ }).fill('Exercise development');
       await page.getByRole('checkbox', { name: /read and agree/i }).check();
       await send.click();
       await expect(page.getByText('A project maintainer will review your request.')).toBeVisible();
@@ -292,6 +418,51 @@ for (const profile of profiles) {
       await page.route((url) => url.pathname.startsWith('/api/'), fixtures('setup'));
       await page.goto('/setup');
       await expect(page.getByRole('heading', { name: 'Check your GitHub picture' })).toBeVisible();
+      await accessible(page);
+    });
+
+    test('member, cleanup, people, audit and email screens pass axe (specs 009 to 016)', async ({
+      page,
+    }) => {
+      await page.route((url) => url.pathname.startsWith('/api/'), fixtures('admin'));
+      const screens = [
+        ['/manage/members', 'All members'],
+        [`/manage/orgs/${orgId}/members`, 'sandbox members'],
+        [`/manage/orgs/${orgId}/enforcement`, 'Access checks in sandbox'],
+        ['/manage/people', 'People'],
+        ['/manage/audit', 'Audit log'],
+        ['/settings/email', 'Email settings'],
+      ];
+      for (const [path, title] of screens) {
+        await page.goto(path ?? '/');
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText(title ?? '');
+        await expect(page.getByRole('status').filter({ hasText: 'Loading' })).toHaveCount(0);
+        await accessible(page);
+      }
+      await page.goto('/manage/people');
+      await page.getByRole('searchbox').fill('stud');
+      await page.getByRole('button', { name: 'Search' }).click();
+      await page.getByRole('button', { name: 'Offboard' }).click();
+      await expect(page.getByRole('dialog')).toContainText('Hyperion · Developer');
+      await accessible(page);
+    });
+
+    test('maintainer review, revoke and grant dialogs pass axe (specs 013 to 015)', async ({
+      page,
+    }) => {
+      await page.route((url) => url.pathname.startsWith('/api/'), fixtures('maintainer'));
+      await page.goto(`/manage/projects/${projectId}/review`);
+      await expect(page.getByText('Exercise development for the winter term')).toBeVisible();
+      await accessible(page);
+      await page.goto(`/manage/projects/${projectId}/members`);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hyperion members');
+      await page.getByRole('button', { name: 'Revoke' }).click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await accessible(page);
+      await page.keyboard.press('Escape');
+      await page.getByRole('button', { name: 'Grant access' }).click();
+      await page.getByRole('dialog').getByRole('searchbox').fill('ret');
+      await expect(page.getByRole('button', { name: 'Choose' })).toBeVisible();
       await accessible(page);
     });
   });

@@ -9,8 +9,14 @@
 
 export * from './client';
 export type * from './hook-options';
+export * from './audit-api';
+export * from './audit-hooks';
 export * from './conduct-api';
 export * from './conduct-hooks';
+export * from './enforcement-api';
+export * from './enforcement-hooks';
+export * from './grants-api';
+export * from './grants-hooks';
 export * from './maintainers-api';
 export * from './maintainers-hooks';
 export * from './me-api';
@@ -19,9 +25,13 @@ export * from './memberships-api';
 export * from './memberships-hooks';
 export * from './organizations-api';
 export * from './organizations-hooks';
+export * from './platform-api';
+export * from './platform-hooks';
 export * from './projects-api';
 export * from './projects-hooks';
 export * from './requests-api';
 export * from './requests-hooks';
 export * from './session-api';
 export * from './session-hooks';
+export * from './users-api';
+export * from './users-hooks';

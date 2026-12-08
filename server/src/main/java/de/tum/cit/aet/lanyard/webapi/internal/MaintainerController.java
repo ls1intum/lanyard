@@ -25,6 +25,8 @@ import de.tum.cit.aet.lanyard.access.AccessWorkflow;
 import de.tum.cit.aet.lanyard.access.AccessWorkflow.Maintainer;
 import de.tum.cit.aet.lanyard.access.PermissionCheck;
 import de.tum.cit.aet.lanyard.identity.Authentication.Caller;
+import de.tum.cit.aet.lanyard.organization.OrganizationCatalog;
+import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.OrgAdmin;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
@@ -36,15 +38,23 @@ class MaintainerController {
 
     private final PermissionCheck permissions;
 
-    MaintainerController(AccessWorkflow access, PermissionCheck permissions) {
+    private final OrganizationCatalog catalog;
+
+    MaintainerController(AccessWorkflow access, PermissionCheck permissions, OrganizationCatalog catalog) {
         this.access = access;
         this.permissions = permissions;
+        this.catalog = catalog;
     }
 
+    /** The appointed maintainers, and the org admins of the project's org, who decide like maintainers (spec 007). */
     @GetMapping
-    List<Maintainer> listMaintainers(@PathVariable UUID id, @AuthenticationPrincipal Caller caller) {
+    MaintainerList listMaintainers(@PathVariable UUID id, @AuthenticationPrincipal Caller caller) {
         permissions.requireReview(caller, id);
-        return access.maintainers(id);
+        var admins = catalog.owners(catalog.project(id).organizationId());
+        return new MaintainerList(access.maintainers(id), admins.current() ? admins.owners() : List.of());
+    }
+
+    record MaintainerList(List<Maintainer> maintainers, List<OrgAdmin> orgAdmins) {
     }
 
     @PostMapping

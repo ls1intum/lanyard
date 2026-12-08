@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <!-- Project teams are top-level teams (spec 004 FR-007); no project was created with a parent team. -->
+    <changeSet id="012_organization_no_parent_team" author="lanyard">
+        <dropColumn tableName="github_resource" columnName="parent_team_id"/>
+        <!-- Task payloads are read with fail-on-unknown-properties, so stored ones must lose the old key. -->
+        <sql>UPDATE provisioning_task SET payload = payload - 'parentTeamId'</sql>
+    </changeSet>
+</databaseChangeLog>

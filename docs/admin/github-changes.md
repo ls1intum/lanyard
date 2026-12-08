@@ -33,10 +33,10 @@ Lanyard checks pending invitations every 15 minutes, and right away when GitHub 
 
 ## Ending access
 
-When a membership ends, because it expired, was revoked, or the person's maintainer appointment ended, Lanyard:
+When a membership ends, because it expired, was revoked, the person was offboarded, or the person's maintainer appointment ended, Lanyard:
 
 1. Removes the person from the project's team, or cancels their invitation if it is still pending.
-2. Removes the person from the organization if they have no other pending or active membership in it. This also removes them from every other team and repository of the organization.
+2. Removes the person from the organization if they have no other pending or active membership in it and the organization cleans up automatically, see [Organization cleanup](./org-admins.md#organization-cleanup). This also removes them from every other team and repository of the organization. Offboarding always removes them.
 
 Lanyard never removes an organization owner. If an owner's last membership ends, Lanyard skips the removal and emails the platform admins, because owners keep full access to the organization anyway.
 
@@ -46,7 +46,7 @@ Lanyard checks for expired memberships every hour. An end date means the end of 
 
 If GitHub cannot be reached or answers with an error, the worker tries the change again after 1, 2, 4, 8, 16 and 32 minutes. A change fails earlier when retrying cannot help, for example when the GitHub account was deleted or the project team is missing.
 
-Every 15 minutes, Lanyard emails the platform admins and the project's active maintainers about changes that failed. Each mail names the person, the organization, the team, and GitHub's last error. Every day at 02:00 Europe/Berlin, Lanyard queues all failed changes again, except those for deleted GitHub accounts, so a problem that has been fixed clears itself.
+To check that mail reaches you, select **Send test mail** under **Manage → Organizations**. Every 15 minutes, Lanyard emails the platform admins and the project's active maintainers about changes that failed. Each mail names the person, the organization, the team, and GitHub's last error. Every day at 02:00 Europe/Berlin, Lanyard queues all failed changes again, except those for deleted GitHub accounts, so a problem that has been fixed clears itself.
 
 Changes for an organization wait without using up retries while its [installation has a problem](./github-app.md#fix-an-installation-problem) or GitHub's rate limit is reached.
 
@@ -67,4 +67,4 @@ Lanyard stays below GitHub's limits by itself:
 
 ## Limits
 
-Lanyard does not yet check for access to mapped repositories that bypasses it, such as direct collaborators, outside collaborators, other teams, or the organization's base permission. Follow the [recommended organization settings](./github-app.md#recommended-organization-settings) to keep such access small.
+Access that bypasses Lanyard, such as direct collaborators, outside collaborators, other teams, or the organization's base permission, is only removed once an org admin switches [access checks](./org-admins.md#access-checks) from dry run to enforcing. Until then, Lanyard only reports it. Lanyard cannot change the base permission itself, and it never changes organization owners. Follow the [recommended organization settings](./github-app.md#recommended-organization-settings) to keep such access small.

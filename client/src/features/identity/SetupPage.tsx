@@ -107,9 +107,15 @@ function Setup({ me }: { me: Me }) {
             </div>
             {me.pictureConfirmedAt ? (
               <div className="actions">
-                <Link {...buttonAttributes()} to="/projects">
-                  Browse projects
-                </Link>
+                {me.openSteps.includes('ACCEPT_GRANT') ? (
+                  <Link {...buttonAttributes()} to="/access">
+                    Accept the access waiting for you
+                  </Link>
+                ) : (
+                  <Link {...buttonAttributes()} to="/projects">
+                    Browse projects
+                  </Link>
+                )}
               </div>
             ) : (
               <>

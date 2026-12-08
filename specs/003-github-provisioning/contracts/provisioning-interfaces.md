@@ -93,7 +93,7 @@ All payloads carry the org by numeric ID and the login at queue time, and the in
 
 // CREATE_TEAM
 { "org": { ... }, "name": "hyperion-developers", "description": "Hyperion developers (managed by Lanyard)",
-  "parentTeamId": 44444, "role": "DEVELOPER" }
+  "role": "DEVELOPER" }
 
 // SET_TEAM_REPO_ROLE, REMOVE_TEAM_REPO
 { "org": { ... }, "team": { "id": 33333, "slug": "hyperion-developers" },

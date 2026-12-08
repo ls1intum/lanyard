@@ -26,7 +26,7 @@ Create `deploy/.env` with these values:
 | `LANYARD_GITHUB_APP_SLUG` | App slug shown in the GitHub App URL |
 | `LANYARD_ACCESS_CONDUCT_SOURCE_URL` | Public HTTPS conduct page |
 | `LANYARD_MAIL_RELAY_HOST` | SMTP relay hostname |
-| `LANYARD_MAIL_FROM` | Sender address for failure alerts |
+| `LANYARD_MAIL_FROM` | Sender address of all Lanyard mails |
 | `LANYARD_MAIL_USERNAME` | Relay username if required |
 
 Place credentials in `deploy/secrets/`. Create `db-password` for the `lanyard` database user, which owns the schema; the application server applies the Liquibase changelog with it at start. Also create `cookie-signing-key`, `keycloak-client-secret`, `github-app-private-key`, `github-app-client-secret`, `github-webhook-secret`, `mail-password`, `tls-cert`, and `tls-key`. Use a cookie-signing key of at least 32 random bytes.
@@ -81,6 +81,7 @@ The server log shows the same at each start, in the line `Lanyard <version> star
 | Lanyard cannot match a TUM account | Verify the user's TUM ID, issuer, and subject in Keycloak. Existing accounts need a verified subject before signing in after the upgrade. |
 | Projects stop accepting requests after a GitHub change | Check the App installation first, then team setup and the active maintainer list. |
 | The code of conduct is unavailable | Check the configured HTTPS source and server connectivity. Lanyard keeps the most recent successful copy and refreshes it hourly. |
+| No failure reports or alerts arrive | Open **Manage → Organizations** and select **Send test mail**. Lanyard sends a mail to your own address at once and shows an error if the relay refuses it. Check `LANYARD_MAIL_*`, `mail-password` and the relay logs. |
 | GitHub changes keep failing | Check the installation and team. Review the failure email and server logs. Eligible failed tasks are requeued daily at 02:00 Europe/Berlin. |
 
 Back up the PostgreSQL volume and the secret files separately. Test restoring both before running the service in production.

@@ -13,7 +13,10 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -48,7 +51,8 @@ class Tasks {
 
     @Transactional
     UUID queue(TaskRequest request) {
-        if (request.type() == Type.ADD_MEMBER) {
+        // A membership is added once. Enforcement re-adds a person each time they drift again (spec 010 FR-007).
+        if (request.type() == Type.ADD_MEMBER && request.membershipId() != null) {
             var previous = tasks.findFirstByDedupeKeyOrderByPositionDesc(request.dedupeKey());
             if (previous.isPresent() && previous.get().status() == Status.DONE) {
                 return previous.get().id();
@@ -67,6 +71,17 @@ class Tasks {
         open.forEach(task -> task.cancel(now));
         open.forEach(task -> changed(task.id()));
         return !open.isEmpty();
+    }
+
+    int cancelWithPrefix(String prefix) {
+        var keys = tasks.findByDedupeKeyStartingWithAndStatusIn(prefix, List.of(Status.PENDING, Status.FAILED)).stream()
+                .map(ProvisioningTask::dedupeKey).distinct().toList();
+        keys.forEach(this::cancel);
+        return keys.size();
+    }
+
+    List<Payload> openPayloads(long org) {
+        return tasks.findOpenPayloads(org).stream().map(payload -> json.readValue(payload, Payload.class)).toList();
     }
 
     Optional<Task> due() {
@@ -111,6 +126,16 @@ class Tasks {
     void fail(Task task, int attempts, Failure kind, String message) {
         tasks.findById(task.id()).ifPresent(row -> row.fail(attempts, kind, message, clock.instant()));
         changed(task.id());
+    }
+
+    /** The newest task of the type for each membership. */
+    Map<UUID, Task> latest(Collection<UUID> memberships, Type type) {
+        var result = new HashMap<UUID, Task>();
+        if (!memberships.isEmpty()) {
+            tasks.findByMembershipIdInAndTypeOrderByPosition(memberships, type)
+                    .forEach(task -> result.put(task.membershipId(), map(task)));
+        }
+        return result;
     }
 
     List<Task> forMembership(UUID id) {

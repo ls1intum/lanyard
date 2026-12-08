@@ -71,6 +71,16 @@ class AccessGrant {
 
     private Instant endsAt;
 
+    @Column(name = "membership_id")
+    private UUID membership;
+
+    private String justification;
+
+    private String reason;
+
+    @Column(nullable = false)
+    private boolean awaitsAcceptance;
+
     protected AccessGrant() {
     }
 
@@ -84,10 +94,36 @@ class AccessGrant {
         return grant;
     }
 
-    /** A pending request for access of the given duration. */
-    static AccessGrant requested(UUID user, UUID project, Instant at, Period duration) {
+    /** A pending request for access of the given duration, or until the given end (spec 008 FR-004). */
+    static AccessGrant requested(UUID user, UUID project, Instant at, Period duration, Instant endsAt,
+            String justification) {
         var grant = new AccessGrant(user, project, Origin.REQUESTED, Kind.NEW, RequestStatus.PENDING, at);
         grant.duration = duration;
+        grant.endsAt = endsAt;
+        grant.justification = justification;
+        return grant;
+    }
+
+    /** A pending extension of a membership with its fixed resulting end (spec 008 FR-007). */
+    static AccessGrant extension(UUID user, UUID project, Instant at, UUID membership, Instant endsAt,
+            String justification) {
+        var grant = new AccessGrant(user, project, Origin.REQUESTED, Kind.RENEW, RequestStatus.PENDING, at);
+        grant.membership = membership;
+        grant.endsAt = endsAt;
+        grant.justification = justification;
+        return grant;
+    }
+
+    /** A direct grant that waits for the person's acceptance at their next sign-in (spec 014, DD-36). */
+    static AccessGrant direct(UUID user, UUID project, UUID actor, Instant at, Period duration, Instant endsAt,
+            String reason) {
+        var grant = new AccessGrant(user, project, Origin.ASSIGNED, Kind.NEW, RequestStatus.APPROVED, at);
+        grant.decidedAt = at;
+        grant.decidedBy = actor;
+        grant.duration = duration;
+        grant.endsAt = endsAt;
+        grant.reason = reason;
+        grant.awaitsAcceptance = true;
         return grant;
     }
 
@@ -102,6 +138,35 @@ class AccessGrant {
 
     UUID id() {
         return id;
+    }
+
+    void link(UUID membershipId) {
+        this.membership = membershipId;
+    }
+
+    void reason(String text) {
+        this.reason = text;
+    }
+
+    /** The person accepted a direct grant; its membership now exists. */
+    void accepted(UUID membershipId) {
+        this.awaitsAcceptance = false;
+        this.membership = membershipId;
+    }
+
+    /** Withdrawn by the requester, or cancelled by a maintainer, a lapse or an offboarding. */
+    void close(RequestStatus closed, Instant at) {
+        this.status = closed;
+        this.awaitsAcceptance = false;
+        if (closed == RequestStatus.CANCELLED || decidedAt == null) {
+            this.decidedAt = at;
+        }
+    }
+
+    /** An approval with another end date replaces the requested period (spec 008 FR-006). */
+    void fixEnd(Instant end) {
+        this.duration = null;
+        this.endsAt = end;
     }
 
     void decide(RequestStatus decision, Instant at, UUID actor, String comment) {

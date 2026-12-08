@@ -86,6 +86,17 @@ interface ProvisioningTaskRepository extends JpaRepository<ProvisioningTask, UUI
 
     List<ProvisioningTask> findByMembershipIdOrderByPosition(UUID membershipId);
 
+    List<ProvisioningTask> findByDedupeKeyStartingWithAndStatusIn(String prefix, Collection<Status> statuses);
+
+    // Native: reads the org from the JSON payload.
+    @Query(nativeQuery = true, value = """
+            SELECT CAST(payload AS text) FROM provisioning_task
+            WHERE status IN ('PENDING','FAILED') AND CAST(payload -> 'org' ->> 'id' AS bigint) = :org
+            """)
+    List<String> findOpenPayloads(long org);
+
+    List<ProvisioningTask> findByMembershipIdInAndTypeOrderByPosition(Collection<UUID> membershipIds, Type type);
+
     @Query("""
             SELECT t FROM ProvisioningTask t WHERE t.outcomeAt IS NOT NULL AND t.outcomeAppliedAt IS NULL
             ORDER BY t.outcomeAt, t.position

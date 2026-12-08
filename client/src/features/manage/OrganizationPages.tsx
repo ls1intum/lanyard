@@ -24,7 +24,9 @@ import {
   getOrganizationQueryKey,
 } from '../../api/generated/api/organizations-hooks';
 import { useCreateProject, listProjectsQueryKey } from '../../api/generated/api/projects-hooks';
+import { useSendTestMail } from '../../api/generated/api/platform-hooks';
 import type { CreateProject } from '../../api/generated/models/create-project';
+import { OrganizationOwners } from '../organizations/OrgAdminPages';
 import type { OrgRepository } from '../../api/generated/models/org-repository';
 import type { OrganizationDetails } from '../../api/generated/models/organization-details';
 import type { ProjectSetupPreview } from '../../api/generated/models/project-setup-preview';
@@ -39,6 +41,40 @@ import {
   date,
   label,
 } from '../common';
+
+/** Sends a test mail to the signed-in platform admin, to check the mail relay. */
+function TestMailCard() {
+  const send = useSendTestMail();
+  return (
+    <Card>
+      <div className="stack">
+        <h2>Mail delivery</h2>
+        <p className="muted">
+          Lanyard mails failure reports and admin alerts through the configured relay. Send a test
+          mail to your own address to check it.
+        </p>
+        <ErrorMessage error={send.error} />
+        {send.data && (
+          <p role="status">
+            Test mail sent to {send.data.sentTo}. If it does not arrive, check the spam folder and
+            the relay's logs.
+          </p>
+        )}
+        <div className="actions">
+          <Button
+            variant="outlined"
+            disabled={send.isPending}
+            onClick={() => {
+              send.mutate();
+            }}
+          >
+            Send test mail
+          </Button>
+        </div>
+      </div>
+    </Card>
+  );
+}
 
 function Organizations() {
   const organizations = useListOrganizations();
@@ -77,6 +113,7 @@ function Organizations() {
             </li>
           ))}
         </ul>
+        <TestMailCard />
       </div>
     </Page>
   );
@@ -216,6 +253,7 @@ function Organization({ id }: { id: string }) {
         <ErrorMessage error={org.error ?? projects.error} />
         {(org.isPending || projects.isPending) && <Loading />}
         {org.data && <InstallationCard org={org.data} />}
+        {org.data?.state === 'READY' && <OrganizationOwners id={id} />}
         <div className="split">
           <h2>Projects</h2>
           {org.data?.state === 'READY' && (
@@ -291,7 +329,6 @@ function NewProject({ id }: { id: string }) {
   const [description, setDescription] = useState('');
   const [developers, setDevelopers] = useState('');
   const [maintainers, setMaintainers] = useState('');
-  const [parent, setParent] = useState('');
   const [repositories, setRepositories] = useState<number[]>([]);
   const [open, setOpen] = useState(true);
   const [reviewed, setReviewed] = useState<{ body: CreateProject; result: ProjectSetupPreview }>();
@@ -324,7 +361,6 @@ function NewProject({ id }: { id: string }) {
     acceptsRequests: open,
     ...(developers.trim() && { developersTeamName: developers.trim() }),
     ...(maintainers.trim() && { maintainersTeamName: maintainers.trim() }),
-    ...(parent.trim() && { parentTeamSlug: parent.trim() }),
   };
   const current =
     reviewed?.body && JSON.stringify(reviewed.body) === JSON.stringify(body)
@@ -413,18 +449,6 @@ function NewProject({ id }: { id: string }) {
                     value={maintainers}
                     onChange={(event) => {
                       setMaintainers(event.currentTarget.value);
-                    }}
-                    maxLength={100}
-                  />
-                )}
-              </FormField>
-              <FormField label="Parent team slug">
-                {(field) => (
-                  <Input
-                    {...field}
-                    value={parent}
-                    onChange={(event) => {
-                      setParent(event.currentTarget.value);
                     }}
                     maxLength={100}
                   />

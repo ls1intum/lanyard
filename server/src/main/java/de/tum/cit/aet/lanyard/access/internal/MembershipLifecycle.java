@@ -45,8 +45,11 @@ class MembershipLifecycle {
 
     private final Clock clock;
 
+    private final Notifications notifications;
+
     MembershipLifecycle(MembershipStore members, GrantStore grants, UserDirectory users, OrganizationCatalog catalog,
-            ProvisioningCommands provisioning, AuditLog audit, Clock clock) {
+            ProvisioningCommands provisioning, AuditLog audit, Clock clock, Notifications notifications) {
+        this.notifications = notifications;
         this.members = members;
         this.grants = grants;
         this.users = users;
@@ -129,14 +132,22 @@ class MembershipLifecycle {
         }
         Instant end = member.endsAt();
         if (end == null) {
-            // endsAt = startsAt + duration, in Europe/Berlin calendar time (DD-6, spec 004 FR-021, spec 005 FR-012).
-            end = start.atZone(AccessDates.BERLIN).plus(grants.get(member.grant()).duration()).toInstant();
+            // The day of joining plus the preset, through the end of that day in Europe/Berlin (DD-6, spec 008 FR-004).
+            end = AccessDates.endOf(AccessDates.day(start).plus(grants.get(member.grant()).duration()));
         }
         members.activate(member.id(), start, end);
         audit(member, null, "MEMBERSHIP_STARTED", null);
     }
 
     void end(MembershipStore.Member member, EndReason reason, UUID actor) {
+        end(member, reason, actor, false);
+    }
+
+    /**
+     * Ends a membership and queues its removals. The removal from the org follows the org's cleanup mode, unless
+     * {@code forceOrgExit}, which offboarding sets (spec 011 FR-002, spec 012).
+     */
+    void end(MembershipStore.Member member, EndReason reason, UUID actor, boolean forceOrgExit) {
         if (member.status() == MembershipStatus.ENDED) {
             return;
         }
@@ -162,11 +173,17 @@ class MembershipLifecycle {
                                     member.project(), member.id(), target.org(), target.team(), user, invitation)));
                 }
             }
-            if (!remaining && (addition.isPresent() || member.startsAt() != null)) {
+            boolean cleanup = forceOrgExit
+                    || catalog.cleanupMode(member.org()) == OrganizationCatalog.CleanupMode.AUTOMATIC;
+            if (!remaining && cleanup && (addition.isPresent() || member.startsAt() != null)) {
                 provisioning.queue(TaskRequests.removeOrg(member.project(), org, user));
             }
         }
         audit(member, actor, "MEMBERSHIP_ENDED", reason.name());
+        if (member.role() == OrganizationCatalog.Role.MAINTAINER
+                && members.activeMaintainers(member.project(), clock.instant()).isEmpty()) {
+            notifications.noMaintainer(catalog.project(member.project()));
+        }
     }
 
     @Transactional

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <!-- Justification and withdrawal (spec 013), direct grants (spec 014) and reminders (spec 016). -->
+    <changeSet id="018_access_phase_two" author="lanyard">
+        <addColumn tableName="access_grant">
+            <column name="justification" type="text"/>
+            <column name="reason" type="text"/>
+            <column name="awaits_acceptance" type="boolean" defaultValueBoolean="false"><constraints nullable="false"/></column>
+        </addColumn>
+        <!-- Maintainer appointments made after migration 014 did not record their membership yet. -->
+        <sql>UPDATE access_grant g SET membership_id = m.id FROM membership m WHERE m.grant_id = g.id AND g.membership_id IS NULL</sql>
+        <sql>ALTER TABLE access_grant
+            DROP CONSTRAINT access_grant_status_check,
+            ADD CONSTRAINT access_grant_status_check
+                CHECK (status IN ('PENDING','APPROVED','REJECTED','WITHDRAWN','CANCELLED')),
+            ADD CONSTRAINT access_grant_justification_check CHECK (length(justification) &lt;= 1000),
+            ADD CONSTRAINT access_grant_waiting_check
+                CHECK (NOT awaits_acceptance OR (origin = 'ASSIGNED' AND kind = 'NEW' AND membership_id IS NULL))</sql>
+        <sql>CREATE UNIQUE INDEX one_waiting_grant ON access_grant (project_id, user_id)
+            WHERE awaits_acceptance AND status = 'APPROVED'</sql>
+        <createTable tableName="membership_reminder">
+            <column name="membership_id" type="uuid">
+                <constraints nullable="false" foreignKeyName="membership_reminder_membership_id_fkey"
+                        references="membership(id)" deleteCascade="true"/>
+            </column>
+            <column name="reminder" type="text"><constraints nullable="false"/></column>
+            <column name="sent_at" type="timestamptz"><constraints nullable="false"/></column>
+        </createTable>
+        <addPrimaryKey tableName="membership_reminder" columnNames="membership_id, reminder"
+                constraintName="membership_reminder_pkey"/>
+    </changeSet>
+</databaseChangeLog>

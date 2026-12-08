@@ -40,22 +40,44 @@ public final class TaskRequests {
             Long invitationId) {
         return new TaskRequest(type, type == Type.ADD_MEMBER ? addition(membership) : removal(membership),
                 personLane(org, user), membership, project,
-                new Payload(org, team, null, user, null, null, null, null, invitationId));
+                new Payload(org, team, null, user, null, null, null, invitationId));
     }
 
     public static TaskRequest removeOrg(UUID project, Org org, User user) {
         return new TaskRequest(Type.REMOVE_FROM_ORG, exit(org, user), personLane(org, user), null, project,
-                new Payload(org, null, null, user, null, null, null, null, null));
+                new Payload(org, null, null, user, null, null, null, null));
     }
 
-    public static TaskRequest createTeam(UUID project, Org org, Team team, String name, Long parent) {
+    public static TaskRequest createTeam(UUID project, Org org, Team team, String name) {
         return new TaskRequest(Type.CREATE_TEAM, "create:" + teamLane(org, team), teamLane(org, team), null, project,
-                new Payload(org, team, null, null, name, name + " (managed by Lanyard)", parent, null, null));
+                new Payload(org, team, null, null, name, name + " (managed by Lanyard)", null, null));
+    }
+
+    /** The deduplication key prefix of every enforcement task of the org (spec 010). */
+    public static String enforcementPrefix(Org org) {
+        return "enf:" + org.id() + ":";
+    }
+
+    /**
+     * An enforcement task. The key {@code enf:{org}:{type}:{repo}:{subject}} keeps a later run from queueing the same
+     * change twice while the first is pending. A team member change names both the team and the person, so each
+     * drifted member of one team gets a task of its own (spec 010 FR-007).
+     */
+    public static TaskRequest enforcement(Type type, Org org, Team team, Repo repo, User user, Long invitationId,
+            String permission) {
+        String subject = team != null && user != null ? "team-" + team.id() + ":user-" + user.id()
+                : team != null ? "team-" + team.id() : user != null ? "user-" + user.id() : "-";
+        String key = enforcementPrefix(org) + type + ":" + (repo == null ? "-" : repo.id()) + ":" + subject
+                + (invitationId == null ? "" : ":" + invitationId);
+        String lane = team != null ? teamLane(org, team)
+                : user != null ? personLane(org, user) : "repo:" + org.id() + ":" + (repo == null ? "-" : repo.id());
+        return new TaskRequest(type, key, lane, null, null,
+                new Payload(org, team, repo, user, null, null, permission, invitationId));
     }
 
     public static TaskRequest repoRole(Type type, UUID project, Org org, Team team, Repo repo, String permission) {
         String lane = teamLane(org, team);
         return new TaskRequest(type, type + ":" + lane + ":" + repo.id(), lane, null, project,
-                new Payload(org, team, repo, null, null, null, null, permission, null));
+                new Payload(org, team, repo, null, null, null, permission, null));
     }
 }

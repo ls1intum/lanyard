@@ -41,6 +41,30 @@ export const appRoutes: RouteObject[] = [
         }),
       },
       {
+        path: 'grants/:id',
+        lazy: async () => ({
+          Component: (await import('./features/requests/RequestPages')).GrantPage,
+        }),
+      },
+      {
+        path: 'settings/email',
+        lazy: async () => ({
+          Component: (await import('./features/identity/EmailSettingsPage')).EmailSettingsPage,
+        }),
+      },
+      {
+        path: 'manage/people',
+        lazy: async () => ({
+          Component: (await import('./features/manage/PeoplePage')).PeoplePage,
+        }),
+      },
+      {
+        path: 'manage/audit',
+        lazy: async () => ({
+          Component: (await import('./features/manage/AuditPage')).AuditPage,
+        }),
+      },
+      {
         path: 'manage',
         lazy: async () => ({
           Component: (await import('./features/manage/OrganizationPages')).OrganizationsPage,
@@ -80,6 +104,36 @@ export const appRoutes: RouteObject[] = [
         path: 'manage/projects/:id/maintainers',
         lazy: async () => ({
           Component: (await import('./features/manage/ProjectPages')).MaintainersPage,
+        }),
+      },
+      {
+        path: 'manage/projects/:id/members',
+        lazy: async () => ({
+          Component: (await import('./features/members/MembersPages')).ProjectMembersPage,
+        }),
+      },
+      {
+        path: 'manage/orgs',
+        lazy: async () => ({
+          Component: (await import('./features/organizations/OrgAdminPages')).YourOrganizationsPage,
+        }),
+      },
+      {
+        path: 'manage/orgs/:id/members',
+        lazy: async () => ({
+          Component: (await import('./features/members/MembersPages')).OrganizationMembersPage,
+        }),
+      },
+      {
+        path: 'manage/orgs/:id/enforcement',
+        lazy: async () => ({
+          Component: (await import('./features/enforcement/EnforcementPage')).EnforcementPage,
+        }),
+      },
+      {
+        path: 'manage/members',
+        lazy: async () => ({
+          Component: (await import('./features/members/MembersPages')).AllMembersPage,
         }),
       },
       {

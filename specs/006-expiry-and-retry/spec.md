@@ -16,7 +16,7 @@ Access ends by itself. Every hour, and at every start, the expiry job ends the m
 
 The go-live on 22.12.2026 can run without this spec (TIMELINE.md): a developer membership approved then ends in December 2027 at the earliest. This spec must be live before the first maintainer appointment ends, and before 22.01.2027.
 
-Out of scope: reminders before the end date and the weekly digest (phase 2), Lanyard's own invitation timeout (after the MVP), extensions (after the MVP), the manual cleanup mode (ORG-8, phase 2), reconciliation and bypass detection (slice 6), metrics and alerts for the operators (slice 7).
+Out of scope: reminders before the end date and the weekly digest (phase 2), Lanyard's own invitation timeout (after the MVP), extensions (after the MVP), the manual cleanup mode (ORG-8, phase 2), reconciliation and bypass detection (slice 6, [spec 010](../010-enforcement/spec.md)), metrics and alerts for the operators (slice 7).
 
 ---
 
