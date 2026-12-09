@@ -24,4 +24,9 @@ class MailOutboxJobs {
     void deliver() {
         jobs.run("mail-outbox", outbox::deliverDue);
     }
+
+    @Scheduled(cron = "${lanyard.jobs.mail-retention.cron:0 45 4 * * *}", zone = "Europe/Berlin")
+    void purge() {
+        jobs.run("mail-retention", outbox::purge);
+    }
 }

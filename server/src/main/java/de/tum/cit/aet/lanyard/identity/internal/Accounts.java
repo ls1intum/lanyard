@@ -2,6 +2,7 @@ package de.tum.cit.aet.lanyard.identity.internal;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.LinkedHashSet;
@@ -206,6 +207,18 @@ class Accounts implements UserDirectory {
         linkedAccounts.deleteByUser(id);
         user.resetPicture();
         return github;
+    }
+
+    @Override
+    public List<UUID> notSignedInSince(Instant before) {
+        return users.findIdsNotSignedInSince(before);
+    }
+
+    @Override
+    public void delete(UUID id) {
+        linkedAccounts.deleteByUser(id);
+        preferences.deleteByUserId(id);
+        users.deleteAccount(id);
     }
 
     @Override

@@ -113,6 +113,12 @@ public interface ProvisioningCommands {
 
     List<Task> tasksOf(UUID membershipId);
 
+    /** Whether a task of these memberships is still pending or failed (spec 019). */
+    boolean hasOpenTasks(Collection<UUID> membershipIds);
+
+    /** Deletes the tasks of these memberships when their account is deleted (spec 019 FR-003); returns how many. */
+    int deleteTasks(Collection<UUID> membershipIds);
+
     /** The newest {@code ADD_MEMBER} task of each membership, in one read (spec 009). */
     Map<UUID, Task> latestAdditions(Collection<UUID> membershipIds);
 

@@ -5,13 +5,22 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-/** Appends to the audit log. Lanyard never changes or deletes audit events (DD-41). */
+/**
+ * Appends to the audit log. Lanyard never changes or deletes audit events (DD-41), except when it deletes an inactive
+ * account (spec 019).
+ */
 public interface AuditLog {
 
     void append(Event event);
 
     /** A page of events within the scope, newest first unless {@code oldestFirst} (spec 015, DD-41). */
     Page search(Query query);
+
+    /**
+     * Erases a deleted account from the log (spec 019 FR-004): deletes the events about the person and removes them as
+     * the actor of events about others. Returns how many events were deleted.
+     */
+    int erase(UUID user);
 
     /**
      * The scope is everything, or the events of the given orgs and projects; the filters combine with AND.

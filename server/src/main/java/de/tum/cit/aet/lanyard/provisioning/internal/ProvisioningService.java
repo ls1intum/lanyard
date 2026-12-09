@@ -96,6 +96,16 @@ class ProvisioningService implements ProvisioningCommands {
     }
 
     @Override
+    public boolean hasOpenTasks(Collection<UUID> membershipIds) {
+        return !membershipIds.isEmpty() && tasks.anyOpen(membershipIds);
+    }
+
+    @Override
+    public int deleteTasks(Collection<UUID> membershipIds) {
+        return membershipIds.isEmpty() ? 0 : tasks.delete(membershipIds);
+    }
+
+    @Override
     public Map<UUID, Task> latestAdditions(Collection<UUID> membershipIds) {
         return tasks.latest(membershipIds, Type.ADD_MEMBER);
     }

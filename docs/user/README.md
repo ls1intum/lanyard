@@ -16,6 +16,8 @@ The GitHub link is permanent. Check the account before authorizing it. To change
 
 Once setup is complete, [request access to a project](./requests.md).
 
+Lanyard deletes your account, your GitHub link, your requests and their history one year after your last access ended, if you have not signed in since. Emails Lanyard sent you are deleted after 30 days.
+
 ## If setup stops
 
 - If you cancelled GitHub authorization, go back to **Account setup** and try again.
