@@ -3,7 +3,9 @@ package de.tum.cit.aet.lanyard.identity.internal;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -12,6 +14,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+
+import javax.naming.NamingException;
 
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.context.ApplicationEventPublisher;
@@ -27,7 +31,11 @@ import de.tum.cit.aet.lanyard.platform.DomainProblem;
 @Service
 class Accounts implements UserDirectory {
 
+    private static final System.Logger LOG = System.getLogger(Accounts.class.getName());
+
     private static final Duration ADMIN_CONTACT_AGE = Duration.ofHours(24);
+
+    private static final int LOOKUP_LIMIT = 10;
 
     private final UserAccountRepository users;
 
@@ -41,9 +49,12 @@ class Accounts implements UserDirectory {
 
     private final NotificationPreferenceRepository preferences;
 
+    private final TumDirectory directory;
+
     Accounts(UserAccountRepository users, LinkedAccountRepository linkedAccounts, Clock clock, AuditLog audit,
-            ApplicationEventPublisher events, NotificationPreferenceRepository preferences) {
+            ApplicationEventPublisher events, NotificationPreferenceRepository preferences, TumDirectory directory) {
         this.preferences = preferences;
+        this.directory = directory;
         this.users = users;
         this.linkedAccounts = linkedAccounts;
         this.clock = clock;
@@ -180,6 +191,45 @@ class Accounts implements UserDirectory {
         String escaped = text.strip().toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_",
                 "\\_");
         return users.search("%" + escaped + "%");
+    }
+
+    @Override
+    public Lookup lookup(String text) {
+        String query = text == null ? "" : text.strip();
+        if (query.length() < 2 || query.length() > 100) {
+            return new Lookup(List.of(),
+                    directory.configured() ? DirectoryStatus.SEARCHED : DirectoryStatus.NOT_CONFIGURED);
+        }
+        String exact = query.toLowerCase(Locale.ROOT);
+        var found = new LinkedHashMap<String, Found>();
+        var ids = new LinkedHashSet<UUID>();
+        byTumId(exact).ifPresent(account -> ids.add(account.id()));
+        search(query).stream().limit(50).forEach(ids::add);
+        for (var account : accounts(ids)) {
+            found.put(account.tumId(), new Found(account.tumId(), account.name(), account.email(), account.id()));
+        }
+        DirectoryStatus status = DirectoryStatus.NOT_CONFIGURED;
+        if (directory.configured()) {
+            try {
+                for (var person : directory.search(query)) {
+                    found.merge(person.tumId(), new Found(person.tumId(), person.name(), person.email(), null),
+                            (local, entry) -> new Found(local.tumId(),
+                                    local.name() == null ? entry.name() : local.name(),
+                                    local.email() == null ? entry.email() : local.email(), local.userId()));
+                }
+                status = DirectoryStatus.SEARCHED;
+            }
+            catch (NamingException | RuntimeException error) {
+                LOG.log(System.Logger.Level.WARNING, "TUM directory search failed: " + error);
+                status = DirectoryStatus.UNAVAILABLE;
+            }
+        }
+        // The typed TUM ID first, then Lanyard's users, then the directory's people, each in the order found.
+        var people = found.values().stream()
+                .sorted(Comparator.comparing((Found person) -> !person.tumId().equals(exact))
+                        .thenComparing(person -> person.userId() == null))
+                .limit(LOOKUP_LIMIT).toList();
+        return new Lookup(people, status);
     }
 
     @Override

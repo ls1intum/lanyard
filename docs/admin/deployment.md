@@ -28,6 +28,11 @@ Create `deploy/.env` with these values:
 | `LANYARD_MAIL_RELAY_HOST` | SMTP relay hostname |
 | `LANYARD_MAIL_FROM` | Sender address of all Lanyard mails |
 | `LANYARD_MAIL_USERNAME` | Relay username if required |
+| `LANYARD_LDAP_URL` | Optional. TUM directory (LDAP) for the TUM ID lookup, such as `ldaps://iauth.tum.de` |
+| `LANYARD_LDAP_BASE` | Search base of the people in the directory, such as `ou=users,ou=data,ou=prod,ou=iauth,dc=tum,dc=de` |
+| `LANYARD_LDAP_BIND_DN` | Bind DN of the directory service account; leave empty for an anonymous bind |
+
+Without `LANYARD_LDAP_URL`, the TUM ID lookup that appears while you appoint a maintainer lists only people who have used Lanyard, and says that the TUM directory is not connected. With it, Lanyard also searches the directory for TUM IDs, first and last names and email addresses (attributes `uid`, `imVorname`, `sn` and `imHauptEMail`; change them with `LANYARD_LDAP_ATTRIBUTES_*`). Lanyard only reads the directory and stores nothing from it. Put the service account's password in the `ldap-password` secret file and mount it through a Compose override, as for the project members API secret.
 
 Place credentials in `deploy/secrets/`. Create `db-password` for the `lanyard` database user, which owns the schema; the application server applies the Liquibase changelog with it at start. Also create `cookie-signing-key`, `keycloak-client-secret`, `github-app-private-key`, `github-app-client-secret`, `github-webhook-secret`, `mail-password`, `tls-cert`, and `tls-key`. Use a cookie-signing key of at least 32 random bytes.
 

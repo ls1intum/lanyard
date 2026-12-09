@@ -63,6 +63,8 @@ models/index.ts
 models/installation-view.ts
 models/link-organization.ts
 models/linked-git-hub-account.ts
+models/maintainer-candidate.ts
+models/maintainer-candidates.ts
 models/maintainer-list.ts
 models/maintainer-role.ts
 models/maintainer.ts

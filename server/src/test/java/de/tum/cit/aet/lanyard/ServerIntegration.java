@@ -93,6 +93,7 @@ abstract class ServerIntegration {
     @DynamicPropertySource
     static void testProperties(DynamicPropertyRegistry properties) {
         TestConfigurationValues.properties(properties, UPSTREAM.url());
+        TumDirectoryStub.properties(properties);
         String jdbc = System.getenv("LANYARD_TEST_DATABASE");
         if (jdbc == null) {
             var image = DockerImageName

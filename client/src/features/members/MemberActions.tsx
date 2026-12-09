@@ -25,6 +25,7 @@ import {
 } from '../requests/PeriodPicker';
 import type { PeriodChoice } from '../requests/PeriodPicker';
 import { Blank, ErrorMessage, Loading, date } from '../common';
+import { TumIdField, useSettled } from '../manage/TumIdField';
 
 function useRefresh() {
   const cache = useQueryClient();
@@ -237,7 +238,7 @@ function GrantDialog({
   const [period, setPeriod] = useState<PeriodChoice>();
   const [reason, setReason] = useState('');
   const periods = useGetAccessPeriods();
-  const term = query.trim();
+  const term = useSettled(query.trim());
   const candidates = useListGrantCandidates(term.length >= 2 ? { id, q: term } : skipToken);
   const refresh = useRefresh();
   const grant = useGrantDirectly({
@@ -285,48 +286,22 @@ function GrantDialog({
             </Button>
           </div>
         ) : (
-          <>
-            <FormField label="Person" hint="Search by TUM ID, name or GitHub login.">
-              {(field) => (
-                <Input
-                  {...field}
-                  type="search"
-                  value={query}
-                  onChange={(event) => {
-                    setQuery(event.currentTarget.value);
-                  }}
-                />
-              )}
-            </FormField>
-            <ErrorMessage error={candidates.error} />
-            {candidates.data?.length === 0 && (
-              <p role="status" className="muted">
-                Nobody found who can be granted access directly.
-              </p>
-            )}
-            {candidates.data && candidates.data.length > 0 && (
-              <ul className="resource-list" aria-label="Matching people">
-                {candidates.data.map((candidate) => (
-                  <li key={candidate.userId}>
-                    <span>
-                      {who(candidate)}
-                      <span className="muted">
-                        {candidate.tumId} · @{candidate.githubLogin}
-                      </span>
-                    </span>
-                    <Button
-                      variant="outlined"
-                      onClick={() => {
-                        setPerson(candidate);
-                      }}
-                    >
-                      Choose
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
+          <TumIdField
+            label="Person"
+            hint="Search by TUM ID, name or GitHub login."
+            nobodyFound={() => 'Nobody found who can be granted access directly.'}
+            value={query}
+            onChange={setQuery}
+            onChoose={(found) => {
+              setPerson(candidates.data?.find((candidate) => candidate.tumId === found.tumId));
+            }}
+            lookup={{
+              term,
+              people: candidates.data,
+              searching: candidates.isFetching,
+              error: candidates.error,
+            }}
+          />
         )}
         {periods.data && (
           <PeriodPicker

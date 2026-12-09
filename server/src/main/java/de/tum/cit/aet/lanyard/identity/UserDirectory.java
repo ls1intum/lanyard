@@ -48,6 +48,13 @@ public interface UserDirectory {
     /** Users whose TUM ID, name or GitHub login contains the text, ignoring case (spec 009 OVW-2). */
     List<UUID> search(String text);
 
+    /**
+     * People to pick by TUM ID (spec 019): Lanyard's users whose TUM ID, name or GitHub login contains the text, and,
+     * when it is configured, the people of the TUM directory (LDAP) whose TUM ID, first or last name or email starts
+     * with each of its words. A failing directory leaves only Lanyard's users.
+     */
+    Lookup lookup(String text);
+
     /** {@code offboardedAt} is the last offboarding; the person counts as offboarded until a later sign-in (DD-40). */
     record Account(UUID id, String tumId, String name, String email, Instant lastSignInAt, Instant pictureConfirmedAt,
             Instant offboardedAt, LinkedGitHubAccount github) {
@@ -64,6 +71,18 @@ public interface UserDirectory {
     }
 
     record Contact(UUID id, String name, String email) {
+    }
+
+    /** Whether a lookup included the TUM directory. */
+    enum DirectoryStatus {
+        SEARCHED, UNAVAILABLE, NOT_CONFIGURED
+    }
+
+    /** {@code userId} is set when the person has a Lanyard account, a placeholder included. */
+    record Found(String tumId, String name, String email, UUID userId) {
+    }
+
+    record Lookup(List<Found> people, DirectoryStatus directory) {
     }
 
     record MemberProfile(UUID id, String tumId, String name, String email) {

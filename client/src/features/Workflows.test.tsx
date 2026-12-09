@@ -467,7 +467,7 @@ describe('project management', () => {
 
   it('appoints, renews and removes a maintainer', async () => {
     const { transport } = mount('/manage/projects/project/maintainers', 'admin');
-    fireEvent.change(await screen.findByRole('textbox', { name: 'TUM ID' }), {
+    fireEvent.change(await screen.findByRole('combobox', { name: 'TUM ID' }), {
       target: { value: 'student' },
     });
     fireEvent.change(screen.getByLabelText(/Appointment ends on/), {
@@ -647,6 +647,74 @@ describe('after the MVP', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Send extension request' }));
     await waitFor(() => {
       expect(sent).toEqual({ conductSha256: hash, duration: 'P4M' });
+    });
+  });
+
+  it('lists the people a TUM ID matches while appointing a maintainer (spec 019)', async () => {
+    let sent: unknown;
+    mount('/manage/projects/project/maintainers', 'admin', {
+      'GET /api/projects/project/maintainer-candidates?q=ge28': () => ({
+        body: {
+          directory: 'SEARCHED',
+          people: [
+            {
+              tumId: 'maintainer',
+              name: 'Maintainer Tester',
+              inLanyard: true,
+              notAppointable: 'ALREADY_MAINTAINER',
+            },
+            {
+              tumId: 'ge28dih',
+              name: 'Benjamin Sebastian Schmitz',
+              email: 'benjamin.schmitz@tum.de',
+              inLanyard: false,
+            },
+          ],
+        },
+      }),
+      'GET /api/projects/project/maintainer-candidates?q=zz99': () => ({
+        body: { directory: 'UNAVAILABLE', people: [] },
+      }),
+      'POST /api/projects/project/maintainers': (init) => {
+        sent = jsonBody(init);
+        return { status: 201, body: member };
+      },
+    });
+    const field = await screen.findByRole('combobox', { name: 'TUM ID' });
+    fireEvent.focus(field);
+    fireEvent.change(field, { target: { value: 'ge28' } });
+    const option = await screen.findByRole('option', { name: /Benjamin Sebastian Schmitz/ });
+    expect(option.textContent).toContain('ge28dih · benjamin.schmitz@tum.de');
+    expect(
+      screen.getByRole('option', { name: /Already a maintainer/ }).getAttribute('aria-disabled'),
+    ).toBe('true');
+    expect(field.getAttribute('aria-expanded')).toBe('true');
+    // The arrow keys skip the maintainer who cannot be chosen; Enter picks without sending the form.
+    fireEvent.keyDown(field, { key: 'ArrowDown' });
+    expect(field.getAttribute('aria-activedescendant')).toBe(option.id);
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect((field as HTMLInputElement).value).toBe('ge28dih');
+    expect(field.getAttribute('aria-expanded')).toBe('false');
+    expect(
+      screen.getByText(/Chosen: Benjamin Sebastian Schmitz · benjamin.schmitz@tum.de/),
+    ).toBeTruthy();
+    expect(sent).toBeUndefined();
+
+    fireEvent.change(field, { target: { value: 'zz99' } });
+    // Shown in the list and announced by the live region.
+    expect(
+      await screen.findAllByText(/Nobody found for “zz99”. You can still appoint/),
+    ).toHaveLength(2);
+    expect(screen.getByText(/The TUM directory did not answer/)).toBeTruthy();
+
+    fireEvent.change(field, { target: { value: 'ge28' } });
+    fireEvent.click(await screen.findByRole('option', { name: /Benjamin Sebastian Schmitz/ }));
+    fireEvent.change(screen.getByLabelText(/Appointment ends on/), {
+      target: { value: '2027-03-01' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Appoint maintainer' }));
+    await waitFor(() => {
+      expect(sent).toEqual({ tumId: 'ge28dih', endsAt: '2027-03-01' });
     });
   });
 
@@ -946,8 +1014,11 @@ describe('phase two (specs 011 to 016)', () => {
     });
     fireEvent.click(await screen.findByRole('button', { name: 'Grant access' }));
     const dialog = await screen.findByRole('dialog');
-    fireEvent.change(within(dialog).getByRole('searchbox'), { target: { value: 'ret' } });
-    fireEvent.click(await within(dialog).findByRole('button', { name: 'Choose' }));
+    fireEvent.change(within(dialog).getByRole('combobox', { name: 'Person' }), {
+      target: { value: 'ret' },
+    });
+    fireEvent.click(await within(dialog).findByRole('option', { name: /Returning Tester/ }));
+    expect(within(dialog).getByText('Returning Tester')).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('radio', { name: /4 months/ }));
     fireEvent.change(within(dialog).getByRole('textbox', { name: /Reason/ }), {
       target: { value: 'Back for the lab' },

@@ -16,9 +16,11 @@ import {
 } from '@tanstack/react-query';
 import type { SkipToken } from '@tanstack/react-query';
 import type { Maintainer } from '../models/maintainer';
+import type { MaintainerCandidates } from '../models/maintainer-candidates';
 import type { MaintainerList } from '../models/maintainer-list';
 import {
   appointMaintainer,
+  listMaintainerCandidates,
   listMaintainers,
   removeMaintainer,
   renewMaintainer,
@@ -26,6 +28,8 @@ import {
 import type {
   AppointMaintainerParams,
   AppointMaintainerError,
+  ListMaintainerCandidatesParams,
+  ListMaintainerCandidatesError,
   ListMaintainersParams,
   ListMaintainersError,
   RemoveMaintainerParams,
@@ -50,6 +54,61 @@ export function useAppointMaintainer(
 ) {
   return useMutation<Maintainer, AppointMaintainerError, AppointMaintainerParams>({
     mutationFn: (params) => appointMaintainer(params),
+    ...options,
+  });
+}
+
+/**
+ * The query key of {@link listMaintainerCandidates} for these arguments.
+ */
+export function listMaintainerCandidatesQueryKey(params: ListMaintainerCandidatesParams) {
+  return [...maintainersQueryKey, 'listMaintainerCandidates', params] as const;
+}
+
+/**
+ * The query options of {@link listMaintainerCandidates}, for `queryClient.query` and the other functions of the query client.
+ */
+export function listMaintainerCandidatesQueryOptions(params: ListMaintainerCandidatesParams) {
+  return queryOptions<MaintainerCandidates, ListMaintainerCandidatesError>({
+    queryKey: listMaintainerCandidatesQueryKey(params),
+    queryFn: ({ signal }) => listMaintainerCandidates(params, { signal }),
+  });
+}
+
+/**
+ * Runs {@link listMaintainerCandidates} as a query. Pass `skipToken` as the arguments to wait for them without fetching. `select` may return a part of the data, so that the component renders again only when that part changes.
+ */
+export function useListMaintainerCandidates<TSelected = MaintainerCandidates>(
+  params: ListMaintainerCandidatesParams | SkipToken,
+  options?: QueryHookOptions<MaintainerCandidates, ListMaintainerCandidatesError, TSelected>,
+) {
+  return useQuery<MaintainerCandidates, ListMaintainerCandidatesError, TSelected>({
+    queryKey:
+      params === skipToken
+        ? [...maintainersQueryKey, 'listMaintainerCandidates']
+        : listMaintainerCandidatesQueryKey(params),
+    queryFn:
+      params === skipToken
+        ? skipToken
+        : ({ signal }) => listMaintainerCandidates(params, { signal }),
+    ...options,
+  });
+}
+
+/**
+ * Runs {@link listMaintainerCandidates} as a query that suspends the component until the data is there, for `<Suspense>` and error boundaries.
+ */
+export function useSuspenseListMaintainerCandidates<TSelected = MaintainerCandidates>(
+  params: ListMaintainerCandidatesParams,
+  options?: SuspenseQueryHookOptions<
+    MaintainerCandidates,
+    ListMaintainerCandidatesError,
+    TSelected
+  >,
+) {
+  return useSuspenseQuery<MaintainerCandidates, ListMaintainerCandidatesError, TSelected>({
+    queryKey: listMaintainerCandidatesQueryKey(params),
+    queryFn: ({ signal }) => listMaintainerCandidates(params, { signal }),
     ...options,
   });
 }

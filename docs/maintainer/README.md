@@ -35,7 +35,7 @@ Maintainer appointments are managed on the **Maintainers** page.
 
 ## Grant access without a request
 
-Select **Grant access** on the **Members** tab to give access to someone who held a membership in any project before and has a linked GitHub account. Search by TUM ID, name or GitHub login, choose a period or a last day, and enter a reason. The person gets a mail and accepts the code of conduct at their next sign-in; only then does Lanyard send the GitHub invitation.
+Select **Grant access** on the **Members** tab to give access to someone who held a membership in any project before and has a linked GitHub account. Type a TUM ID, name or GitHub login and choose the person from the list that appears, choose a period or a last day, and enter a reason. The person gets a mail and accepts the code of conduct at their next sign-in; only then does Lanyard send the GitHub invitation.
 
 **Waiting for acceptance** lists the grants that are not accepted yet. **Cancel grant** withdraws one. A grant lapses if it is not accepted within 30 days or before its end date, and you get a mail.
 

@@ -2045,6 +2045,51 @@
         "tags" : [ "Grants" ]
       }
     },
+    "/api/projects/{id}/maintainer-candidates" : {
+      "get" : {
+        "operationId" : "listMaintainerCandidates",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : ""
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MaintainerCandidates"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Maintainers" ]
+      }
+    },
     "/api/projects/{id}/maintainers" : {
       "get" : {
         "operationId" : "listMaintainers",
@@ -3777,6 +3822,47 @@
           }
         },
         "required" : [ "endsAt", "status", "tumId", "userId" ]
+      },
+      "MaintainerCandidate" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "githubLogin" : {
+            "type" : "string"
+          },
+          "inLanyard" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "notAppointable" : {
+            "type" : "string",
+            "enum" : [ "ALREADY_MAINTAINER", "YOURSELF" ]
+          },
+          "tumId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "inLanyard", "tumId" ]
+      },
+      "MaintainerCandidates" : {
+        "type" : "object",
+        "properties" : {
+          "directory" : {
+            "type" : "string",
+            "enum" : [ "SEARCHED", "UNAVAILABLE", "NOT_CONFIGURED" ]
+          },
+          "people" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MaintainerCandidate"
+            }
+          }
+        },
+        "required" : [ "directory", "people" ]
       },
       "MaintainerList" : {
         "type" : "object",

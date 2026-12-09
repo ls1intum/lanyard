@@ -44,6 +44,7 @@ class ApiDescription {
             Map.entry("GitHubMembership", Set.of("invitationUrl")),
             Map.entry("InstallationView", Set.of("installationId", "lastCheckAt", "problem")),
             Map.entry("Maintainer", Set.of("name", "githubLogin", "waitingFor")),
+            Map.entry("MaintainerCandidate", Set.of("name", "email", "githubLogin", "notAppointable")),
             Map.entry("Me", Set.of("name", "email", "github", "pictureConfirmedAt")),
             Map.entry("MemberRow",
                     Set.of("name", "tumId", "githubId", "githubLogin", "avatarUrl", "problem", "startsAt", "endsAt",

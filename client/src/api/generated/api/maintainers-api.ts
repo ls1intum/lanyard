@@ -10,10 +10,12 @@
 import type { ApiProblem } from '../models/api-problem';
 import type { Appointment } from '../models/appointment';
 import type { Maintainer } from '../models/maintainer';
+import type { MaintainerCandidates } from '../models/maintainer-candidates';
 import type { MaintainerList } from '../models/maintainer-list';
 import type { Renewal } from '../models/renewal';
 import { ApiError, request } from './client';
 import type { RequestOptions } from './client';
+import { appendQueryParam } from './query-params';
 
 /** The arguments of {@link appointMaintainer}. */
 export interface AppointMaintainerParams {
@@ -38,6 +40,39 @@ export function appointMaintainer(
       method: 'POST',
       path: `/api/projects/${encodeURIComponent(params.id)}/maintainers`,
       body: params.body,
+      responseType: 'json',
+    },
+    options,
+  );
+}
+
+/** The arguments of {@link listMaintainerCandidates}. */
+export interface ListMaintainerCandidatesParams {
+  readonly id: string;
+  readonly q?: string | undefined;
+}
+
+/** What {@link listMaintainerCandidates} throws for a response with an error status. */
+export type ListMaintainerCandidatesError = ApiError<ApiProblem>;
+
+/** Tells whether something that {@link listMaintainerCandidates} threw is a {@link ListMaintainerCandidatesError}; it looks at the class only, and trusts the API description for the body. */
+export function isListMaintainerCandidatesError(
+  error: unknown,
+): error is ListMaintainerCandidatesError {
+  return error instanceof ApiError;
+}
+
+export function listMaintainerCandidates(
+  params: ListMaintainerCandidatesParams,
+  options?: RequestOptions,
+): Promise<MaintainerCandidates> {
+  const query = new URLSearchParams();
+  appendQueryParam(query, 'q', params.q);
+  return request<MaintainerCandidates>(
+    {
+      method: 'GET',
+      path: `/api/projects/${encodeURIComponent(params.id)}/maintainer-candidates`,
+      query,
       responseType: 'json',
     },
     options,

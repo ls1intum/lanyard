@@ -113,6 +113,28 @@ class AccessService implements AccessWorkflow {
     }
 
     @Override
+    public MaintainerCandidates maintainerCandidates(UUID project, String query, Caller caller) {
+        catalog.project(project);
+        permissions.requireAppointment(caller, project);
+        var lookup = users.lookup(query);
+        Set<UUID> maintainers = members.maintainers(project).stream().map(MembershipStore.Member::user)
+                .collect(Collectors.toSet());
+        var linked = users
+                .accounts(lookup.people().stream().map(UserDirectory.Found::userId).filter(Objects::nonNull).toList())
+                .stream().filter(account -> account.github() != null)
+                .collect(Collectors.toMap(UserDirectory.Account::id, account -> account.github().login()));
+        var people = lookup.people().stream().map(person -> {
+            UUID user = person.userId();
+            NotAppointable reason = user == null ? null
+                    : user.equals(caller.userId()) ? NotAppointable.YOURSELF
+                            : maintainers.contains(user) ? NotAppointable.ALREADY_MAINTAINER : null;
+            return new MaintainerCandidate(person.tumId(), person.name(), person.email(), user != null,
+                    user == null ? null : linked.get(user), reason);
+        }).toList();
+        return new MaintainerCandidates(people, lookup.directory());
+    }
+
+    @Override
     @Transactional
     public Maintainer renew(UUID project, UUID user, LocalDate day, Caller caller) {
         permissions.requireAppointment(caller, project);

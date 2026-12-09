@@ -37,6 +37,9 @@ services:
       LANYARD_MAIL_FROM: ${LANYARD_MAIL_FROM:?Set the mail sender}
       LANYARD_MAIL_RELAY_HOST: ${LANYARD_MAIL_RELAY_HOST:?Set the mail relay}
       LANYARD_MAIL_USERNAME: ${LANYARD_MAIL_USERNAME:-}
+      LANYARD_LDAP_URL: ${LANYARD_LDAP_URL:-}
+      LANYARD_LDAP_BASE: ${LANYARD_LDAP_BASE:-}
+      LANYARD_LDAP_BIND_DN: ${LANYARD_LDAP_BIND_DN:-}
     secrets: [db-password, cookie-signing-key, keycloak-client-secret, github-app-private-key, github-app-client-secret, github-webhook-secret, mail-password]
     healthcheck:
       test:

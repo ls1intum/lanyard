@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { skipToken, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, Checkbox, FormField, Input, Tag, ToggleSwitch } from '@tumaet/ui-react';
 import { ModalDialog } from '../../layout/Overlays';
 import { Link, NavLink, useNavigate, useParams } from 'react-router';
 import {
   listMaintainersQueryKey,
   useAppointMaintainer,
+  useListMaintainerCandidates,
   useListMaintainers,
   useRemoveMaintainer,
   useRenewMaintainer,
@@ -28,12 +29,14 @@ import {
 import { useSetResourceReconcile } from '../../api/generated/api/enforcement-hooks';
 import type { GitHubResourceView } from '../../api/generated/models/git-hub-resource-view';
 import type { Maintainer } from '../../api/generated/models/maintainer';
+import type { MaintainerCandidateNotAppointableEnum } from '../../api/generated/models/maintainer-candidate';
 import type { Me } from '../../api/generated/models/me';
 import type { ProjectDetails } from '../../api/generated/models/project-details';
 import type { ProjectDeletion } from '../../api/generated/models/project-deletion';
 import type { RepositoryChangePreview } from '../../api/generated/models/repository-change-preview';
 import { Blank, ErrorMessage, Loading, Page, RequireAccount, label } from '../common';
 import { RepositoryPicker } from './OrganizationPages';
+import { TumIdField, useSettled } from './TumIdField';
 
 function projectRole(me: Me, id: string) {
   return me.roles.maintainerOf.some((item) => item.projectId === id && item.status === 'ACTIVE');
@@ -581,9 +584,18 @@ function MaintainerItem({
   );
 }
 
+const notAppointable: Record<MaintainerCandidateNotAppointableEnum, string> = {
+  ALREADY_MAINTAINER: 'Already a maintainer',
+  YOURSELF: 'You cannot appoint yourself',
+};
+
 function Maintainers({ id, me, roles }: { id: string; me: Me; roles: ProjectRoles }) {
   const [tumId, setTumId] = useState('');
   const [end, setEnd] = useState('');
+  const term = useSettled(tumId.trim());
+  const candidates = useListMaintainerCandidates(
+    roles.appoints && term.length >= 2 ? { id, q: term } : skipToken,
+  );
   const project = useGetProject({ id });
   const maintainers = useListMaintainers({ id }, { refetchInterval: 15_000 });
   const cache = useQueryClient();
@@ -615,18 +627,25 @@ function Maintainers({ id, me, roles }: { id: string; me: Me; roles: ProjectRole
             >
               <h2>Appoint a maintainer</h2>
               <div className="form-grid">
-                <FormField label="TUM ID" required>
-                  {(field) => (
-                    <Input
-                      {...field}
-                      required
-                      value={tumId}
-                      onChange={(event) => {
-                        setTumId(event.currentTarget.value);
-                      }}
-                    />
-                  )}
-                </FormField>
+                <TumIdField
+                  label="TUM ID"
+                  required
+                  value={tumId}
+                  onChange={setTumId}
+                  nobodyFound={(text) =>
+                    `Nobody found for “${text}”. You can still appoint this TUM ID; the person signs in later.`
+                  }
+                  lookup={{
+                    term,
+                    people: candidates.data?.people.map((person) => ({
+                      ...person,
+                      unavailable: person.notAppointable && notAppointable[person.notAppointable],
+                    })),
+                    directory: candidates.data?.directory,
+                    searching: candidates.isFetching,
+                    error: candidates.error,
+                  }}
+                />
                 <FormField label="Appointment ends on" required>
                   {(field) => (
                     <Input

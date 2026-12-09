@@ -40,6 +40,8 @@ export * from './installation-view';
 export * from './link-organization';
 export * from './linked-git-hub-account';
 export * from './maintainer';
+export * from './maintainer-candidate';
+export * from './maintainer-candidates';
 export * from './maintainer-list';
 export * from './maintainer-role';
 export * from './me';

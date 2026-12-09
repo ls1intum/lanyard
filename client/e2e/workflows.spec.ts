@@ -240,6 +240,24 @@ function fixtures(role: Role) {
         current: true,
       });
     if (path === `/api/projects/${projectId}/direct-grants`) return send([]);
+    if (path === `/api/projects/${projectId}/maintainer-candidates`)
+      return send({
+        directory: 'SEARCHED',
+        people: [
+          {
+            tumId: 'ge28dih',
+            name: 'Benjamin Sebastian Schmitz',
+            email: 'benjamin.schmitz@tum.de',
+            inLanyard: false,
+          },
+          {
+            tumId: 'maintainer',
+            name: 'Maintainer Tester',
+            inLanyard: true,
+            notAppointable: 'ALREADY_MAINTAINER',
+          },
+        ],
+      });
     if (path === `/api/projects/${projectId}/grant-candidates`)
       return send([
         { userId: 'back', tumId: 'back', name: 'Returning Tester', githubLogin: 'back' },
@@ -414,6 +432,11 @@ for (const profile of profiles) {
         await expect(page.getByRole('heading', { level: 1 })).toHaveText(title ?? '');
         await accessible(page);
       }
+      // Spec 019: the people a TUM ID matches, listed below the field.
+      await page.goto(`/manage/projects/${projectId}/maintainers`);
+      await page.getByRole('combobox', { name: 'TUM ID' }).fill('ge28');
+      await expect(page.getByRole('option', { name: /Benjamin Sebastian Schmitz/ })).toBeVisible();
+      await accessible(page);
       await page.unrouteAll();
       await page.route((url) => url.pathname.startsWith('/api/'), fixtures('setup'));
       await page.goto('/setup');
@@ -461,8 +484,8 @@ for (const profile of profiles) {
       await accessible(page);
       await page.keyboard.press('Escape');
       await page.getByRole('button', { name: 'Grant access' }).click();
-      await page.getByRole('dialog').getByRole('searchbox').fill('ret');
-      await expect(page.getByRole('button', { name: 'Choose' })).toBeVisible();
+      await page.getByRole('dialog').getByRole('combobox', { name: 'Person' }).fill('ret');
+      await expect(page.getByRole('option', { name: /Returning Tester/ })).toBeVisible();
       await accessible(page);
     });
   });

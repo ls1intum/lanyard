@@ -749,3 +749,74 @@
   margin-block-end: var(--space-2);
   font-weight: 600;
 }
+
+/* TUM ID lookup (spec 019): matching people below the field while typing */
+.tum-id-field {
+  gap: var(--space-2);
+}
+
+.tum-id-control {
+  position: relative;
+  display: grid;
+}
+
+/* The hint under the field makes it taller than its neighbours; keep the labels on one line. */
+.form-grid:has(.tum-id-field) {
+  align-items: start;
+}
+
+.tum-id-popup {
+  position: absolute;
+  z-index: 20;
+  inset-inline: 0;
+  inset-block-start: calc(100% + var(--space-1));
+  max-height: 18rem;
+  overflow-y: auto;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-raised);
+}
+
+.tum-id-popup[hidden] {
+  display: none;
+}
+
+.tum-id-popup ul {
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+}
+
+.tum-id-popup ul:empty {
+  display: none;
+}
+
+.tum-id-option {
+  display: grid;
+  gap: 0.125rem;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.tum-id-option[aria-selected='true'] {
+  background: var(--color-bg-surface-hover);
+}
+
+.tum-id-option[aria-disabled='true'] {
+  color: var(--color-text-disabled);
+  cursor: not-allowed;
+}
+
+.tum-id-option-name {
+  font-weight: 600;
+}
+
+.tum-id-note {
+  padding: var(--space-2) var(--space-4);
+}
+
+.tum-id-note + .tum-id-note {
+  padding-block-start: 0;
+}

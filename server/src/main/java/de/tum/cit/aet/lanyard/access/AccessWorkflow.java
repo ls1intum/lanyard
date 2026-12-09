@@ -11,6 +11,7 @@ import java.util.UUID;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
 import de.tum.cit.aet.lanyard.identity.Authentication.Caller;
+import de.tum.cit.aet.lanyard.identity.UserDirectory.DirectoryStatus;
 import de.tum.cit.aet.lanyard.organization.OrganizationCatalog.Role;
 
 /** Access requests, reviews and memberships: what people ask for, what maintainers decide, and the views of both. */
@@ -48,6 +49,20 @@ public interface AccessWorkflow {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     record Maintainer(UUID userId, String tumId, String name, String githubLogin, MembershipStatus status,
             LocalDate endsAt, WaitingFor waitingFor) {
+    }
+
+    /** Why a person found by the lookup cannot be appointed now. */
+    enum NotAppointable {
+        ALREADY_MAINTAINER, YOURSELF
+    }
+
+    /** A person to appoint (spec 019); {@code inLanyard} when they have an account, a placeholder included. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record MaintainerCandidate(String tumId, String name, String email, boolean inLanyard, String githubLogin,
+            NotAppointable notAppointable) {
+    }
+
+    record MaintainerCandidates(List<MaintainerCandidate> people, DirectoryStatus directory) {
     }
 
     record MaintainerRole(UUID projectId, String projectName, MembershipStatus status, Instant endsAt) {
@@ -139,6 +154,9 @@ public interface AccessWorkflow {
     }
 
     Maintainer appoint(UUID project, String tumId, LocalDate endsAt, Caller caller);
+
+    /** People whose TUM ID, name or email matches the text, for those who appoint maintainers (spec 019). */
+    MaintainerCandidates maintainerCandidates(UUID project, String query, Caller caller);
 
     Maintainer renew(UUID project, UUID user, LocalDate endsAt, Caller caller);
 

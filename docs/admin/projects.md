@@ -21,7 +21,7 @@ Open **Project settings → Repository mapping**, update the selection, and sele
 ## Appoint or renew a maintainer
 
 1. Open the project's **Maintainers** page.
-2. Enter the person's TUM ID. Choose an end date after today and within 12 months.
+2. Type the person's TUM ID or name. While you type, Lanyard lists the matching people from the TUM directory and from its own users, with their TUM ID and email address. Choose the right person, or keep typing a TUM ID the list does not show. People who already maintain the project are shown but cannot be chosen. Choose an end date after today and within 12 months.
 3. Select **Appoint maintainer**. The person can sign in and link GitHub after you appoint them.
 4. Check the appointment status. It becomes **Active** when the person joins the GitHub team.
 
