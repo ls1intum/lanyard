@@ -10,4 +10,7 @@ public interface MailOutbox {
 
     /** Sends the due mails; returns how many were sent. */
     int deliverDue();
+
+    /** Deletes sent and dropped mails 30 days after they were queued (spec 019 FR-001); returns how many. */
+    int purge();
 }

@@ -96,6 +96,16 @@ class ProvisioningService implements ProvisioningCommands {
     }
 
     @Override
+    public boolean hasOpenTasks(Collection<UUID> membershipIds) {
+        return !membershipIds.isEmpty() && tasks.anyOpen(membershipIds);
+    }
+
+    @Override
+    public int deleteTasks(Collection<UUID> membershipIds) {
+        return membershipIds.isEmpty() ? 0 : tasks.delete(membershipIds);
+    }
+
+    @Override
     public Map<UUID, Task> latestAdditions(Collection<UUID> membershipIds) {
         return tasks.latest(membershipIds, Type.ADD_MEMBER);
     }
@@ -226,5 +236,10 @@ class ProvisioningService implements ProvisioningCommands {
         var problem = new DomainProblem(503, "github_unavailable", error.getMessage());
         problem.initCause(error);
         return problem;
+    }
+
+    @Override
+    public TaskRunPage taskRuns(RunFilter filter, int page, int size) {
+        return tasks.runs(filter, page, size);
     }
 }

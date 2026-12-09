@@ -66,6 +66,13 @@ interface UserAccountRepository extends JpaRepository<UserAccount, UUID> {
 
     List<MemberProfile> findByIdIn(Collection<UUID> ids);
 
+    @Query("SELECT u.id FROM UserAccount u WHERE u.lastSignInAt IS NULL OR u.lastSignInAt < :before ORDER BY u.id")
+    List<UUID> findIdsNotSignedInSince(Instant before);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("DELETE FROM UserAccount u WHERE u.id = :id")
+    int deleteAccount(UUID id);
+
     @Transactional
     @Modifying
     @Query("UPDATE UserAccount u SET u.lastPlatformAdmin = false WHERE u.id = :id AND u.lastPlatformAdmin = true")

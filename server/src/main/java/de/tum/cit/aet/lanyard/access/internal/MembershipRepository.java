@@ -79,4 +79,9 @@ interface MembershipRepository extends JpaRepository<Membership, UUID>, JpaSpeci
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(nativeQuery = true, value = "DELETE FROM membership WHERE project_id IN (:projects)")
     int deleteByProjects(Collection<UUID> projects);
+
+    /** Deletes the memberships of a deleted account with their reminders (spec 019). */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(nativeQuery = true, value = "DELETE FROM membership WHERE user_id = :user")
+    int deleteByUser(UUID user);
 }

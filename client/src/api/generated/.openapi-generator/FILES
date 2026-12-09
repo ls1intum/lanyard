@@ -55,6 +55,8 @@ models/extension-request-with-duration.ts
 models/extension-request-with-end-date.ts
 models/extension-request.ts
 models/finding.ts
+models/git-hub-change-page.ts
+models/git-hub-change.ts
 models/git-hub-link-start.ts
 models/git-hub-membership.ts
 models/git-hub-resource-view.ts

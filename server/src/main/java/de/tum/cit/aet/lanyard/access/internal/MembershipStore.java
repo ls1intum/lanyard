@@ -111,6 +111,10 @@ class MembershipStore {
         return memberships.findByProjectAndStatusNotOrderByUserAscIdAsc(project, MembershipStatus.ENDED);
     }
 
+    void deleteUser(UUID user) {
+        memberships.deleteByUser(user);
+    }
+
     void deleteProjects(Collection<UUID> projects) {
         memberships.deleteByProjects(projects);
     }

@@ -38,6 +38,15 @@ public interface UserDirectory {
      */
     LinkedGitHubAccount unlinkGitHub(UUID id);
 
+    /** Accounts without a sign-in at or after {@code before}, placeholders included (spec 019). */
+    List<UUID> notSignedInSince(Instant before);
+
+    /**
+     * Deletes the account with its GitHub link and email settings (spec 019 FR-003). The caller locks the account and
+     * deletes everything else that refers to it in the same transaction.
+     */
+    void delete(UUID id);
+
     /** The people among {@code ids} with an email address who have not switched this kind off. */
     List<Contact> recipients(Collection<UUID> ids, NotificationKind kind);
 

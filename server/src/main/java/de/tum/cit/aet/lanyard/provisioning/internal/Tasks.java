@@ -4,9 +4,12 @@ import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Failure;
 import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Outcome;
 import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Payload;
 import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Result;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.RunFilter;
 import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Status;
 import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Task;
 import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.TaskRequest;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.TaskRun;
+import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.TaskRunPage;
 import static de.tum.cit.aet.lanyard.provisioning.ProvisioningCommands.Type;
 
 import java.time.Clock;
@@ -22,6 +25,7 @@ import java.util.UUID;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Limit;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -149,6 +153,14 @@ class Tasks {
         return result;
     }
 
+    boolean anyOpen(Collection<UUID> membershipIds) {
+        return tasks.existsByMembershipIdInAndStatusIn(membershipIds, List.of(Status.PENDING, Status.FAILED));
+    }
+
+    int delete(Collection<UUID> membershipIds) {
+        return tasks.deleteByMembershipIds(membershipIds);
+    }
+
     List<Task> forMembership(UUID id) {
         return tasks.findByMembershipIdOrderByPosition(id).stream().map(this::map).toList();
     }
@@ -181,6 +193,20 @@ class Tasks {
 
     void markReported(UUID id, Instant failureAt, Instant now) {
         tasks.markReported(id, failureAt, now);
+    }
+
+    @Transactional(readOnly = true)
+    TaskRunPage runs(RunFilter filter, int page, int size) {
+        boolean all = filter == RunFilter.ALL;
+        boolean attention = filter == RunFilter.ATTENTION;
+        var found = tasks.findRuns(all || attention || filter == RunFilter.FAILED,
+                all || attention || filter == RunFilter.RETRYING, all || filter == RunFilter.QUEUED,
+                all || filter == RunFilter.DONE, PageRequest.of(page, size));
+        var items = found.getContent().stream().map(row -> new TaskRun(map(row), row.position(), row.nextAttemptAt(),
+                row.lastRequeuedAt(), row.lastReportedAt())).toList();
+        long retrying = tasks.countByStatusAndLastErrorIsNotNull(Status.PENDING);
+        return new TaskRunPage(items, found.getTotalElements(), tasks.countByStatus(Status.FAILED), retrying,
+                tasks.countByStatus(Status.PENDING) - retrying, ProvisioningWorker.BACKOFF_STEPS + 1);
     }
 
     private void changed(UUID id) {

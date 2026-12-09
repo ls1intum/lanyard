@@ -27,6 +27,8 @@ After unlinking, the person links a GitHub account and confirms its picture agai
 
 **Manage → Audit log** lists every change Lanyard records: requests and decisions, revocations, grants and extensions, appointments, offboardings, settings and GitHub changes. Platform admins see all events, org admins the events of their organizations, and maintainers those of their projects. Search the action, subject and details, filter by action and date, and choose the order. **Export CSV** and **Export JSON** download up to 10,000 events with the same filters. Cells that a spreadsheet would read as a formula are prefixed with an apostrophe.
 
+When Lanyard deletes an inactive account, it also deletes the events about that person. Events in which they acted for others remain, and the audit log shows the actor as **Someone**.
+
 ## Mail
 
 Lanyard sends all mails through `LANYARD_MAIL_*`. It stores each mail first and sends it within a minute; if the relay refuses it, Lanyard tries again with growing pauses for 24 hours and then drops it.

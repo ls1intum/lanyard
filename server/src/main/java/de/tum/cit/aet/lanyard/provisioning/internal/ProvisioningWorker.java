@@ -37,7 +37,7 @@ class ProvisioningWorker {
         this.clock = clock;
     }
 
-    private static final int BACKOFF_STEPS = 6;
+    static final int BACKOFF_STEPS = 6;
 
     @Transactional
     public boolean executeNext() {

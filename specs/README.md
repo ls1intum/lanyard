@@ -182,6 +182,7 @@ Built on 2026-12-07 (migrations 016 to 019). Builds on specs 001 to 010. Their o
 | 016 | [Notifications](016-notifications/spec.md) | Request, decision, reminder and digest mails; email settings | REQ-6, MEM-4, REQ-10 |
 | 017 | [Deleting projects and removing organizations](017-delete-projects-and-orgs/spec.md) | Project deletion with its access and optionally its teams; removing an org from Lanyard without changing GitHub | PRJ-9 (deletion), ORG-9 |
 | 018 | [Unlinking a GitHub account](018-unlink-github/spec.md) | Platform admins remove a wrongly linked GitHub account once the person has no open access | ACC-3 |
+| 019 | [Data retention](019-data-retention/spec.md) | Mails deleted after 30 days; accounts and the audit events about them deleted after a year of inactivity | DD-28, DD-41 |
 
 ---
 

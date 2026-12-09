@@ -80,4 +80,22 @@ interface AccessGrantRepository extends JpaRepository<AccessGrant, UUID> {
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(nativeQuery = true, value = "DELETE FROM access_grant WHERE project_id IN (:projects)")
     int deleteByProjects(Collection<UUID> projects);
+
+    List<Grant> findByUser(UUID user);
+
+    // The same order for a deleted account (spec 019).
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(nativeQuery = true, value = "UPDATE access_grant SET membership_id = NULL WHERE user_id = :user")
+    int unlinkMembershipsOfUser(UUID user);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(nativeQuery = true, value = """
+            DELETE FROM conduct_acceptance WHERE grant_id IN (SELECT id FROM access_grant WHERE user_id = :user)
+            """)
+    int deleteAcceptancesOfUser(UUID user);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(nativeQuery = true, value = "DELETE FROM access_grant WHERE user_id = :user")
+    int deleteByUser(UUID user);
 }

@@ -30,4 +30,8 @@ public final class AccessTestDriver {
     public static int digest(ApplicationContext context) {
         return context.getBean(Notifications.class).digest();
     }
+
+    public static int deleteInactiveAccounts(ApplicationContext context) {
+        return context.getBean(AccountRetention.class).run();
+    }
 }
