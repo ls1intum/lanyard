@@ -38,7 +38,7 @@ Two nightly jobs delete personal data. `mail-retention` (04:45 Europe/Berlin) de
 
 ## Requirements *(mandatory)*
 
-- **FR-001**: Sent and dropped mails MUST be deleted 30 days after they were queued.
+- **FR-001**: Sent and dropped mails MUST be deleted 30 days after they were queued. The recipients of failure reports (`failure_recipient`) MUST be deleted 30 days after the failure, by the nightly `failure-report-retention` job (04:45 Europe/Berlin).
 - **FR-002**: An account MUST be deleted when the person has no open access and neither signed in nor had a membership or grant activity in the last year.
 - **FR-003**: Deleting an account MUST delete the account, its GitHub link and email settings, its grants, memberships and their provisioning tasks.
 - **FR-004**: Deleting an account MUST delete the audit events about the person and remove the person as actor from the remaining events.
@@ -46,7 +46,6 @@ Two nightly jobs delete personal data. `mail-retention` (04:45 Europe/Berlin) de
 ## Not covered
 
 - Other people's records keep the deleted person's ID as a dangling reference, and it no longer resolves to a name: `access_grant.decided_by`, `legacy_exemption.created_by` and `reconciliation_run.started_by`.
-- `failure_recipient` keeps the emails of maintainers who were sent failure reports.
 - Audit events without an affected user can name the person's GitHub login in their subject, for example enforcement removals.
 
 ## Written back

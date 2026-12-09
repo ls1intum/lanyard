@@ -23,6 +23,10 @@ public final class EnforcementTestDriver {
         alerts.deliver();
     }
 
+    public static int purgeFailureRecipients(ApplicationContext context) {
+        return context.getBean(FailureReports.class).purge();
+    }
+
     public static int purgeRuns(ApplicationContext context) {
         return context.getBean(Reconciliation.class).purge();
     }

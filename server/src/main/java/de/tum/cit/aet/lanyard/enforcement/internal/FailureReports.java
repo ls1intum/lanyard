@@ -1,6 +1,7 @@
 package de.tum.cit.aet.lanyard.enforcement.internal;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -23,6 +24,9 @@ import de.tum.cit.aet.lanyard.provisioning.TaskRequests;
 
 @Component
 class FailureReports {
+
+    /** Who received a report is kept as long as the mail itself (spec 019, privacy policy). */
+    static final Duration RETENTION = Duration.ofDays(30);
 
     private final FailureRecipientRepository sentTo;
 
@@ -108,6 +112,14 @@ class FailureReports {
         });
         failed.stream().filter(task -> !incomplete.contains(task.id()))
                 .forEach(task -> tasks.markReported(task.id(), task.outcomeAt(), clock.instant()));
+    }
+
+    /**
+     * Deletes the recipients of failures older than 30 days. A failure is marked reported once every recipient has it,
+     * and a retry that fails again gets a new failure time, so the deleted rows are not needed to avoid a second mail.
+     */
+    int purge() {
+        return sentTo.deleteFailedBefore(clock.instant().minus(RETENTION));
     }
 
     private void describe(StringBuilder mailBody, Task task) {

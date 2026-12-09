@@ -641,6 +641,20 @@
   margin-block-start: var(--space-3);
 }
 
+.legal-text h3 {
+  margin-block-end: var(--space-2);
+  font-size: 1.05rem;
+}
+
+.legal-text h4 {
+  margin-block: var(--space-3) var(--space-1);
+  font-size: 1rem;
+}
+
+.legal-text ul {
+  padding-inline-start: var(--space-4);
+}
+
 .conduct-content pre {
   overflow: auto;
 }

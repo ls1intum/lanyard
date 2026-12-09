@@ -64,6 +64,11 @@ class EnforcementJobs implements ReconciliationTrigger {
         jobs.run("reconciliation-retention", reconciliation::purge);
     }
 
+    @Scheduled(cron = "${lanyard.jobs.failure-report-retention.cron:0 45 4 * * *}", zone = "Europe/Berlin")
+    void failureReportRetention() {
+        jobs.run("failure-report-retention", reports::purge);
+    }
+
     @Scheduled(fixedDelayString = "${lanyard.jobs.reconciliation.debounce-interval:PT1M}")
     void reconciliationAfterChanges() {
         jobs.run("reconciliation-after-changes", reconciliation::afterChanges);

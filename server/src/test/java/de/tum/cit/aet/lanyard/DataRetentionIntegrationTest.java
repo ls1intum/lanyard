@@ -11,6 +11,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import de.tum.cit.aet.lanyard.access.internal.AccessTestDriver;
+import de.tum.cit.aet.lanyard.enforcement.internal.EnforcementTestDriver;
 import de.tum.cit.aet.lanyard.platform.MailOutbox;
 import de.tum.cit.aet.lanyard.platform.SqlTime;
 
@@ -38,6 +39,19 @@ class DataRetentionIntegrationTest extends PhaseTwoIntegration {
         assertThat(context.getBean(MailOutbox.class).purge()).isEqualTo(2);
         assertThat(sql.sql("SELECT subject FROM mail_outbox ORDER BY subject").query(String.class).list())
                 .containsExactly("old waiting", "recent sent");
+    }
+
+    @Test
+    void deletesFailureReportRecipientsAfterThirtyDaysFr001() {
+        sql.sql("DELETE FROM failure_recipient").update();
+        for (var failed : new Instant[] { NOW.minus(Duration.ofDays(31)), NOW.minus(Duration.ofDays(29)) }) {
+            sql.sql("INSERT INTO failure_recipient(task_id, failed_at, recipient) VALUES (?, ?, 'm@example.test')")
+                    .params(UUID.randomUUID(), SqlTime.utc(failed)).update();
+        }
+
+        assertThat(EnforcementTestDriver.purgeFailureRecipients(context)).isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM failure_recipient WHERE failed_at > ?",
+                SqlTime.utc(NOW.minus(Duration.ofDays(30))))).isEqualTo(1);
     }
 
     @Test
