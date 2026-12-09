@@ -94,6 +94,23 @@ class CatalogIntegrationTest extends ServerIntegration {
     }
 
     @Test
+    void namesEveryExistingTeamInOneRefusal() throws Exception {
+        var admin = person("admin", 0, true, false);
+        UUID org = linkAndVerify(admin);
+        UPSTREAM.unknownTeam("beta-developers", null);
+        UPSTREAM.unknownTeam("beta-maintainers", null);
+        var draft = Map.of("name", "Beta", "description", "Test project", "repositoryIds", List.of(41));
+        String both = "The GitHub teams beta-developers and beta-maintainers already exist";
+        mvc.perform(signed(body(post("/api/organizations/{id}/projects", org).param("preview", "true"), draft), admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.refusals.length()").value(1))
+                .andExpect(jsonPath("$.refusals[0]").value(both));
+        mvc.perform(signed(body(post("/api/organizations/{id}/projects", org), draft), admin))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("team_exists"))
+                .andExpect(jsonPath("$.detail").value(both));
+        assertThat(catalog.projects(org)).isEmpty();
+    }
+
+    @Test
     void appointsAndRenewsPlaceholderAndRejectsOwnRenewal() throws Exception {
         var admin = person("admin", 0, true, false);
         UUID project = project(linkAndVerify(admin), "Alpha", admin);

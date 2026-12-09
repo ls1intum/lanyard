@@ -293,11 +293,13 @@ class CatalogService implements OrganizationCatalog {
         }
         long installation = verified(org);
         Set<String> reserved = catalog.slugs(org.id());
-        for (TeamPlan team : teams) {
-            if (!team.slug().isBlank() && (reserved.contains(team.slug())
-                    || github.findTeam(installation, org.login(), team.slug()).isPresent())) {
-                refusals.put("team_exists", "The GitHub team " + team.slug() + " already exists");
-            }
+        List<String> existing = teams.stream().map(TeamPlan::slug).filter(team -> !team.isBlank()).distinct()
+                .filter(team -> reserved.contains(team) || github.findTeam(installation, org.login(), team).isPresent())
+                .toList();
+        if (!existing.isEmpty()) {
+            refusals.put("team_exists",
+                    existing.size() == 1 ? "The GitHub team " + existing.getFirst() + " already exists"
+                            : "The GitHub teams " + String.join(" and ", existing) + " already exist");
         }
         Map<Long, Repo> available = available(installation, org.login());
         List<Repo> selected = new ArrayList<>();

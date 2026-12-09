@@ -148,7 +148,7 @@ A maintainer of the project switches requests on or off. A project is open for r
 - **FR-007**: Only platform admins MUST be able to create a project, in a verified org, with a unique name, a description, at least one repository of the org and the names of the two teams (defaults `<slug>-developers` and `<slug>-maintainers`), created as top-level teams without a parent team (PRJ-1 to PRJ-3, DD-42).
 - **FR-008**: `GET /api/organizations/{id}/repositories` MUST list the repositories that the installation can see, for the platform admin to choose from.
 - **FR-009**: Creating a project MUST accept `preview=true`, which returns the teams to create, the repositories mapped in other projects and any refusal, and changes nothing (DESIGN.md section 6.1).
-- **FR-010**: A team name whose slug already exists in the org MUST be refused in the MVP (OD-401).
+- **FR-010**: A team name whose slug already exists in the org MUST be refused in the MVP (OD-401). When both team names exist, the one refusal MUST name both, so the admin can fix them together.
 - **FR-011**: Creating the project MUST store the project, its one GitHub resource, both teams (without GitHub IDs yet) and the repositories, and queue `CREATE_TEAM` for both teams, in one transaction.
 - **FR-012**: When a team is created, Lanyard MUST store its GitHub ID and slug and queue `SET_TEAM_REPO_ROLE` for every mapped repository: `push` for the developers team, `maintain` for the maintainers team (PRJ-4). Teams MUST be visible (`closed`, DD-22).
 - **FR-013**: The GitHub resource MUST show "being set up" until both teams exist and all their roles are set, then "ready" (DD-32).
