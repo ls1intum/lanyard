@@ -16,7 +16,7 @@ When a platform admin [creates a project](./projects.md#create-a-project), Lanya
 | Developers | `<project>-developers` | **Write** (`push`) | People with active access to the project |
 | Maintainers | `<project>-maintainers` | **Maintain** | The project's active maintainers |
 
-Both teams are visible to all organization members. Lanyard marks each team it creates with `(managed by Lanyard)` and the project's ID in the team description. Lanyard never takes over a team it did not create: if a team with the chosen name exists without that marker, choose another name.
+Both teams are visible to all organization members. Lanyard marks each team it creates with `(managed by Lanyard)` and the project's ID in the team description. Lanyard never takes over a team it did not create: if a team with the chosen name exists without that marker, choose another name. The preview names every team that already exists, so you can fix both names at once.
 
 Lanyard adds people to its teams as ordinary team members, never as team maintainers, so nobody can change a team's members on GitHub. Mapping or unmapping a repository adds or removes the role of both teams on that repository.
 

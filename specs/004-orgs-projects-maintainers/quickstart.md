@@ -25,6 +25,7 @@ Specs 001 to 003 done. Test realm users `admin1` (platform admin), `student1` (l
 
 1. As `admin1`, "New project" in `sandbox-org`: name "Demo", both repositories. **Expect**: the repository list comes from `GET /api/organizations/{id}/repositories`.
 2. Preview with team name `legacy-team`. **Expect**: refusal "the team legacy-team already exists".
+   Create teams `demo-developers` and `demo-maintainers` on GitHub and preview with the defaults. **Expect**: one refusal naming both teams. Delete both teams on GitHub before step 3.
 3. Preview with the defaults. **Expect**: teams `demo-developers` (push) and `demo-maintainers` (maintain); no warnings.
 4. Confirm. **Expect**: the project in state `BEING_SET_UP`; two `CREATE_TEAM` tasks; after they finish, four `SET_TEAM_REPO_ROLE` tasks (`push` and `maintain` on both repositories); then `READY`.
 5. Create a second project "Demo 2" with `sandbox-org/alpha`. **Expect**: preview warning "sandbox-org/alpha is mapped in Demo".
