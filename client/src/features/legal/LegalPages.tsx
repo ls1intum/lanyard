@@ -258,6 +258,7 @@ function PrivacyGerman() {
           {[
             'Technische Universität München',
             'Research Group for Applied Education Technologies (AET)',
+            'Verantwortliche Person: Prof. Dr. Stephan Krusche',
             'Boltzmannstr. 3',
             '85748 Garching b. München',
             <>
@@ -675,6 +676,7 @@ function PrivacyEnglish() {
           {[
             'Technical University of Munich',
             'Research Group for Applied Education Technologies (AET)',
+            'Responsible person: Prof. Dr. Stephan Krusche',
             'Boltzmannstr. 3',
             '85748 Garching b. München, Germany',
             <>
