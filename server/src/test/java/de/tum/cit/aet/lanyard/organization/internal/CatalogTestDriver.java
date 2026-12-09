@@ -17,6 +17,10 @@ public final class CatalogTestDriver {
         context.getBean(OwnerReads.class).readStale();
     }
 
+    public static int purgeExemptions(ApplicationContext context) {
+        return context.getBean(EnforcementSettings.class).purgeExemptions();
+    }
+
     public static void readAllOwners(ApplicationContext context) {
         context.getBean(OwnerReads.class).readAll();
     }

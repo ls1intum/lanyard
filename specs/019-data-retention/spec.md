@@ -12,7 +12,7 @@
 
 ## Summary
 
-Two nightly jobs delete personal data. `mail-retention` (04:45 Europe/Berlin) deletes sent and dropped mails 30 days after they were queued. `account-retention` (05:00 Europe/Berlin) deletes each account that has been inactive for a year, with everything that refers to it.
+Nightly jobs delete personal data. `mail-retention` (04:45 Europe/Berlin) deletes sent and dropped mails 30 days after they were queued; `failure-report-retention` and `admin-alert-retention` (04:45) delete failure report recipients and sent admin alerts after 30 days. `account-retention` (05:00 Europe/Berlin) deletes each account that has been inactive for a year, with everything that refers to it. `exemption-retention` (05:10) deletes exemptions a year after they ended, and `audit-retention` (05:15) removes GitHub people without a Lanyard account from audit events after a year.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -38,16 +38,19 @@ Two nightly jobs delete personal data. `mail-retention` (04:45 Europe/Berlin) de
 
 ## Requirements *(mandatory)*
 
-- **FR-001**: Sent and dropped mails MUST be deleted 30 days after they were queued.
+- **FR-001**: Sent and dropped mails MUST be deleted 30 days after they were queued. The recipients of failure reports (`failure_recipient`) MUST be deleted 30 days after the failure, by the nightly `failure-report-retention` job (04:45 Europe/Berlin).
 - **FR-002**: An account MUST be deleted when the person has no open access and neither signed in nor had a membership or grant activity in the last year.
 - **FR-003**: Deleting an account MUST delete the account, its GitHub link and email settings, its grants, memberships and their provisioning tasks.
 - **FR-004**: Deleting an account MUST delete the audit events about the person and remove the person as actor from the remaining events.
+- **FR-005**: An exemption MUST be deleted one year after it was ended or its last day passed (`exemption-retention`, 05:10 Europe/Berlin).
+- **FR-006**: An admin alert MUST be deleted 30 days after it was sent; an alert not sent yet is kept (`admin-alert-retention`, 04:45 Europe/Berlin). Each alert key names one task, day or moment, so a deleted alert is never sent again.
+- **FR-007**: Audit events without an affected user that name a GitHub person MUST be anonymized one year after they occurred (`audit-retention`, 05:15 Europe/Berlin): the subject `USER:<id>:<login or name>` of review, cleanup list and exemption events and the login of `ORG_ADMIN_ADDED` and `ORG_ADMIN_REMOVED` become `USER (anonymized)`; exemption and org admin events lose their details (the reason or the GitHub ID). Action, time, actor and organization stay. Events about teams are not changed.
 
 ## Not covered
 
 - Other people's records keep the deleted person's ID as a dangling reference, and it no longer resolves to a name: `access_grant.decided_by`, `legacy_exemption.created_by` and `reconciliation_run.started_by`.
-- `failure_recipient` keeps the emails of maintainers who were sent failure reports.
-- Audit events without an affected user can name the person's GitHub login in their subject, for example enforcement removals.
+- Within the first year, audit events without an affected user still name the GitHub person (FR-007).
+- Exemptions, admin alerts and audit events about a team can contain free text (an exemption reason, a team name) that mentions a person; they are not searched for names.
 
 ## Written back
 

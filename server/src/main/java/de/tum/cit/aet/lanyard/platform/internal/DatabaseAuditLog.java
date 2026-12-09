@@ -1,6 +1,7 @@
 package de.tum.cit.aet.lanyard.platform.internal;
 
 import java.time.Clock;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Locale;
 import java.util.UUID;
@@ -17,6 +18,9 @@ import de.tum.cit.aet.lanyard.platform.AuditLog;
 
 @Service
 class DatabaseAuditLog implements AuditLog {
+
+    /** The subject that replaces a GitHub person (spec 019 FR-007). */
+    static final String ANONYMOUS = "USER (anonymized)";
 
     private final AuditEventRepository events;
 
@@ -46,6 +50,13 @@ class DatabaseAuditLog implements AuditLog {
         int deleted = events.deleteAbout(user);
         events.forgetActor(user);
         return deleted;
+    }
+
+    @Override
+    @Transactional
+    public int anonymizeGitHubPeople() {
+        var before = clock.instant().atZone(ZoneOffset.UTC).minusYears(1).toInstant();
+        return events.anonymizeGitHubPeople(before, ANONYMOUS);
     }
 
     private static Specification<AuditEvent> specification(Query query) {

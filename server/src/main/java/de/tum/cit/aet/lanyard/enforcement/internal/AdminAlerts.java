@@ -155,6 +155,14 @@ class AdminAlerts {
         }
     }
 
+    /**
+     * Deletes alerts 30 days after they were sent, like other mails (spec 019 FR-006). Each key names one task, day or
+     * moment, so a deleted alert is never added again.
+     */
+    int purge() {
+        return alerts.deleteSentBefore(clock.instant().minus(FailureReports.RETENTION));
+    }
+
     void add(String key, String subject, String body) {
         if (!alerts.existsById(key)) {
             alerts.save(new AdminAlert(key, subject, body));
