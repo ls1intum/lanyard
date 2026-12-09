@@ -654,6 +654,13 @@
   white-space: pre-wrap;
 }
 
+/* GitHub's last error on the GitHub changes page */
+.change-error {
+  max-width: 32rem;
+  margin: 0 0 var(--space-1);
+  overflow-wrap: anywhere;
+}
+
 .review-list {
   max-width: 53rem;
 }

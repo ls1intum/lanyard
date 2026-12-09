@@ -32,6 +32,8 @@ export * from './extension-request';
 export * from './extension-request-with-duration';
 export * from './extension-request-with-end-date';
 export * from './finding';
+export * from './git-hub-change';
+export * from './git-hub-change-page';
 export * from './git-hub-link-start';
 export * from './git-hub-membership';
 export * from './git-hub-resource-view';

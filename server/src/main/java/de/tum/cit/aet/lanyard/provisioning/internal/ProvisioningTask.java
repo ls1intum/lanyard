@@ -108,6 +108,22 @@ class ProvisioningTask {
         return payload;
     }
 
+    long position() {
+        return position;
+    }
+
+    Instant nextAttemptAt() {
+        return nextAttemptAt;
+    }
+
+    Instant lastRequeuedAt() {
+        return lastRequeuedAt;
+    }
+
+    Instant lastReportedAt() {
+        return lastReportedAt;
+    }
+
     Status status() {
         return status;
     }

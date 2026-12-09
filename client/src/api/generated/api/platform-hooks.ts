@@ -7,11 +7,79 @@
  * NOTE: This file is auto-generated. Do not edit manually.
  */
 
-import { useMutation } from '@tanstack/react-query';
+import {
+  queryOptions,
+  skipToken,
+  useMutation,
+  useQuery,
+  useSuspenseQuery,
+} from '@tanstack/react-query';
+import type { SkipToken } from '@tanstack/react-query';
+import type { GitHubChangePage } from '../models/git-hub-change-page';
 import type { TestMail } from '../models/test-mail';
-import { sendTestMail } from './platform-api';
-import type { SendTestMailError } from './platform-api';
-import type { MutationHookOptions } from './hook-options';
+import { listGitHubChanges, sendTestMail } from './platform-api';
+import type {
+  ListGitHubChangesParams,
+  ListGitHubChangesError,
+  SendTestMailError,
+} from './platform-api';
+import type {
+  MutationHookOptions,
+  QueryHookOptions,
+  SuspenseQueryHookOptions,
+} from './hook-options';
+
+/** The start of the key of every query in PlatformApi; invalidate it to refetch them all. */
+export const platformQueryKey = ['platform'] as const;
+
+/**
+ * The query key of {@link listGitHubChanges} for these arguments.
+ */
+export function listGitHubChangesQueryKey(params: ListGitHubChangesParams = {}) {
+  return [...platformQueryKey, 'listGitHubChanges', params] as const;
+}
+
+/**
+ * The query options of {@link listGitHubChanges}, for `queryClient.query` and the other functions of the query client.
+ */
+export function listGitHubChangesQueryOptions(params: ListGitHubChangesParams = {}) {
+  return queryOptions<GitHubChangePage, ListGitHubChangesError>({
+    queryKey: listGitHubChangesQueryKey(params),
+    queryFn: ({ signal }) => listGitHubChanges(params, { signal }),
+  });
+}
+
+/**
+ * Runs {@link listGitHubChanges} as a query. Pass `skipToken` as the arguments to wait for them without fetching. `select` may return a part of the data, so that the component renders again only when that part changes.
+ */
+export function useListGitHubChanges<TSelected = GitHubChangePage>(
+  params: ListGitHubChangesParams | SkipToken = {},
+  options?: QueryHookOptions<GitHubChangePage, ListGitHubChangesError, TSelected>,
+) {
+  return useQuery<GitHubChangePage, ListGitHubChangesError, TSelected>({
+    queryKey:
+      params === skipToken
+        ? [...platformQueryKey, 'listGitHubChanges']
+        : listGitHubChangesQueryKey(params),
+    queryFn:
+      params === skipToken ? skipToken : ({ signal }) => listGitHubChanges(params, { signal }),
+    ...options,
+  });
+}
+
+/**
+ * Runs {@link listGitHubChanges} as a query that suspends the component until the data is there, for `<Suspense>` and error boundaries.
+ */
+export function useSuspenseListGitHubChanges<TSelected = GitHubChangePage>(
+  params: ListGitHubChangesParams = {},
+  options?: SuspenseQueryHookOptions<GitHubChangePage, ListGitHubChangesError, TSelected>,
+) {
+  return useSuspenseQuery<GitHubChangePage, ListGitHubChangesError, TSelected>({
+    queryKey: listGitHubChangesQueryKey(params),
+    queryFn: ({ signal }) => listGitHubChanges(params, { signal }),
+    ...options,
+  });
+}
 
 /**
  * Runs {@link sendTestMail} as a mutation: call `mutate()` to send the request.
