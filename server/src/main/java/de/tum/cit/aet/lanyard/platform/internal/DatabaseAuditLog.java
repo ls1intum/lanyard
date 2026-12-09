@@ -3,6 +3,7 @@ package de.tum.cit.aet.lanyard.platform.internal;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Locale;
+import java.util.UUID;
 
 import jakarta.persistence.criteria.Predicate;
 
@@ -37,6 +38,14 @@ class DatabaseAuditLog implements AuditLog {
         var order = query.oldestFirst() ? Sort.by("occurredAt", "id") : Sort.by("occurredAt", "id").descending();
         var page = events.findAll(specification(query), PageRequest.of(query.page(), query.size(), order));
         return new Page(page.getContent().stream().map(AuditEvent::entry).toList(), page.getTotalElements());
+    }
+
+    @Override
+    @Transactional
+    public int erase(UUID user) {
+        int deleted = events.deleteAbout(user);
+        events.forgetActor(user);
+        return deleted;
     }
 
     private static Specification<AuditEvent> specification(Query query) {

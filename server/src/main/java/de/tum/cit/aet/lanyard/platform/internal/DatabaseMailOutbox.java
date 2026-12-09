@@ -20,6 +20,9 @@ class DatabaseMailOutbox implements MailOutbox {
     /** A mail that could not be sent for this long is dropped (spec 016 edge cases). */
     private static final Duration GIVE_UP = Duration.ofHours(24);
 
+    /** Mails are kept this long after they were queued (spec 019 FR-001). */
+    static final Duration RETENTION = Duration.ofDays(30);
+
     private final OutboxMailRepository mails;
 
     private final Notifier notifier;
@@ -68,5 +71,11 @@ class DatabaseMailOutbox implements MailOutbox {
             }
         }
         return sent;
+    }
+
+    @Override
+    @Transactional
+    public int purge() {
+        return mails.deleteFinishedBefore(clock.instant().minus(RETENTION));
     }
 }

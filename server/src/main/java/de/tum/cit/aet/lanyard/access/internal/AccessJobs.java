@@ -30,8 +30,11 @@ class AccessJobs {
 
     private final AccessActions actions;
 
+    private final AccountRetention retention;
+
     AccessJobs(JobRunner jobs, ExpiryJob expiry, MembershipLifecycle lifecycle, ProvisioningCommands provisioning,
-            ConductService conduct, Notifications notifications, AccessActions actions) {
+            ConductService conduct, Notifications notifications, AccessActions actions, AccountRetention retention) {
+        this.retention = retention;
         this.notifications = notifications;
         this.actions = actions;
         this.jobs = jobs;
@@ -70,6 +73,11 @@ class AccessJobs {
     @Scheduled(cron = "${lanyard.jobs.grant-lapse.cron:0 15 * * * *}", zone = "Europe/Berlin")
     void lapseGrants() {
         jobs.run("direct-grant-lapse", actions::lapseGrants);
+    }
+
+    @Scheduled(cron = "${lanyard.jobs.account-retention.cron:0 0 5 * * *}", zone = "Europe/Berlin")
+    void deleteInactiveAccounts() {
+        jobs.run("account-retention", retention::run);
     }
 
     @TransactionalEventListener

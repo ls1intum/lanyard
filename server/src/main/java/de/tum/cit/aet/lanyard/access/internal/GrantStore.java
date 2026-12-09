@@ -136,6 +136,20 @@ class GrantStore {
         grants.deleteAcceptances(projects);
     }
 
+    List<Grant> ofUser(UUID user) {
+        return grants.findByUser(user);
+    }
+
+    /** Unlinks the memberships and deletes the conduct acceptances; the grants go after the memberships. */
+    void unlinkUser(UUID user) {
+        grants.unlinkMembershipsOfUser(user);
+        grants.deleteAcceptancesOfUser(user);
+    }
+
+    void deleteUser(UUID user) {
+        grants.deleteByUser(user);
+    }
+
     void deleteProjects(Collection<UUID> projects) {
         grants.deleteByProjects(projects);
     }

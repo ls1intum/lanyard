@@ -88,6 +88,12 @@ interface ProvisioningTaskRepository extends JpaRepository<ProvisioningTask, UUI
 
     List<ProvisioningTask> findByMembershipIdOrderByPosition(UUID membershipId);
 
+    boolean existsByMembershipIdInAndStatusIn(Collection<UUID> membershipIds, Collection<Status> statuses);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(nativeQuery = true, value = "DELETE FROM provisioning_task WHERE membership_id IN (:membershipIds)")
+    int deleteByMembershipIds(Collection<UUID> membershipIds);
+
     List<ProvisioningTask> findByDedupeKeyStartingWithAndStatusIn(String prefix, Collection<Status> statuses);
 
     // Native: reads the org from the JSON payload.

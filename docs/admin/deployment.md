@@ -88,4 +88,10 @@ Back up the PostgreSQL volume and the secret files separately. Test restoring bo
 
 Platform admins receive alert emails for 24 hours after signing in. A request or refresh with a token that lacks the admin role removes the recipient from subsequent admin emails.
 
-The MVP retains audit events, request details, and user accounts until an operator removes them. GitHub webhook bodies are cleared seven days after processing or after the final failed attempt. Lanyard keeps the delivery identifiers and fingerprints for deduplication. Check server logs for deliveries parked after five failed attempts.
+Lanyard deletes personal data on a schedule:
+
+- Sent and dropped emails are deleted 30 days after they were queued (04:45 Europe/Berlin).
+- An account is deleted together with its GitHub link, email settings, requests, memberships, their GitHub tasks and the audit events about the person (05:00 Europe/Berlin). This happens once the person has no open access and has neither signed in nor had a membership end or a request decided for a year. In events about others in which the person acted, the actor is removed.
+- Reconciliation runs and their findings are deleted after 90 days, except the latest completed dry run of each organization.
+
+Accounts with open access, and the audit events about them, are kept. GitHub webhook bodies are cleared seven days after processing or after the final failed attempt. Lanyard keeps the delivery identifiers and fingerprints for deduplication. Check server logs for deliveries parked after five failed attempts.

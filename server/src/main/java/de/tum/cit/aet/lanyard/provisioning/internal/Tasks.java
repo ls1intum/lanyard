@@ -153,6 +153,14 @@ class Tasks {
         return result;
     }
 
+    boolean anyOpen(Collection<UUID> membershipIds) {
+        return tasks.existsByMembershipIdInAndStatusIn(membershipIds, List.of(Status.PENDING, Status.FAILED));
+    }
+
+    int delete(Collection<UUID> membershipIds) {
+        return tasks.deleteByMembershipIds(membershipIds);
+    }
+
     List<Task> forMembership(UUID id) {
         return tasks.findByMembershipIdOrderByPosition(id).stream().map(this::map).toList();
     }
