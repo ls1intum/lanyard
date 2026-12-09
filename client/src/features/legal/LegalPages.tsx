@@ -520,7 +520,10 @@ function PrivacyGerman() {
             nach der Löschung Ihres Kontos erhalten, aber ohne Bezug zu Ihrer Person.
           </li>
           <li>
-            <strong>Versandte E-Mails und Empfänger von Fehlerberichten:</strong> 30 Tage.
+            <strong>
+              Versandte E-Mails, Empfänger von Fehlerberichten und Hinweise an Admins:
+            </strong>{' '}
+            30 Tage nach dem Versand.
           </li>
           <li>
             <strong>Inhalte von GitHub-Webhooks:</strong> 7 Tage.
@@ -533,11 +536,15 @@ function PrivacyGerman() {
             <strong>Owner einer GitHub-Organisation:</strong> solange die Person Owner ist.
           </li>
           <li>
+            <strong>Ausnahmen:</strong> ein Jahr nach ihrem Ende.
+          </li>
+          <li>
             <strong>
-              Ausnahmen, Hinweise an Admins und Audit-Log-Einträge zu Organisationen, die einen
-              GitHub-Login nennen:
+              Audit-Log-Einträge, die eine Person ohne Lanyard-Konto mit GitHub-ID, Login oder Namen
+              nennen:
             </strong>{' '}
-            bis die Organisation aus Lanyard entfernt wird; derzeit ohne automatische Löschung.
+            ein Jahr nach dem Eintrag werden diese Angaben und der Grund einer Ausnahme entfernt;
+            der Eintrag bleibt ohne Bezug zur Person erhalten.
           </li>
           <li>
             <strong>Cookies:</strong> siehe Abschnitt 8.
@@ -923,7 +930,8 @@ function PrivacyEnglish() {
             account is deleted, but without any reference to you.
           </li>
           <li>
-            <strong>Sent emails and recipients of failure reports:</strong> 30 days.
+            <strong>Sent emails, recipients of failure reports and notices to admins:</strong> 30
+            days after sending.
           </li>
           <li>
             <strong>Contents of GitHub webhooks:</strong> 7 days.
@@ -936,11 +944,15 @@ function PrivacyEnglish() {
             <strong>Owners of a GitHub organization:</strong> as long as the person is an owner.
           </li>
           <li>
+            <strong>Exemptions:</strong> one year after they ended.
+          </li>
+          <li>
             <strong>
-              Exemptions, notices to admins and audit log entries about organizations that name a
-              GitHub login:
+              Audit log entries that name a person without a Lanyard account by GitHub ID, login or
+              name:
             </strong>{' '}
-            until the organization is removed from Lanyard; currently not deleted automatically.
+            one year after the entry, this information and the reason of an exemption are removed;
+            the entry is kept without any reference to the person.
           </li>
           <li>
             <strong>Cookies:</strong> see section 8.

@@ -14,6 +14,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -168,6 +169,11 @@ class EnforcementSettings {
         catalog.lockOrg(exemption.organizationId());
         exemption.end(clock.instant());
         append(actor, "EXEMPTION_ENDED", exemption, lastDay(exemption.endsAt()).toString(), null);
+    }
+
+    /** Deletes exemptions a year after they ended or their last day passed (spec 019 FR-005). */
+    int purgeExemptions() {
+        return exemptions.deleteOverBefore(clock.instant().atZone(ZoneOffset.UTC).minusYears(1).toInstant());
     }
 
     private LegacyExemption open(UUID id) {

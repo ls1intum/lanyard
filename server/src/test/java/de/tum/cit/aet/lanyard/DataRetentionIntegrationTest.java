@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Test;
 
 import de.tum.cit.aet.lanyard.access.internal.AccessTestDriver;
 import de.tum.cit.aet.lanyard.enforcement.internal.EnforcementTestDriver;
+import de.tum.cit.aet.lanyard.organization.internal.CatalogTestDriver;
+import de.tum.cit.aet.lanyard.platform.AuditLog;
 import de.tum.cit.aet.lanyard.platform.MailOutbox;
 import de.tum.cit.aet.lanyard.platform.SqlTime;
 
@@ -52,6 +54,80 @@ class DataRetentionIntegrationTest extends PhaseTwoIntegration {
         assertThat(EnforcementTestDriver.purgeFailureRecipients(context)).isEqualTo(1);
         assertThat(count("SELECT count(*) FROM failure_recipient WHERE failed_at > ?",
                 SqlTime.utc(NOW.minus(Duration.ofDays(30))))).isEqualTo(1);
+    }
+
+    private void exemption(long githubId, Instant endsAt, Instant endedAt) {
+        sql.sql("""
+                INSERT INTO legacy_exemption(id, organization_id, subject_type, github_id, name, ends_at, reason,
+                    created_by, created_at, ended_at) VALUES (?, ?, 'USER', ?, 'Octo', ?, 'Thesis', ?, ?, ?)
+                """)
+                .params(UUID.randomUUID(), org, githubId, SqlTime.utc(endsAt), admin.id(),
+                        SqlTime.utc(NOW.minus(Duration.ofDays(800))), endedAt == null ? null : SqlTime.utc(endedAt))
+                .update();
+    }
+
+    @Test
+    void deletesExemptionsOneYearAfterTheyEndedFr005() {
+        sql.sql("DELETE FROM legacy_exemption").update();
+        exemption(1, NOW.plus(Duration.ofDays(30)), NOW.minus(Duration.ofDays(367)));
+        exemption(2, NOW.plus(Duration.ofDays(30)), NOW.minus(Duration.ofDays(360)));
+        exemption(3, NOW.minus(Duration.ofDays(400)), null);
+        exemption(4, NOW.plus(Duration.ofDays(30)), null);
+
+        // Ended over a year ago, and expired over a year ago without being ended.
+        assertThat(CatalogTestDriver.purgeExemptions(context)).isEqualTo(2);
+        assertThat(sql.sql("SELECT github_id FROM legacy_exemption").query(Long.class).list())
+                .containsExactlyInAnyOrder(2L, 4L);
+    }
+
+    @Test
+    void deletesAdminAlertsThirtyDaysAfterSendingFr006() {
+        sql.sql("DELETE FROM admin_alert").update();
+        for (var alert : new Object[][] { { "old", NOW.minus(Duration.ofDays(31)) },
+                { "recent", NOW.minus(Duration.ofDays(29)) }, { "unsent", null } }) {
+            sql.sql("INSERT INTO admin_alert(key, subject, body, sent_at) VALUES (?, 'Subject', 'Body', ?)")
+                    .params(alert[0], alert[1] == null ? null : SqlTime.utc((Instant) alert[1])).update();
+        }
+
+        assertThat(EnforcementTestDriver.purgeAdminAlerts(context)).isEqualTo(1);
+        assertThat(sql.sql("SELECT key FROM admin_alert").query(String.class).list())
+                .containsExactlyInAnyOrder("recent", "unsent");
+    }
+
+    private void event(String action, UUID affected, String subject, String details, Instant at) {
+        sql.sql("""
+                INSERT INTO audit_event(occurred_at, actor_type, affected_user_id, action, organization_id, subject,
+                    details) VALUES (?, 'SYSTEM', ?, ?, ?, ?, ?)
+                """).params(SqlTime.utc(at), affected, action, org, subject, details).update();
+    }
+
+    private String subjectAndDetails(String action) {
+        return sql.sql("SELECT subject || '|' || COALESCE(details, '-') FROM audit_event WHERE action = ?")
+                .params(action).query(String.class).single();
+    }
+
+    @Test
+    void anonymizesGitHubPeopleInAuditEventsAfterOneYearFr007() {
+        sql.sql("DELETE FROM audit_event").update();
+        Instant old = NOW.minus(Duration.ofDays(367));
+        event("COLLABORATOR_REMOVED", null, "USER:9:octo", "run=1 finding=2 kind=COLLABORATOR", old);
+        event("EXEMPTION_ADDED", null, "USER:9:Octo Cat", "Thesis until March", old);
+        event("ORG_ADMIN_ADDED", null, "octo", "9", old);
+        event("ORG_ADMIN_REMOVED", null, "octo", "9", NOW.minus(Duration.ofDays(360)));
+        event("TEAM_DELETED", null, "TEAM:4:alpha", "run=1", old);
+        event("GITHUB_UNLINKED", student.id(), "USER:9:octo", null, old);
+
+        assertThat(context.getBean(AuditLog.class).anonymizeGitHubPeople()).isEqualTo(3);
+        assertThat(subjectAndDetails("COLLABORATOR_REMOVED"))
+                .isEqualTo("USER (anonymized)|run=1 finding=2 kind=COLLABORATOR");
+        assertThat(subjectAndDetails("EXEMPTION_ADDED")).isEqualTo("USER (anonymized)|-");
+        assertThat(subjectAndDetails("ORG_ADMIN_ADDED")).isEqualTo("USER (anonymized)|-");
+        // Not a year old, about a team, or about a Lanyard user (deleted with the account).
+        assertThat(subjectAndDetails("ORG_ADMIN_REMOVED")).isEqualTo("octo|9");
+        assertThat(subjectAndDetails("TEAM_DELETED")).isEqualTo("TEAM:4:alpha|run=1");
+        assertThat(subjectAndDetails("GITHUB_UNLINKED")).isEqualTo("USER:9:octo|-");
+        // A second run finds nothing left to change.
+        assertThat(context.getBean(AuditLog.class).anonymizeGitHubPeople()).isZero();
     }
 
     @Test

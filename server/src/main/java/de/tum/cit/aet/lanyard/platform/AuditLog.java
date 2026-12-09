@@ -7,7 +7,7 @@ import java.util.UUID;
 
 /**
  * Appends to the audit log. Lanyard never changes or deletes audit events (DD-41), except when it deletes an inactive
- * account (spec 019).
+ * account and when it anonymizes GitHub people after a year (spec 019).
  */
 public interface AuditLog {
 
@@ -21,6 +21,13 @@ public interface AuditLog {
      * the actor of events about others. Returns how many events were deleted.
      */
     int erase(UUID user);
+
+    /**
+     * Anonymizes events older than a year that name a GitHub person without a Lanyard account (spec 019 FR-007): the
+     * GitHub ID, login or name and the exemption reason are removed; the action, time, actor and organization stay.
+     * Returns how many events were changed.
+     */
+    int anonymizeGitHubPeople();
 
     /**
      * The scope is everything, or the events of the given orgs and projects; the filters combine with AND.
