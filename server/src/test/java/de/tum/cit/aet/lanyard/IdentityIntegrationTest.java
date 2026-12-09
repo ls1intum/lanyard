@@ -24,6 +24,7 @@ import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
@@ -228,8 +229,11 @@ class IdentityIntegrationTest extends ServerIntegration {
         mvc.perform(
                 get("/github/callback").cookie(state, second.cookie()).param("state", stateValue).param("code", "good"))
                 .andExpect(redirectedUrl("/setup?github=state_mismatch"));
+        // Without the Strict cookies, the web client's github/callback route takes over and resumes the link.
         mvc.perform(get("/github/callback?state={state}&code=good", stateValue).cookie(state))
-                .andExpect(status().isOk()).andExpect(content().string(Matchers.containsString("resume=true")));
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
+                .andExpect(content().string(Matchers.containsString("Lanyard test client")));
         mvc.perform(get("/github/callback").cookie(state, first.cookie()).param("state", stateValue).param("error",
                 "access_denied")).andExpect(redirectedUrl("/setup?github=cancelled"));
         mvc.perform(

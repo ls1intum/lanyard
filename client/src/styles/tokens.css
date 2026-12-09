@@ -53,6 +53,11 @@
   --color-info-fg: var(--tumaet-ui-state-info-foreground);
   --color-info-bg: color-mix(in srgb, var(--tumaet-ui-state-info) 12%, #fff);
   --color-info-border: color-mix(in srgb, var(--tumaet-ui-state-info) 55%, #fff);
+
+  /* the dark blue (Dunkelblau) of the TUM AET chair logo, used by the lanyard loader */
+  --color-aet-blue: #0d396f;
+  --color-aet-white: #fff;
+  --color-loading-text: var(--color-aet-blue);
   --shadow-card: var(--tumaet-ui-shadow-sm);
   --shadow-raised: var(--tumaet-ui-shadow-xl);
 
@@ -102,6 +107,9 @@
   --color-header-active: color-mix(in srgb, var(--color-header-bg) 82%, #fff);
   --color-header-border: var(--tumaet-ui-border-color);
   --color-danger-hover: #f3a39a;
+
+  /* the AET blue is too dark to read on the dark page */
+  --color-loading-text: var(--color-text-primary);
   --color-success-bg: color-mix(in srgb, var(--tumaet-ui-state-success) 14%, #16191d);
   --color-success-border: color-mix(in srgb, var(--tumaet-ui-state-success) 45%, #16191d);
   --color-warning-bg: color-mix(in srgb, var(--tumaet-ui-state-warning) 14%, #16191d);

@@ -7,6 +7,8 @@ import java.time.Duration;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.ResourceLoader;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -34,9 +36,12 @@ class SessionController {
 
     private final SessionCookies sessions;
 
-    SessionController(Authentication identity, SessionCookies sessions) {
+    private final Resource webClient;
+
+    SessionController(Authentication identity, SessionCookies sessions, ResourceLoader resources) {
         this.identity = identity;
         this.sessions = sessions;
+        this.webClient = resources.getResource("classpath:/static/index.html");
     }
 
     @GetMapping("/login")
@@ -99,11 +104,20 @@ class SessionController {
         String cookie = SessionCookies.read(request, SessionCookies.LINK);
         String access = SessionCookies.read(request, SessionCookies.ACCESS);
         if (access == null && !resume && cookie != null) {
-            // A cross-site OAuth redirect does not carry Strict cookies. Continue from a same-origin document.
+            // A cross-site OAuth redirect does not carry Strict cookies, and neither does any redirect that follows
+            // it. Continue from a same-origin document: the web client's github/callback route shows the loading
+            // state and reloads this URL with resume=true, which then carries the cookies.
+            response.setContentType("text/html;charset=UTF-8");
+            if (webClient.exists()) {
+                try (var page = webClient.getInputStream()) {
+                    page.transferTo(response.getOutputStream());
+                }
+                return;
+            }
+            // Without the web client's build (local development), a plain page continues instead.
             String query = request.getQueryString();
             String next = "/github/callback?" + (query == null ? "" : query + "&") + "resume=true";
             String escaped = HtmlUtils.htmlEscape(next);
-            response.setContentType("text/html;charset=UTF-8");
             response.getWriter().write("<!doctype html><html lang=\"en\"><title>Continue to Lanyard</title>"
                     + "<meta http-equiv=\"refresh\" content=\"0;url=" + escaped + "\">"
                     + "<main><h1>Continue to Lanyard</h1><a href=\"" + escaped + "\">Continue</a></main></html>");

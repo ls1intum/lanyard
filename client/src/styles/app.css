@@ -476,9 +476,132 @@
   }
 }
 
+.loading-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-5);
+  min-height: min(70dvh, 42rem);
+  padding-block: var(--space-5);
+}
+
+/* the label takes the type of the lanyard cards: semibold capitals, widely spaced, in the AET blue */
+.loading-page > span {
+  color: var(--color-loading-text);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+
+  /* letter spacing also trails the last letter; the same space in front keeps the word centred */
+  padding-inline-start: 0.3em;
+  text-transform: uppercase;
+}
+
+.lanyard-loader {
+  width: clamp(17rem, 55vw, 30rem);
+  max-width: 100%;
+  height: auto;
+  font-family: var(--font);
+
+  /* the straps fade out towards the top, as if they hang from above the page */
+  mask-image: linear-gradient(to bottom, transparent, #000 22%);
+}
+
+/* each lanyard swings from the top of its straps, which sit above the drawing */
+.lanyard {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: lanyard-bob 2s ease-in-out infinite;
+}
+
+.lanyard:nth-child(2) {
+  animation-delay: -1.3s;
+}
+
+.lanyard:nth-child(3) {
+  animation-delay: -0.6s;
+}
+
+@keyframes lanyard-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+
+  22% {
+    transform: translateY(7px) rotate(0.8deg);
+  }
+
+  48% {
+    transform: translateY(-4px) rotate(-0.6deg);
+  }
+
+  74% {
+    transform: translateY(2px) rotate(0.3deg);
+  }
+}
+
+.lanyard-strap {
+  fill: var(--color-text-primary);
+}
+
+.lanyard-strap-back {
+  opacity: 0.78;
+}
+
+.lanyard-card-slot {
+  fill: var(--color-bg-page);
+}
+
+.lanyard-card-rule {
+  fill: none;
+  stroke: var(--lanyard-card-ink);
+  stroke-width: 0.8;
+}
+
+.lanyard-card-letter {
+  font-size: 41px;
+  font-weight: 500;
+}
+
+.lanyard-card-word {
+  font-size: 3.3px;
+  font-weight: 600;
+}
+
+.lanyard-card-small {
+  font-size: 3.8px;
+  font-weight: 600;
+}
+
+.lanyard-card-blue {
+  --lanyard-card-face: var(--color-aet-blue);
+  --lanyard-card-ink: var(--color-aet-white);
+}
+
+.lanyard-card-white {
+  --lanyard-card-face: var(--color-aet-white);
+  --lanyard-card-ink: var(--color-aet-blue);
+}
+
+.lanyard-card-face {
+  fill: var(--lanyard-card-face);
+  stroke: var(--color-border);
+  stroke-width: 0.5;
+}
+
+.lanyard-card text {
+  fill: var(--lanyard-card-ink);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .spinner {
     animation-duration: 2s;
+  }
+
+  .lanyard {
+    animation: none;
   }
 
   .card-grid > li > * {

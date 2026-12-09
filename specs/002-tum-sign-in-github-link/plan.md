@@ -118,7 +118,7 @@ client/src/
 
 9. `GitHubUserAuthorization`: authorization URL (`allow_signup=false`, `prompt=select_account`, PKCE), code exchange with the client secret, `GET /user`, `DELETE /applications/{client_id}/token`.
 10. `GitHubLinkService`: refuse if the user has a link (`409 github_already_linked`); refuse if the GitHub ID is linked to someone else (`github_account_taken`); store; publish `GitHubAccountLinked`; audit `GITHUB_LINKED`.
-11. `GitHubLinkController`: `POST /api/me/github/link` returns the URL and sets the state cookie; `GET /github/callback` identifies the user from that cookie (the `Strict` token cookies are not sent on this cross-site redirect), links, and redirects to `/setup?github=<outcome>`.
+11. `GitHubLinkController`: `POST /api/me/github/link` returns the URL and sets the state cookie; `GET /github/callback` identifies the user from that cookie (the `Strict` token cookies are not sent on this cross-site redirect), links, and redirects to `/setup?github=<outcome>`. Without the access cookie it first sends the web client, whose `github/callback` route reloads the callback with `resume=true` (research R2).
 12. `MeController`: `GET /api/me` (profile from `Authentication` and `UserDirectory`, roles from `PermissionCheck`, open steps), `PUT /api/me/picture-confirmation`.
 
 ### Phase D — Client
