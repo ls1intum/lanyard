@@ -276,6 +276,33 @@ function fixtures(role: Role) {
           { membershipId: 'member', projectId, projectName: 'Hyperion', role: 'DEVELOPER' },
         ],
       });
+    if (path === '/api/platform/github-changes')
+      return send({
+        items: [
+          {
+            id: 'failed',
+            position: 3,
+            type: 'ADD_MEMBER',
+            state: 'FAILED',
+            failure: 'PERMANENT',
+            attempts: 1,
+            lastError: 'Resource not accessible by integration',
+            finishedAt: timestamp,
+            organizationLogin: 'sandbox',
+            teamSlug: 'hyperion-developers',
+            projectId,
+            projectName: 'Hyperion',
+            githubLogin: 'student',
+          },
+        ],
+        total: 1,
+        page: 0,
+        size: 50,
+        failed: 1,
+        retrying: 0,
+        queued: 0,
+        maxAttempts: 7,
+      });
     if (path === '/api/audit-events')
       return send({
         items: [
@@ -431,6 +458,7 @@ for (const profile of profiles) {
         [`/manage/orgs/${orgId}/enforcement`, 'Access checks in sandbox'],
         ['/manage/people', 'People'],
         ['/manage/audit', 'Audit log'],
+        ['/manage/github-changes', 'GitHub changes'],
         ['/settings/email', 'Email settings'],
       ];
       for (const [path, title] of screens) {

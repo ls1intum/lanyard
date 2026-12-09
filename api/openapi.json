@@ -1718,6 +1718,62 @@
         "tags" : [ "Organizations" ]
       }
     },
+    "/api/platform/github-changes" : {
+      "get" : {
+        "operationId" : "listGitHubChanges",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "filter",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "ATTENTION",
+            "enum" : [ "ATTENTION", "FAILED", "RETRYING", "QUEUED", "DONE", "ALL" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GitHubChangePage"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "Platform" ]
+      }
+    },
     "/api/platform/test-mail" : {
       "post" : {
         "operationId" : "sendTestMail",
@@ -3623,6 +3679,119 @@
           }
         },
         "required" : [ "action", "id", "kind", "plannedAction", "runId", "subjectType" ]
+      },
+      "GitHubChange" : {
+        "type" : "object",
+        "properties" : {
+          "attempts" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "failure" : {
+            "type" : "string"
+          },
+          "finishedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "githubLogin" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lastError" : {
+            "type" : "string"
+          },
+          "lastReportedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "lastRequeuedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "membershipId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "nextAttemptAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "organizationLogin" : {
+            "type" : "string"
+          },
+          "outcome" : {
+            "type" : "string"
+          },
+          "position" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "projectName" : {
+            "type" : "string"
+          },
+          "repository" : {
+            "type" : "string"
+          },
+          "state" : {
+            "type" : "string",
+            "enum" : [ "FAILED", "RETRYING", "QUEUED", "DONE" ]
+          },
+          "teamSlug" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "attempts", "id", "position", "state", "type" ]
+      },
+      "GitHubChangePage" : {
+        "type" : "object",
+        "properties" : {
+          "failed" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GitHubChange"
+            }
+          },
+          "maxAttempts" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "queued" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "retrying" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "failed", "items", "maxAttempts", "page", "queued", "retrying", "size", "total" ]
       },
       "GitHubLinkStart" : {
         "type" : "object",

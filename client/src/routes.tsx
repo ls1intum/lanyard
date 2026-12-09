@@ -65,6 +65,12 @@ export const appRoutes: RouteObject[] = [
         }),
       },
       {
+        path: 'manage/github-changes',
+        lazy: async () => ({
+          Component: (await import('./features/manage/GitHubChangesPage')).GitHubChangesPage,
+        }),
+      },
+      {
         path: 'manage',
         lazy: async () => ({
           Component: (await import('./features/manage/OrganizationPages')).OrganizationsPage,

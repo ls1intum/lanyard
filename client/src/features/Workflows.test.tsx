@@ -1578,3 +1578,62 @@ describe('unlinking a GitHub account (spec 018)', () => {
     expect(await screen.findByText(/@wrong-account is unlinked from Student Tester/)).toBeTruthy();
   });
 });
+
+describe('GitHub changes (REQ-6)', () => {
+  it('lists failed and retrying changes with their errors and filters by state', async () => {
+    const { transport } = mount('/manage/github-changes', 'admin', {
+      'GET /api/platform/github-changes': () => ({
+        body: {
+          items: [
+            {
+              id: 'retry',
+              position: 12,
+              type: 'REMOVE_FROM_ORG',
+              state: 'RETRYING',
+              attempts: 2,
+              lastError: 'GitHub answered 502',
+              nextAttemptAt: at,
+              organizationLogin: 'sandbox',
+              githubLogin: 'student',
+            },
+            {
+              id: 'failed',
+              position: 11,
+              type: 'ADD_MEMBER',
+              state: 'FAILED',
+              failure: 'USER_GONE',
+              attempts: 1,
+              lastError: 'The GitHub account no longer exists',
+              finishedAt: at,
+              lastReportedAt: at,
+              organizationLogin: 'sandbox',
+              teamSlug: 'hyperion-developers',
+              projectId: 'project',
+              projectName: 'Hyperion',
+              githubLogin: 'gone',
+            },
+          ],
+          total: 2,
+          page: 0,
+          size: 50,
+          failed: 1,
+          retrying: 1,
+          queued: 4,
+          maxAttempts: 7,
+        },
+      }),
+    });
+    expect(await screen.findByText('GitHub answered 502')).toBeTruthy();
+    expect(screen.getByText('2 of 7')).toBeTruthy();
+    expect(screen.getByText('Failed: user gone')).toBeTruthy();
+    expect(screen.getByText('sandbox / hyperion-developers')).toBeTruthy();
+    expect(screen.getByText('4 queued')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'DONE' } });
+    await waitFor(() => {
+      const urls = transport.mock.calls.map(([input]) =>
+        typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
+      );
+      expect(urls.some((url) => url.includes('filter=DONE'))).toBe(true);
+    });
+  });
+});

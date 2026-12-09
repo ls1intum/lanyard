@@ -227,4 +227,9 @@ class ProvisioningService implements ProvisioningCommands {
         problem.initCause(error);
         return problem;
     }
+
+    @Override
+    public TaskRunPage taskRuns(RunFilter filter, int page, int size) {
+        return tasks.runs(filter, page, size);
+    }
 }

@@ -14,6 +14,8 @@ import jakarta.persistence.LockModeType;
 import jakarta.persistence.QueryHint;
 
 import org.springframework.data.domain.Limit;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
@@ -149,4 +151,21 @@ interface ProvisioningTaskRepository extends JpaRepository<ProvisioningTask, UUI
             WHERE t.id = :id AND t.status = FAILED AND t.outcomeAt = :failureAt
             """)
     int markReported(UUID id, Instant failureAt, Instant now);
+
+    /**
+     * Tasks for the GitHub change log; a pending task with an error is retrying or waiting, without one it is queued.
+     */
+    @Query("""
+            SELECT t FROM ProvisioningTask t
+            WHERE (:failed = true AND t.status = FAILED)
+               OR (:retrying = true AND t.status = PENDING AND t.lastError IS NOT NULL)
+               OR (:queued = true AND t.status = PENDING AND t.lastError IS NULL)
+               OR (:done = true AND t.status = DONE)
+            ORDER BY t.position DESC
+            """)
+    Page<ProvisioningTask> findRuns(boolean failed, boolean retrying, boolean queued, boolean done, Pageable page);
+
+    long countByStatus(Status status);
+
+    long countByStatusAndLastErrorIsNotNull(Status status);
 }

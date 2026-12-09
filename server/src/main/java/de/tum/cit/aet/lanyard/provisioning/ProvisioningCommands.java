@@ -60,6 +60,22 @@ public interface ProvisioningCommands {
             String lastError, Instant outcomeAt, Instant appliedAt) {
     }
 
+    /** Which tasks the GitHub change log lists: failed, retrying (pending after an error), queued or done. */
+    enum RunFilter {
+        ATTENTION, FAILED, RETRYING, QUEUED, DONE, ALL
+    }
+
+    /** A task with the scheduling details the GitHub change log shows to platform admins. */
+    record TaskRun(Task task, long position, Instant nextAttemptAt, Instant lastRequeuedAt, Instant lastReportedAt) {
+    }
+
+    /**
+     * A page of task runs, newest first, with the number of failed, retrying and queued tasks overall and the attempts
+     * the worker makes before a task fails.
+     */
+    record TaskRunPage(List<TaskRun> items, long total, long failed, long retrying, long queued, int maxAttempts) {
+    }
+
     record GitHubOrg(long id, String login) {
     }
 
@@ -144,4 +160,7 @@ public interface ProvisioningCommands {
     List<Task> unreportedFailures(int limit);
 
     void markReported(UUID id, Instant failureAt, Instant reportedAt);
+
+    /** A page of tasks for the GitHub change log, newest first. */
+    TaskRunPage taskRuns(RunFilter filter, int page, int size);
 }

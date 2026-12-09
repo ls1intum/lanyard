@@ -50,6 +50,17 @@ To check that mail reaches you, select **Send test mail** under **Manage → Org
 
 Changes for an organization wait without using up retries while its [installation has a problem](./github-app.md#fix-an-installation-problem) or GitHub's rate limit is reached.
 
+### See failed and retrying changes
+
+**Manage → GitHub changes** lists the changes that failed or are being retried, newest first. Choose **Show** to list only failed, retrying, queued or done changes, or all of them. For each change, the page shows:
+
+- What Lanyard tried to do, and for which project, organization, team or repository and GitHub account.
+- Its state. A failed change names why it stopped: the GitHub account is gone, the team is missing, GitHub refused it, or all retries were used up.
+- The failed attempts. A retrying change shows how many of its 7 attempts it has used and when the next one starts. A change that waits for an installation problem or a rate limit also shows as retrying.
+- GitHub's last error, when the change failed, when Lanyard queued it again and when the failure mail went out.
+
+The counts at the top cover all changes, not only the current page.
+
 ## Rate limits
 
 Lanyard stays below GitHub's limits by itself:
