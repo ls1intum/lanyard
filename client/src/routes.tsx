@@ -4,6 +4,14 @@ import { Loading } from './features/common';
 
 export const appRoutes: RouteObject[] = [
   {
+    // Outside the app shell: this page must make no API calls before the session cookies are sent again.
+    path: 'github/callback',
+    HydrateFallback: Loading,
+    lazy: async () => ({
+      Component: (await import('./features/identity/GitHubCallbackPage')).default,
+    }),
+  },
+  {
     Component: AppShell,
     ErrorBoundary: RouteError,
     HydrateFallback: Loading,

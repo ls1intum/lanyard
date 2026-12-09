@@ -29,7 +29,7 @@
 
 All are `Secure`; all but `__Host-lanyard_csrf` are `HttpOnly`.
 
-**Rationale**: DESIGN.md sections 8.1 and 10. Both callbacks arrive as cross-site redirects, so `Strict` cookies are not sent there; the `Lax` state cookies are. The GitHub callback therefore identifies the user from `lanyard_gh_link`, which the server signed when the signed-in user started the link.
+**Rationale**: DESIGN.md sections 8.1 and 10. Both callbacks arrive as cross-site redirects, so `Strict` cookies are not sent there; the `Lax` state cookies are. The GitHub callback therefore identifies the user from `lanyard_gh_link`, which the server signed when the signed-in user started the link. When the GitHub callback arrives without the access cookie, the server answers with the web client's `index.html` instead of linking. Its `github/callback` route shows the loading state and reloads the callback with `resume=true`; that navigation starts from a Lanyard page, so the `Strict` cookies are sent. A `3xx` redirect cannot do this, because browsers treat every request in a redirect chain that began on another site as cross-site. The route sits outside the app shell and makes no API calls: without the access cookie, `/api/me` and the refresh that follows would fail and clear the session cookies in the middle of linking. Without the web client's build (local development), the server sends a plain page that does the same.
 
 ---
 
