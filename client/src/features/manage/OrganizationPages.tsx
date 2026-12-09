@@ -500,7 +500,7 @@ function NewProject({ id }: { id: string }) {
                 )}
               </FormField>
               {repos.isPending ? (
-                <Loading />
+                <Loading compact />
               ) : (
                 <RepositoryPicker
                   repositories={repos.data ?? []}

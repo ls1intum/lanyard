@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { EmptyState, Message, buttonAttributes } from '@tumaet/ui-react';
 import { Link, useLocation } from 'react-router';
 import { Icon } from '../icons/Icon';
+import { LanyardLoader } from '../layout/LanyardLoader';
 import { useGetMe } from '../api/generated/api/me-hooks';
 import { errorCode } from '../api/fetcher';
 import type { Me } from '../api/generated/models/me';
@@ -108,12 +109,24 @@ export function Page({
   );
 }
 
-export function Loading() {
+/**
+ * The loading state of a page or page section: the AET lanyards with a text label. `compact` keeps a small spinner
+ * for loading inside a form, where the lanyards would push the fields apart.
+ */
+export function Loading({ compact = false }: { compact?: boolean }) {
+  if (compact) {
+    return (
+      <p role="status" className="loading">
+        <span className="spinner" aria-hidden="true" />
+        Loading…
+      </p>
+    );
+  }
   return (
-    <p role="status" className="loading">
-      <span className="spinner" aria-hidden="true" />
-      Loading…
-    </p>
+    <div role="status" className="loading-page">
+      <LanyardLoader />
+      <span>Loading…</span>
+    </div>
   );
 }
 
