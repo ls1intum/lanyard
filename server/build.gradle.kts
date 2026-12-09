@@ -8,7 +8,7 @@ plugins {
 
 // The one Lanyard version. The web client and docs package.json files must match it (checkVersions), and a
 // release tag vX.Y.Z must name it (publish.yml).
-version = "0.1.1"
+version = "0.2.0"
 
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(25))
