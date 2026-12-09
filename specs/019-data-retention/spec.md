@@ -51,4 +51,4 @@ Two nightly jobs delete personal data. `mail-retention` (04:45 Europe/Berlin) de
 
 ## Written back
 
-To do: DESIGN.md DD-28 and DD-41 in Outline.
+2026-12-09: DESIGN.md in Outline — DD-28 and DD-41 rewritten; the retention job row, `AuditEvent` in section 7.5, deleting a user in section 8.6 and the personal data row in section 10 follow.
