@@ -22,7 +22,7 @@ RUN --mount=type=cache,target=/root/.gradle ./gradlew bootJar --no-daemon --warn
     -PwebClientDist=/client-dist -PgitCommit="$GIT_COMMIT"
 RUN java -Djarmode=tools -jar build/libs/lanyard.jar extract --layers --destination /server/layers
 
-FROM eclipse-temurin:25-jre@sha256:9d77fb5aea608a432ba5d27f56955e785b8f7f2f646672f702d1c662d4de556c
+FROM eclipse-temurin:25-jre@sha256:daac5882d913911e9e6a8636545b89fa774963a97a2f18f57825d288246ff15a
 WORKDIR /app
 COPY --from=server /server/layers/dependencies/ ./
 COPY --from=server /server/layers/spring-boot-loader/ ./
