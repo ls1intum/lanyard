@@ -10,7 +10,7 @@ COPY client/ ./
 ARG GIT_COMMIT=unknown
 RUN pnpm build
 
-FROM eclipse-temurin:25-jdk@sha256:eb239215d8ac266fa3bee3a79b24274dcfb53ce7e762d24d2147685435b1aaec AS server
+FROM eclipse-temurin:25-jdk@sha256:a3004be8af9de358fb952d3535a3c3475d16d32430b9dff29f91a6fb8f9c8677 AS server
 WORKDIR /server
 COPY server/gradle gradle
 COPY server/gradlew server/*.gradle.kts server/gradle.lockfile server/settings-gradle.lockfile ./
