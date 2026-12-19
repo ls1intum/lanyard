@@ -82,14 +82,14 @@ services:
       timeout: 4s
       retries: 30
   github-stub:
-    image: wiremock/wiremock:3.13.2@sha256:0d4ecb3e4dc8213fd7a4d37d6a78f6e6b553a6d2e15bd51b0999781282ac61b3
+    image: wiremock/wiremock:3.13.3@sha256:69813a9bda7dc3b9761d009a93bc7ea1cd716d148eb0616572faba9b6cc079a3
     command: ["--global-response-templating", "--https-port", "8443", "--https-keystore", "/test-tls/wiremock.p12", "--keystore-type", "PKCS12", "--keystore-password", "changeit", "--key-manager-password", "changeit"]
     ports: ["127.0.0.1:8082:8080"]
     volumes:
       - ./test/github-stubs:/home/wiremock:ro
       - ./test/material/wiremock.p12:/test-tls/wiremock.p12:ro
   mail:
-    image: greenmail/standalone:2.1.17@sha256:5ea864820ea8f3ab478c816690ca5c7aded46f57d063100daf28a74ec785f103
+    image: greenmail/standalone:2.1.18@sha256:11ba29c211422f2fcceeec22b963fa7cec888a6737a754bfefaf45ea5098a73a
     environment:
       GREENMAIL_OPTS: "-Dgreenmail.setup.test.smtp -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.auth.disabled"
 secrets:
